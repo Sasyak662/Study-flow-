@@ -191,7 +191,7 @@ module.exports = async function handler(req, res) {
         if (pn > PAPER_DAILY) return send(res, 429, { limit: true, plan, error: 'You have made ' + PAPER_DAILY + ' exam papers today. You can make more tomorrow.' });
       }
       // StudyQuest and starter-pack quizzes count towards the same daily AI allowance as everything else.
-      limit = S.LIMITS[plan];
+      limit = plan === 'plus' ? S.planLimit(u, email) : S.LIMITS.free;
       usageKey = 'sf:usage:' + (u ? email : 'ip:' + ip) + ':' + S.today();
       const used = Number(await S.cmd('INCR', usageKey)) || 0;
       if (used === 1) await S.cmd('EXPIRE', usageKey, 172800);
@@ -216,7 +216,7 @@ module.exports = async function handler(req, res) {
         if (false) return send(res, 429, { limit: true, quest: true, plan, error: 'StudyQuest has made enough new questions for today. More tomorrow!' });
         return send(res, 429, { limit: true, plan, error: plan === 'plus'
           ? `You have used all ${limit} of today's AI questions. Your limit resets tomorrow.`
-          : `Your free AI limit for today is over (${limit} questions). Get StudyStarx Plus for ${S.LIMITS.plus} questions a day, or come back tomorrow.`, freeLimit: S.LIMITS.free, plusLimit: S.LIMITS.plus });
+          : `Your free AI limit for today is over (${limit} questions). Get StudyStarx Plus for ${S.LIMITS.plus} questions a day (${S.LIMITS.year} on the Yearly plan), or come back tomorrow.`, freeLimit: S.LIMITS.free, plusLimit: plan === 'plus' ? limit : S.LIMITS.plus });
       }
     } catch (e) { console.error('usage check failed (allowing request)', e.message); }
   }

@@ -130,7 +130,10 @@ function readSession(req) {
 
 const userKey = email => 'sf:user:' + email;
 const isPlus = u => Boolean(u && u.plusUntil && u.plusUntil > Date.now());
-const LIMITS = { free: Number(process.env.AI_FREE_DAILY_V2 || 5), plus: Number(process.env.AI_PLUS_DAILY_V4 || 25) };
+const LIMITS = { free: Number(process.env.AI_FREE_DAILY_V2 || 5), plus: Number(process.env.AI_PLUS_DAILY_V4 || 25), year: Number(process.env.AI_YEAR_DAILY || 50) };
+// Yearly Plus members (a yearly purchase in the last 366 days) and the owner get the bigger daily allowance.
+const isYearly = (u, email) => isLifetime(email) || Boolean(u && (u.plusHistory || []).some(h => h && h.plan === 'annual' && (+h.at || 0) + 366 * 864e5 > Date.now()));
+const planLimit = (u, email) => (isPlus(u) || isLifetime(email)) ? (isYearly(u, email) ? LIMITS.year : LIMITS.plus) : LIMITS.free;
 // The day changes at midnight India time (most StudyStarx students are in India).
 const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
@@ -148,4 +151,4 @@ async function readBody(req, max = 1500000) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
-module.exports = { configured, cmd, getJSON, setJSON, signSession, readSession, userKey, isPlus, isLifetime, LIMITS, today, send, readBody };
+module.exports = { configured, cmd, getJSON, setJSON, signSession, readSession, userKey, isPlus, isLifetime, isYearly, planLimit, LIMITS, today, send, readBody };

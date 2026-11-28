@@ -7,7 +7,7 @@ const S = require('./_store.js');
 const PLANS = {
   monthly: { amount: Number(process.env.PLUS_MONTHLY_INR || 249), days: 31, label: 'StudyStarx Plus (1 month)' },
   quarterly: { amount: Number(process.env.PLUS_QUARTERLY_INR || 649), days: 93, label: 'StudyStarx Plus (3 months)' },
-  annual: { amount: Number(process.env.PLUS_ANNUAL_INR || 1999), days: 366, label: 'StudyStarx Plus (1 year)' }
+  annual: { amount: Number(process.env.PLUS_ANNUAL_INR_V2 || 2999), days: 366, label: 'StudyStarx Plus Yearly (1 year, 50 AI questions a day)' }
 };
 
 module.exports = async function handler(req, res) {
@@ -59,7 +59,7 @@ module.exports = async function handler(req, res) {
         u.plusHistory = (u.plusHistory || []).concat({ plink, plan: j.notes.plus, at: Date.now() }).slice(-24);
         await S.setJSON(key, u);
       }
-      return S.send(res, 200, { plan: 'plus', plusUntil: u.plusUntil, limit: S.LIMITS.plus, already: !first });
+      return S.send(res, 200, { plan: 'plus', plusUntil: u.plusUntil, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), already: !first });
     }
     return S.send(res, 400, { error: 'Unknown action.' });
   } catch (e) {
