@@ -115,7 +115,7 @@ async function poolGet(req, res) {
 }
 
 module.exports = async function handler(req, res) {
-  const key = process.env.GEMINI_API_KEY;
+  let key = process.env.GEMINI_API_KEY;
 
   // Handy health check: open /api/ai in a browser to see if the key is configured (never reveals it).
   if (req.method === 'GET' && /[?&]pool=1/.test(req.url || '')) return poolGet(req, res);
@@ -288,6 +288,10 @@ module.exports = async function handler(req, res) {
       if (spent >= BUDGET_PAISE) return send(res, 429, { limit: true, budget: true, plan: 'free', error: 'Free AI has been used up for this month by everyone using StudyStarx. It comes back on the 1st. Get StudyStarx Plus to keep using the AI now. (Coins-without-quizzes games still work!)' });
     } catch (e) { console.error('budget check failed', e.message); }
   }
+  // Plus members use their own Gemini key (GEMINI_API_KEY_PLUS, ideally from a separate Google Cloud project),
+  // so free users can never use up the quota Plus members rely on. Without it, everyone shares the main key.
+  const plusKey = (process.env.GEMINI_API_KEY_PLUS || '').trim();
+  if (planNow === 'plus' && plusKey) key = plusKey;
   // Try the main model with light "thinking" (fast), then a fast fallback model if it is slow, busy or unavailable.
   // exam-paper questions are written in many small parallel pieces: the lightest thinking keeps each piece fast
   const quick = paper && body.stage && body.stage !== 'plan';
@@ -337,6 +341,8 @@ module.exports = async function handler(req, res) {
       console.error('Primary model failed', MODEL, firstErr ? firstErr.name : out.r.status, '- trying', FALLBACK);
       try { out = await callModel(FALLBACK, 28000, true); } catch (e) { if (!out) throw e; }
     } else if (!out) throw firstErr;
+    // if the Plus key is busy or broken, try the main key once so Plus members still get an answer
+    if (plusKey && key === plusKey && out && [401, 403, 429].includes(out.r.status)) { key = process.env.GEMINI_API_KEY; try { const o3 = await callModel(MODEL, 24000, true); if (o3.r.ok) out = o3; } catch (e) {} }
     const r = out.r, json = out.json;
 
     if (!r.ok) {
