@@ -8,6 +8,8 @@
 
 const S = require('./_store.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+// Free users use the lower-cost Gemini 3.1 Flash-Lite (fast and accurate, about 30% cheaper); Plus members and credit users get 3.5 Flash-Lite.
+const FREE_MODEL = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
 // Exam papers (a Plus feature) use the stronger Flash model for better questions.
 const PAPER_MODEL = (process.env.GEMINI_PAPER_MODEL || 'gemini-3.5-flash').trim();
 const PAPER_DAILY = Number(process.env.PAPER_DAILY || 20); // full papers a Plus member can make per day
@@ -348,14 +350,17 @@ module.exports = async function handler(req, res) {
   const FALLBACK = process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash';
   try {
     let out = null, firstErr = null;
-    const primary = paper ? PAPER_MODEL : MODEL;
+    const MAIN = planNow === 'plus' ? MODEL : FREE_MODEL;
+    const primary = paper ? PAPER_MODEL : MAIN;
     try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : 26000, true); } catch (e) { firstErr = e; }
     // If the stronger exam-paper model fails, the normal model takes over before the backup.
     if (paper && primary !== MODEL && (!out || !out.r.ok)) { try { const o2 = await callModel(MODEL, 22000, true); if (o2.r.ok) { out = o2; firstErr = null; } else if (!out) out = o2; } catch (e) {} }
     const emptyOk = o => o && o.r.ok && !((o.json?.candidates?.[0]?.content?.parts || []).some(p => typeof p.text === 'string' && p.text.trim()));
     // A busy or briefly failing model is tried once more before switching to the backup model, so students rarely see an error.
-    if (!paper && out && (out.r.status >= 500 || emptyOk(out))) { try { const again = await callModel(MODEL, 20000, true); if (again.r.ok && !emptyOk(again)) out = again; } catch (e) {} }
-    const retry = !out || emptyOk(out) || out.r.status === 429 || out.r.status === 404 || out.r.status >= 500 || (out.r.status === 400 && !/API key/i.test(out.json?.error?.message || ''));
+    if (!paper && out && (out.r.status >= 500 || emptyOk(out))) { try { const again = await callModel(MAIN, 20000, true); if (again.r.ok && !emptyOk(again)) out = again; } catch (e) {} }
+    let retry = !out || emptyOk(out) || out.r.status === 429 || out.r.status === 404 || out.r.status >= 500 || (out.r.status === 400 && !/API key/i.test(out.json?.error?.message || ''));
+    // If the free model is unavailable, the main model answers before the older backup is used.
+    if (retry && !paper && MAIN !== MODEL) { try { const o4 = await callModel(MODEL, 24000, true); if (o4.r.ok && !emptyOk(o4)) { out = o4; firstErr = null; retry = false; } else if (!out) out = o4; } catch (e) {} }
     if (retry && FALLBACK && FALLBACK !== MODEL) {
       console.error('Primary model failed', MODEL, firstErr ? firstErr.name : out.r.status, '- trying', FALLBACK);
       try { out = await callModel(FALLBACK, 28000, true); } catch (e) { if (!out) throw e; }
@@ -396,7 +401,7 @@ module.exports = async function handler(req, res) {
     if (S.configured()) {
       try {
         const um = json?.usageMetadata || {}, mv = String(json?.modelVersion || MODEL);
-        const pr = /flash-lite/.test(mv) ? [0.30, 2.50] : /3\.5-flash|3\.6-flash/.test(mv) ? [1.50, 9.00] : [0.30, 2.50];
+        const pr = /3\.1-flash-lite/.test(mv) ? [0.25, 1.50] : /2\.5-flash-lite/.test(mv) ? [0.10, 0.40] : /flash-lite/.test(mv) ? [0.30, 2.50] : /3\.5-flash|3\.6-flash/.test(mv) ? [1.50, 9.00] : [0.30, 2.50];
         const usd = (Number(um.promptTokenCount) || 0) * pr[0] / 1e6 + ((Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0)) * pr[1] / 1e6 + (usedSearch ? 0.014 : 0);
         const paise = Math.max(1, Math.ceil(usd * 90 * 100));
         const tot = Number(await S.cmd('INCRBY', monthKey, paise)) || 0;
