@@ -130,10 +130,20 @@ function readSession(req) {
 
 const userKey = email => 'sf:user:' + email;
 const isPlus = u => Boolean(u && u.plusUntil && u.plusUntil > Date.now());
-const LIMITS = { free: Number(process.env.AI_FREE_DAILY_V2 || 5), plus: Number(process.env.AI_PLUS_DAILY_V4 || 25), year: Number(process.env.AI_YEAR_DAILY || 50) };
+const LIMITS = { free: Number(process.env.AI_FREE_DAILY_V2 || 5), plus: Number(process.env.AI_PLUS_DAILY_V4 || 25), year: Number(process.env.AI_YEAR_DAILY || 50), safety: Number(process.env.AI_DAILY_SAFETY || 300), yearCredits: Number(process.env.YEAR_CREDITS || 10950) };
+// AI credits: one credit = one AI question. Yearly Plus adds a 10,950-credit pack; extra packs can be bought.
+const creditKey = email => 'sf:credits:' + email;
+async function grantYear(u, email) {
+  // Each yearly purchase adds its credit pack exactly once (also covers yearly plans bought before credits existed).
+  for (const h of (u && u.plusHistory) || []) {
+    if (!h || h.plan !== 'annual' || !h.plink || (+h.at || 0) + 366 * 864e5 < Date.now()) continue;
+    if (await cmd('SET', 'sf:ygrant:' + h.plink, '1', 'NX')) await cmd('INCRBY', creditKey(email), LIMITS.yearCredits);
+  }
+}
+async function getCredits(email) { return Math.max(0, Number(await cmd('GET', creditKey(email))) || 0); }
 // Yearly Plus members (a yearly purchase in the last 366 days) and the owner get the bigger daily allowance.
 const isYearly = (u, email) => isLifetime(email) || Boolean(u && (u.plusHistory || []).some(h => h && h.plan === 'annual' && (+h.at || 0) + 366 * 864e5 > Date.now()));
-const planLimit = (u, email) => (isPlus(u) || isLifetime(email)) ? (isYearly(u, email) ? LIMITS.year : LIMITS.plus) : LIMITS.free;
+const planLimit = (u, email) => (isPlus(u) || isLifetime(email)) ? (isYearly(u, email) ? LIMITS.safety : LIMITS.plus) : LIMITS.free;
 // The day changes at midnight India time (most StudyStarx students are in India).
 const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
@@ -151,4 +161,4 @@ async function readBody(req, max = 1500000) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
-module.exports = { configured, cmd, getJSON, setJSON, signSession, readSession, userKey, isPlus, isLifetime, isYearly, planLimit, LIMITS, today, send, readBody };
+module.exports = { configured, cmd, getJSON, setJSON, signSession, readSession, userKey, isPlus, isLifetime, isYearly, planLimit, creditKey, grantYear, getCredits, LIMITS, today, send, readBody };

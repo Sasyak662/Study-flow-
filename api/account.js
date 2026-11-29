@@ -32,10 +32,12 @@ async function verifyGoogle(cred) {
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
 async function me(email, u) {
+  try { await S.grantYear(u, email); } catch (e) {}
+  const credits = S.configured() ? await S.getCredits(email).catch(() => 0) : 0;
   const usage = Number(await S.cmd('GET', 'sf:usage:' + email + ':' + S.today())) || 0;
   const meta = await S.getJSON('sf:datameta:' + email);
   const plan = S.isPlus(u) ? 'plus' : 'free';
-  return { email, plan, plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), cloud: meta || null };
+  return { email, plan, plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, cloud: meta || null };
 }
 async function tooManyFails(email, ip) {
   const k = 'sf:fail:' + email + ':' + ip;

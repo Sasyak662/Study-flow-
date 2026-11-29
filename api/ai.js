@@ -34,6 +34,8 @@ function rateLimited(ip) {
 }
 
 function send(res, status, body) {
+  // If an AI credit was taken for this request but the AI failed, give the credit back.
+  if (status >= 400 && res.__ck) { const k = res.__ck; res.__ck = null; try { S.cmd('INCR', k).catch(() => {}) } catch (e) {} }
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -192,6 +194,8 @@ module.exports = async function handler(req, res) {
       }
       // StudyQuest and starter-pack quizzes count towards the same daily AI allowance as everything else.
       limit = plan === 'plus' ? S.planLimit(u, email) : S.LIMITS.free;
+      const owner = !!(email && S.isLifetime(email)), yearly = !owner && plan === 'plus' && S.isYearly(u, email), creditKey = u ? S.creditKey(email) : null;
+      if (u) await S.grantYear(u, email);
       usageKey = 'sf:usage:' + (u ? email : 'ip:' + ip) + ':' + S.today();
       const used = Number(await S.cmd('INCR', usageKey)) || 0;
       if (used === 1) await S.cmd('EXPIRE', usageKey, 172800);
@@ -211,12 +215,26 @@ module.exports = async function handler(req, res) {
           firstOk = fn <= 12;
         }
       }
-      if (used > limit && !firstOk) {
+      // Yearly Plus: no daily limit — every AI question uses one credit from the yearly pack (10,950), plus any extra credits bought.
+      // (A very high daily safety cap stops scripts or misuse.) Everyone else: daily allowance first, then extra credits if they bought some.
+      const SAFETY = S.LIMITS.safety;
+      if (owner) { if (used > SAFETY) return send(res, 429, { limit: true, plan, error: 'Daily safety limit reached. Try again tomorrow.' }); }
+      else if (yearly && !firstOk) {
+        if (used > SAFETY) return send(res, 429, { limit: true, plan, error: 'You have asked ' + SAFETY + ' AI questions today, the most allowed in one day. More tomorrow!' });
+        const left = Number(await S.cmd('DECR', creditKey));
+        if (left < 0) { await S.cmd('INCR', creditKey); return send(res, 429, { limit: true, credits: true, plan, creditsLeft: 0, error: 'You have used all the AI credits in your Yearly plan. Buy more AI credits or renew your plan on the Premium page to keep going.' }); }
+        res.__ck = creditKey;
+      }
+      else if (used > limit && !firstOk && creditKey) {
+        const left = Number(await S.cmd('DECR', creditKey));
+        if (left >= 0) { res.__ck = creditKey; planNow = 'plus'; firstOk = true; } else await S.cmd('INCR', creditKey);
+      }
+      if (!owner && !yearly && used > limit && !firstOk) {
         if (setup || quest) return send(res, 429, { limit: true, quest: true, plan, error: 'You have used today\'s AI allowance, so no new quiz questions can be made until tomorrow.' });
         if (false) return send(res, 429, { limit: true, quest: true, plan, error: 'StudyQuest has made enough new questions for today. More tomorrow!' });
         return send(res, 429, { limit: true, plan, error: plan === 'plus'
-          ? `You have used all ${limit} of today's AI questions. Your limit resets tomorrow.`
-          : `Your free AI limit for today is over (${limit} questions). Get StudyStarx Plus for ${S.LIMITS.plus} questions a day (${S.LIMITS.year} on the Yearly plan), or come back tomorrow.`, freeLimit: S.LIMITS.free, plusLimit: plan === 'plus' ? limit : S.LIMITS.plus });
+          ? `You have used all ${limit} of today's AI questions. Your limit resets tomorrow, or buy extra AI credits on the Premium page.`
+          : `Your free AI limit for today is over (${limit} questions). Get StudyStarx Plus or buy AI credits on the Premium page, or come back tomorrow.`, freeLimit: S.LIMITS.free, plusLimit: plan === 'plus' ? limit : S.LIMITS.plus });
       }
     } catch (e) { console.error('usage check failed (allowing request)', e.message); }
   }

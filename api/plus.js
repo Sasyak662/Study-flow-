@@ -7,7 +7,9 @@ const S = require('./_store.js');
 const PLANS = {
   monthly: { amount: Number(process.env.PLUS_MONTHLY_INR || 249), days: 31, label: 'StudyStarx Plus (1 month)' },
   quarterly: { amount: Number(process.env.PLUS_QUARTERLY_INR || 649), days: 93, label: 'StudyStarx Plus (3 months)' },
-  annual: { amount: Number(process.env.PLUS_ANNUAL_INR_V2 || 2999), days: 366, label: 'StudyStarx Plus Yearly (1 year, 50 AI questions a day)' }
+  annual: { amount: Number(process.env.PLUS_ANNUAL_INR_V2 || 2999), days: 366, label: 'StudyStarx Plus Yearly (1 year, 10,950 AI credits)' },
+  credits500: { amount: Number(process.env.CREDITS500_INR || 199), credits: 500, label: 'StudyStarx AI credits (500 questions)' },
+  credits1500: { amount: Number(process.env.CREDITS1500_INR || 499), credits: 1500, label: 'StudyStarx AI credits (1,500 questions)' }
 };
 
 module.exports = async function handler(req, res) {
@@ -28,7 +30,7 @@ module.exports = async function handler(req, res) {
 
     if (body.action === 'start') {
       const plan = PLANS[body.plan];
-      if (!plan) return S.send(res, 400, { error: 'Choose monthly, 3 months or yearly.' });
+      if (!plan) return S.send(res, 400, { error: 'Choose a plan or a credit pack.' });
       const SITE = String(process.env.SITE_HOST || 'study-flow-app-ecru.vercel.app');
   const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
   // Only send buyers back to our own site (a faked Host header cannot redirect them elsewhere).
@@ -54,12 +56,14 @@ module.exports = async function handler(req, res) {
       if (j.status !== 'paid' || Number(j.amount_paid || 0) < plan.amount * 100) return S.send(res, 402, { error: 'The payment is not complete yet.' });
       const first = await S.cmd('SET', 'sf:plusused:' + plink, email, 'NX');
       if (first) {
-        const from = Math.max(Date.now(), u.plusUntil || 0);
-        u.plusUntil = from + plan.days * 864e5;
+        if (plan.credits) await S.cmd('INCRBY', S.creditKey(email), plan.credits);
+        else u.plusUntil = Math.max(Date.now(), u.plusUntil || 0) + plan.days * 864e5;
         u.plusHistory = (u.plusHistory || []).concat({ plink, plan: j.notes.plus, at: Date.now() }).slice(-24);
         await S.setJSON(key, u);
+        await S.grantYear(u, email);
       }
-      return S.send(res, 200, { plan: 'plus', plusUntil: u.plusUntil, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), already: !first });
+      const credits = await S.getCredits(email);
+      return S.send(res, 200, { plan: S.isPlus(u) ? 'plus' : 'free', plusUntil: u.plusUntil || null, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, bought: j.notes.plus, creditsAdded: plan.credits || (j.notes.plus === 'annual' ? S.LIMITS.yearCredits : 0), already: !first });
     }
     return S.send(res, 400, { error: 'Unknown action.' });
   } catch (e) {
