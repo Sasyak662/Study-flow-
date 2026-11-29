@@ -42,6 +42,7 @@ function refundUse(res) {
   try {
     if (res.__ck) { const k = res.__ck, n = res.__cu || 1; res.__ck = null; S.cmd('INCRBY', k, n).catch(() => {}); }
     if (res.__mk) { const k = res.__mk; res.__mk = null; S.cmd('DECR', k).catch(() => {}); }
+    if (res.__qk) { const k = res.__qk; res.__qk = null; S.cmd('DEL', k).catch(() => {}); }
   } catch (e) {}
 }
 function send(res, status, body) {
@@ -244,6 +245,13 @@ module.exports = async function handler(req, res) {
       // Yearly Plus: no daily limit — every AI question uses one credit from the yearly pack (10,950), plus any extra credits bought.
       // (A very high daily safety cap stops scripts or misuse.) Everyone else: daily allowance first, then extra credits if they bought some.
       const SAFETY = S.LIMITS.safety;
+      // AI Quiz Builder for free users: ONE free try per account (or per connection when not signed in), ever.
+      if (aiquiz && plan !== 'plus' && !owner) {
+        const tk = 'sf:aiq1:' + who;
+        const first = await S.cmd('SET', tk, String(Date.now()), 'NX');
+        if (!first) return send(res, 403, { plus: true, aiquizUsed: true, plan, error: 'You have used your free AI quiz. Get StudyStarx Plus to make as many AI quizzes as you like.' });
+        firstOk = true; res.__qk = tk;
+      }
       // Free users get FREE_MARKS markings a day (on the free model); after that, bought credits (2 each) or Plus.
       if (mark && plan !== 'plus' && !owner) {
         const mk = 'sf:mark:' + who + ':' + S.today();

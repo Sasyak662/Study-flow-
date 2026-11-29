@@ -145,6 +145,16 @@ module.exports = async (req, res) => {
       const want = Math.max(1, Math.min(20, Number(b.count) || 10));
       const saved = await getJSON(key);
       if (!saved || !Array.isArray(saved.questions) || saved.questions.length < want) return send(res, 200, { hit: false });
+      // Free users get ONE AI quiz per account (a saved quiz counts as their try too); Plus is unlimited.
+      if (b.trial !== false) {
+        const email = readSession(req);
+        const u = email ? await getJSON(userKey(email)) : null;
+        if (!(isPlus(u) || (email && isLifetime(email)))) {
+          const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
+          const first = await cmd('SET', 'sf:aiq1:' + (u ? email : 'ip:' + ip), String(Date.now()), 'NX');
+          if (!first) return send(res, 200, { hit: false, used: true });
+        }
+      }
       cmd('HINCRBY', key + ':m', 'served', 1).catch(() => {});
       cmd('INCR', 'qb:hits').catch(() => {});
       return send(res, 200, { hit: true, quiz: { title: saved.title, topic: saved.topic, subject: saved.subject, difficulty: saved.difficulty, questions: saved.questions.slice(0, want) } });
