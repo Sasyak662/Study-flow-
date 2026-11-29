@@ -1538,6 +1538,9 @@ var n=0,iv=setInterval(function(){if(build()||++n>60)clearInterval(iv)},700);doc
       return '<div class="dq-top"><i>📅</i><div><b>Daily quiz</b><span>A fresh quiz on your subjects every day, at your level.</span></div><em class="dq-plus">PLUS</em></div>' +
         '<button type="button" class="dq-b p" data-dq="plus">Get Plus to use Daily quiz</button>';
     }
+    if (!p && !open) {
+      return '<div class="dq-top"><i>📅</i><div><b>Daily quiz</b><span>A fresh quiz on your subjects every day.</span></div><button type="button" class="dq-x" data-dq="edit">Set up</button></div>';
+    }
     if (p && !open) {
       var live = today >= p.start && today <= p.end, before = today < p.start;
       h += '<div class="dq-top"><i>📅</i><div><b>Daily quiz</b><span>' + nice(p.start) + ' – ' + nice(p.end) + ' · ' + esc(p.diff) + '</span></div><button type="button" class="dq-x" data-dq="edit">Edit</button></div>';
@@ -1553,7 +1556,7 @@ var n=0,iv=setInterval(function(){if(build()||++n>60)clearInterval(iv)},700);doc
     }
     // set-up form
     var subs = subjects(), cur = p || { subjects: subs.slice(0, 1), start: today, end: addDays(today, 29), diff: 'medium' };
-    h += '<div class="dq-top"><i>📅</i><div><b>Set up your daily quiz</b><span>Pick subjects and when it should start and end.</span></div>' + (p ? '<button type="button" class="dq-x" data-dq="cancel">Cancel</button>' : '') + '</div>';
+    h += '<div class="dq-top"><i>📅</i><div><b>Set up your daily quiz</b><span>Pick subjects and when it should start and end.</span></div>' + '<button type="button" class="dq-x" data-dq="cancel">Cancel</button>' + '</div>';
     h += '<div class="dq-lbl">Subjects</div><div class="dq-chips">' + subs.map(function (s) { return '<label><input type="checkbox" name="dqS" value="' + esc(s) + '"' + (cur.subjects.indexOf(s) >= 0 ? ' checked' : '') + '><span>' + esc(s) + '</span></label>'; }).join('') + '</div>';
     h += '<div class="dq-lbl">Difficulty</div><div class="dq-chips">' + [['basic', '🌱 Basic'], ['medium', '🔥 Medium'], ['hard', '🚀 Hard']].map(function (d) { return '<label><input type="radio" name="dqD" value="' + d[0] + '"' + (cur.diff === d[0] ? ' checked' : '') + '><span>' + d[1] + '</span></label>'; }).join('') + '</div>';
     h += '<div class="dq-dates"><label>Start<input type="date" id="dqStart" value="' + cur.start + '" min="' + today + '"></label><label>End<input type="date" id="dqEnd" value="' + cur.end + '" min="' + today + '" max="' + addDays(today, 120) + '"></label></div>';
@@ -1675,4 +1678,22 @@ html body #kqEd .ke-a input{font-size:15px!important}
 html body #kqEd .ke-dtab{position:static!important;transform:none!important;writing-mode:horizontal-tb!important;width:100%!important;height:48px!important;margin:12px 0 0!important;border-radius:14px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;right:auto!important;top:auto!important;bottom:auto!important}
 html body #kqEd .ke-dtab b{writing-mode:horizontal-tb!important;transform:none!important}html body #kqEd .ke-dtab{background:#fff!important;color:#1546d2!important;border:1.5px solid #cfdaf3!important;box-shadow:0 8px 20px -16px #1546d2!important}html body #kqEd .ke-dtab b{color:#1546d2!important}
 }
-</style></body></html>
+</style><style id="sf-qs-css">#kqHome.kqz{display:flex!important;flex-direction:column!important}#kqHome.kqz>.kq-hero{order:1}#kqHome.kqz>#sfDQ{order:2;margin:12px 0!important;padding:12px 14px!important}#kqHome.kqz>.kq-modes{order:3}#kqHome.kqz>.kqz-feat{order:4}#kqHome.kqz>.kqz-feat+.kq-grid{order:5}#kqHome.kqz>.kqz-bar{order:6}#kqHome.kqz>.kq-sec:not(.kqz-feat):not(.kqz-hide){order:7}#kqHome.kqz>#kqMine{order:8}#kqHome.kqz>#sfMineMore{order:9}#kqHome.kqz>.kqz-hide{order:10}
+#kqMine.sf-col>*:nth-child(n+6){display:none!important}
+#sfMineMore{display:block;width:100%;margin:10px 0 18px;height:46px;border-radius:14px;border:1.5px solid #cfdaf3;background:#fff;color:#1546d2;font:800 14px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}</style><script id="sf-qs-js">(function(){
+  /* Quiz Studio: show only the newest few saved quizzes, with a button to see the rest (less scrolling). */
+  var open=false;
+  function tick(){
+    var g=document.getElementById('kqMine'); if(!g) return;
+    var srch=document.querySelector('#kqHome input[type=search], #kqHome .kq-search input, #kqSearch');
+    var searching=srch&&srch.value&&srch.value.trim();
+    var n=g.children.length, extra=n-5;
+    var b=document.getElementById('sfMineMore');
+    if(extra<=0||searching){ g.classList.remove('sf-col'); if(b) b.style.display='none'; return; }
+    g.classList.toggle('sf-col',!open);
+    if(!b){ b=document.createElement('button'); b.type='button'; b.id='sfMineMore'; b.onclick=function(){ open=!open; tick(); if(!open) g.scrollIntoView({block:'start',behavior:'smooth'}); }; g.parentNode.insertBefore(b,g.nextSibling); }
+    else if(b.previousElementSibling!==g) g.parentNode.insertBefore(b,g.nextSibling);
+    b.style.display=''; b.textContent=open?'Show fewer':'Show all '+(n-1)+' quizzes';
+  }
+  setInterval(tick,700); document.addEventListener('input',function(e){ if(e.target.closest&&e.target.closest('#kqHome')) setTimeout(tick,30); });
+})();</script></body></html>
