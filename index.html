@@ -1270,7 +1270,7 @@ var n=0,iv=setInterval(function(){if(build()||++n>60)clearInterval(iv)},700);doc
   var $ = function (s) { return document.querySelector(s); };
   var HKEY = 'sf-marks-v1', photos = [], busy = false, last = null;
   function mkScroll(el) { try { var hd = document.querySelector('header.top'), off = (hd ? hd.getBoundingClientRect().height : 64) + 12; window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off), behavior: 'smooth' }); } catch (e) {} }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/\*\*?([^*\n]+)\*\*?/g, '$1').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function plus() { try { return typeof isPlus == 'function' ? !!isPlus() : !!(window.sfAccount && sfAccount.isPlus()); } catch (e) { return false; } }
   function prof() { try { var D = typeof data !== 'undefined' ? data : window.data; return (D && D.profile) || {}; } catch (e) { return {}; } }
   function hist() { try { var h = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
