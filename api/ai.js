@@ -153,6 +153,8 @@ module.exports = async function handler(req, res) {
   const paper = body && body.purpose === 'paper';
   // "Mark my answer": photos of a question + handwritten answer. The server writes the prompt itself, so this can't be used as a free chat.
   const mark = body && body.purpose === 'mark';
+  // A brand-new AI quiz (Quiz Builder / Daily quiz) does about as much work as a marking.
+  const aiquiz = body && body.purpose === 'aiquiz';
   if (mark) {
     const fl = Array.isArray(body.files) ? body.files : [];
     if (!fl.length || fl.length > 3 || fl.some(f => !/^image\//.test(String(f && f.mimeType || '')))) return send(res, 400, { error: 'Add 1 to 3 photos of the question and your answer.' });
@@ -220,7 +222,7 @@ module.exports = async function handler(req, res) {
       if (u) await S.grantYear(u, email);
       usageKey = 'sf:usage:' + (u ? email : 'ip:' + ip) + ':' + S.today();
       // A marking does more work than a short question, so for paying users it uses 2 of their daily AI uses / credits.
-      const units = mark ? (plan === 'plus' ? 2 : 0) : 1;
+      const units = mark ? (plan === 'plus' ? 2 : 0) : aiquiz && plan === 'plus' ? 2 : 1;
       const used = Number(await S.cmd('INCRBY', usageKey, units)) || 0;
       if (used === 1) await S.cmd('EXPIRE', usageKey, 172800);
       // The study pack made right after the survey must always be made, even if today's allowance is used up.
