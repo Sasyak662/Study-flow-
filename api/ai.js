@@ -9,6 +9,8 @@
 const S = require('./_store.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 // Free users use Gemini 3.1 Flash-Lite (fast, about 30% cheaper); Plus members and credit users get the smarter Gemini 3.5 Flash-Lite.
+const MARK_PROMPT = "You are a senior school examiner. A student sends photos of an exam question and their handwritten answer. Mark it exactly as the exam board would.\nSteps: 1) Read the question and the student's answer from the photos (transcribe handwriting carefully). 2) Find the marks available (usually shown like [6] or (4 marks)); if none is shown and none is given, choose the most likely total for this question type. 3) Mark against the board's marking points and command word (State = brief, Describe = what, Explain = why/how with reasons, Evaluate/Discuss = balanced judgement with a conclusion). Positive marking, no half marks, credit any correct wording and correct working (error carried forward). Only expect content from this level's syllabus.\nBe honest: this is an AI estimate, not an official mark. If the photos are not an exam question with a student's answer, or are too blurry to read, set \"readable\" to false and explain in \"problem\".\nWrite in plain text (no LaTeX, no markdown). Write powers as x^2 and use symbols such as ×, ÷, √, ≤, °.\nReturn ONLY JSON: {\"readable\":true,\"problem\":\"\",\"subject\":\"subject\",\"topic\":\"short topic\",\"question\":\"the question in one or two short sentences\",\"answer\":\"the student's answer as text (short)\",\"total\":integer,\"awarded\":integer,\"low\":integer,\"high\":integer,\"earned\":[\"each marking point the student got, short\"],\"lost\":[\"each marking point the student missed or got wrong, short and specific\"],\"improve\":[\"2-4 specific things to do next time\"],\"modelAnswer\":\"a full-mark answer, as a strong student would write it in the exam time\",\"tip\":\"one examiner tip for this command word\"}\nRules: low ≤ awarded ≤ high ≤ total; awarded equals the number of earned marking points for point-based questions.";
+const FREE_MARKS = Number(process.env.FREE_MARKS_DAILY || 1);
 const FREE_MODEL = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
 // Exam papers (a Plus feature) use the stronger Flash model for better questions.
 const PAPER_MODEL = (process.env.GEMINI_PAPER_MODEL || 'gemini-3.5-flash').trim();
@@ -35,9 +37,16 @@ function rateLimited(ip) {
   return arr.length > RATE_MAX;
 }
 
+// Give back a marking / credit taken for this request (AI failed, or the photo could not be read).
+function refundUse(res) {
+  try {
+    if (res.__ck) { const k = res.__ck, n = res.__cu || 1; res.__ck = null; S.cmd('INCRBY', k, n).catch(() => {}); }
+    if (res.__mk) { const k = res.__mk; res.__mk = null; S.cmd('DECR', k).catch(() => {}); }
+  } catch (e) {}
+}
 function send(res, status, body) {
   // If an AI credit was taken for this request but the AI failed, give the credit back.
-  if (status >= 400 && res.__ck) { const k = res.__ck; res.__ck = null; try { S.cmd('INCR', k).catch(() => {}) } catch (e) {} }
+  if (status >= 400) refundUse(res);
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -142,6 +151,17 @@ module.exports = async function handler(req, res) {
   const setup = body && body.purpose === 'setup';
   // Exam Paper Maker (Plus only): a fixed kind of system prompt, no files, search or code.
   const paper = body && body.purpose === 'paper';
+  // "Mark my answer": photos of a question + handwritten answer. The server writes the prompt itself, so this can't be used as a free chat.
+  const mark = body && body.purpose === 'mark';
+  if (mark) {
+    const fl = Array.isArray(body.files) ? body.files : [];
+    if (!fl.length || fl.length > 3 || fl.some(f => !/^image\//.test(String(f && f.mimeType || '')))) return send(res, 400, { error: 'Add 1 to 3 photos of the question and your answer.' });
+    const clip = (v, n) => String(v || '').replace(/[\r\n]+/g, ' ').trim().slice(0, n);
+    const tm = Math.max(0, Math.min(60, parseInt(body.total, 10) || 0));
+    body.system = MARK_PROMPT;
+    body.user = 'Mark this answer.\nSubject: ' + (clip(body.subject, 60) || 'read it from the photo') + '\nExam/level: ' + (clip(body.board, 80) || 'most likely board for this question') + '\nMarks available: ' + (tm ? tm : 'read it from the photo') + (clip(body.note, 300) ? '\nStudent note: ' + clip(body.note, 300) : '');
+    body.json = true; body.maxTokens = 4000; body.search = false; body.codeExecution = false; body.messages = []; body.temperature = 0.2; body.files = fl;
+  }
   if (paper) {
     if (!String(body.system || '').startsWith('You are a senior board examiner') || (Array.isArray(body.files) && body.files.length) || (Array.isArray(body.messages) && body.messages.length)) return send(res, 400, { error: 'Invalid request.' });
     body.search = false; body.codeExecution = false; body.maxTokens = Math.min(Number(body.maxTokens) || 12000, 16000);
@@ -199,7 +219,9 @@ module.exports = async function handler(req, res) {
       const owner = !!(email && S.isLifetime(email)), yearly = !owner && plan === 'plus' && S.isYearly(u, email), creditKey = u ? S.creditKey(email) : null;
       if (u) await S.grantYear(u, email);
       usageKey = 'sf:usage:' + (u ? email : 'ip:' + ip) + ':' + S.today();
-      const used = Number(await S.cmd('INCR', usageKey)) || 0;
+      // A marking does more work than a short question, so for paying users it uses 2 of their daily AI uses / credits.
+      const units = mark ? (plan === 'plus' ? 2 : 0) : 1;
+      const used = Number(await S.cmd('INCRBY', usageKey, units)) || 0;
       if (used === 1) await S.cmd('EXPIRE', usageKey, 172800);
       // The study pack made right after the survey must always be made, even if today's allowance is used up.
       // It still counts toward today's total, and is capped separately so it cannot be misused.
@@ -220,22 +242,35 @@ module.exports = async function handler(req, res) {
       // Yearly Plus: no daily limit — every AI question uses one credit from the yearly pack (10,950), plus any extra credits bought.
       // (A very high daily safety cap stops scripts or misuse.) Everyone else: daily allowance first, then extra credits if they bought some.
       const SAFETY = S.LIMITS.safety;
+      // Free users get FREE_MARKS markings a day (on the free model); after that, bought credits (2 each) or Plus.
+      if (mark && plan !== 'plus' && !owner) {
+        const mk = 'sf:mark:' + who + ':' + S.today();
+        const mn = Number(await S.cmd('INCR', mk)) || 0;
+        if (mn === 1) await S.cmd('EXPIRE', mk, 172800);
+        if (mn <= FREE_MARKS) { firstOk = true; res.__mk = mk; }
+        else {
+          await S.cmd('DECR', mk);
+          if (creditKey) { const left = Number(await S.cmd('DECRBY', creditKey, 2)); if (left >= 0) { res.__ck = creditKey; res.__cu = 2; planNow = 'plus'; firstOk = true; } else await S.cmd('INCRBY', creditKey, 2); }
+          if (!firstOk) return send(res, 429, { limit: true, mark: true, plan, error: 'You have used today\'s free marking. Get StudyStarx Plus to mark up to 12 answers a day, or come back tomorrow.' });
+        }
+      }
       if (owner) { if (used > SAFETY) return send(res, 429, { limit: true, plan, error: 'Daily safety limit reached. Try again tomorrow.' }); }
       else if (yearly && !firstOk) {
         if (used > SAFETY) return send(res, 429, { limit: true, plan, error: 'You have asked ' + SAFETY + ' AI questions today, the most allowed in one day. More tomorrow!' });
-        const left = Number(await S.cmd('DECR', creditKey));
-        if (left < 0) { await S.cmd('INCR', creditKey); return send(res, 429, { limit: true, credits: true, plan, creditsLeft: 0, error: 'You have used all the AI credits in your Yearly plan. Buy more AI credits or renew your plan on the Premium page to keep going.' }); }
-        res.__ck = creditKey;
+        const left = Number(await S.cmd('DECRBY', creditKey, units));
+        if (left < 0) { await S.cmd('INCRBY', creditKey, units); return send(res, 429, { limit: true, credits: true, plan, creditsLeft: 0, error: 'You have used all the AI credits in your Yearly plan. Buy more AI credits or renew your plan on the Premium page to keep going.' }); }
+        res.__ck = creditKey; res.__cu = units;
       }
       else if (used > limit && !firstOk && creditKey) {
-        const left = Number(await S.cmd('DECR', creditKey));
-        if (left >= 0) { res.__ck = creditKey; planNow = 'plus'; firstOk = true; } else await S.cmd('INCR', creditKey);
+        const cu = Math.max(1, units);
+        const left = Number(await S.cmd('DECRBY', creditKey, cu));
+        if (left >= 0) { res.__ck = creditKey; res.__cu = cu; planNow = 'plus'; firstOk = true; } else await S.cmd('INCRBY', creditKey, cu);
       }
       if (!owner && !yearly && used > limit && !firstOk) {
         if (setup || quest) return send(res, 429, { limit: true, quest: true, plan, error: 'You have used today\'s AI allowance, so no new quiz questions can be made until tomorrow.' });
         if (false) return send(res, 429, { limit: true, quest: true, plan, error: 'StudyQuest has made enough new questions for today. More tomorrow!' });
         return send(res, 429, { limit: true, plan, error: plan === 'plus'
-          ? `You have used all ${limit} of today's AI questions. Your limit resets tomorrow, or buy extra AI credits on the Premium page.`
+          ? (mark ? `You have used today's markings. More tomorrow, or buy extra AI credits on the Premium page.` : `You have used all ${limit} of today's AI questions. Your limit resets tomorrow, or buy extra AI credits on the Premium page.`)
           : `Your free AI limit for today is over (${limit} questions). Get StudyStarx Plus or buy AI credits on the Premium page, or come back tomorrow.`, freeLimit: S.LIMITS.free, plusLimit: plan === 'plus' ? limit : S.LIMITS.plus });
       }
     } catch (e) { console.error('usage check failed (allowing request)', e.message); }
@@ -428,6 +463,8 @@ module.exports = async function handler(req, res) {
         }
       } catch (e) { console.error('pool add failed', e.message); }
     }
+    // An unreadable photo doesn't use up the student's marking.
+    if (mark && /"readable"\s*:\s*false/.test(text)) refundUse(res);
     return send(res, 200, { text, sources: sources.slice(0, 6), usedSearch, codeRan });
   } catch (e) {
     if (e.name === 'AbortError') return send(res, 504, { error: 'The AI took too long to answer. Please try again.' });
