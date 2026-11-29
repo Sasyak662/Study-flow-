@@ -1535,8 +1535,7 @@ var n=0,iv=setInterval(function(){if(build()||++n>60)clearInterval(iv)},700);doc
   function card() {
     var p = load(), today = ymd(), h = '';
     if (!plus()) {
-      return '<div class="dq-top"><i>📅</i><div><b>Daily quiz</b><span>A fresh quiz on your subjects every day, at your level.</span></div><em class="dq-plus">PLUS</em></div>' +
-        '<button type="button" class="dq-b p" data-dq="plus">Get Plus to use Daily quiz</button>';
+      return '<div class="dq-top"><i>📅</i><div><b>Daily quiz <em class="dq-plus">PLUS</em></b><span>A fresh quiz on your subjects every day.</span></div><button type="button" class="dq-x" data-dq="plus">Get Plus</button></div>';
     }
     if (!p && !open) {
       return '<div class="dq-top"><i>📅</i><div><b>Daily quiz</b><span>A fresh quiz on your subjects every day.</span></div><button type="button" class="dq-x" data-dq="edit">Set up</button></div>';
