@@ -1,7 +1,7 @@
 // StudyStarx service worker: the app page is fetched fresh (up to 0.6s);
 // if the network is very slow the saved copy opens and the fresh one is saved for next time;
 // the last good copy is used only when the device is offline. API calls are never cached.
-const CACHE = 'studyflow-v44';
+const CACHE = 'studyflow-v45';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/three-r128.min.js', '/gltf-loader-r128.js',
   '/fonts/inter-latin-400-normal.woff2', '/fonts/inter-latin-500-normal.woff2', '/fonts/inter-latin-600-normal.woff2', '/fonts/inter-latin-700-normal.woff2', '/fonts/inter-latin-800-normal.woff2',
   '/intro-chime2.mp3', '/intro-p.mp4?v=5', '/intro-l.mp4?v=5', '/fonts/nunito-latin-700-normal.woff2', '/fonts/nunito-latin-800-normal.woff2', '/fonts/nunito-latin-900-normal.woff2'];
@@ -24,11 +24,21 @@ self.addEventListener('fetch', e => {
     // Online: wait for the newest page (up to 0.6 s) so the app opens once, on the
     // newest version, with no reload. Offline or very slow: open the last saved copy.
     const net = fetch(req);
-    e.waitUntil(net.then(async res => { if (res.ok && res.type === 'basic') { const c = await caches.open(CACHE); await c.put('/', res.clone()); } }).catch(() => {}));
+    let old = null; // the saved page, if that is what opened
+    e.waitUntil(net.then(async res => {
+      if (!(res.ok && res.type === 'basic')) return;
+      const c = await caches.open(CACHE), fresh = res.clone();
+      await c.put('/', res.clone());
+      // The saved copy opened because the network was slow: if the website has changed since, tell the page.
+      if (old) {
+        const [a, b] = await Promise.all([old.text(), fresh.text()]);
+        if (a !== b) { const cl = await self.clients.get(e.resultingClientId || e.clientId); if (cl) cl.postMessage({ type: 'sf-new-version' }); }
+      }
+    }).catch(() => {}));
     e.respondWith(new Promise(resolve => {
       let done = false;
       const saved = () => caches.match('/').then(r => { if (!done) { done = true; resolve(r || new Response('Offline', { status: 504 })); } });
-      const t = setTimeout(() => caches.match('/').then(r => { if (r && !done) { done = true; resolve(r); } }), 600);
+      const t = setTimeout(() => caches.match('/').then(r => { if (r && !done) { done = true; old = r.clone(); resolve(r); } }), 600);
       net.then(r => { if (!done) { done = true; clearTimeout(t); resolve(r.clone()); } }).catch(() => { clearTimeout(t); saved(); });
     }));
     return;
