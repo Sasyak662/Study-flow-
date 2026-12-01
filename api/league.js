@@ -47,18 +47,19 @@ module.exports = async (req, res) => {
   if (!email) return send(res, 401, { signin: true, error: 'Sign in to play in the weekly league.' });
   let b; try { b = await readBody(req, 20000); } catch (e) { return send(res, 400, { error: 'Bad request.' }); }
   try {
-    const m = await me(email, b.name);
+    // Points are sent in one batch when the app closes (about 2 database actions), to keep the database free.
     if (b.action === 'points') {
-      const want = Math.max(0, Math.min(60, Math.floor(Number(b.pts) || 0)));
+      const want = Math.max(0, Math.min(DAY_CAP, Math.floor(Number(b.pts) || 0)));
       if (want) {
         const dk = 'lg:d:' + email + ':' + ist().toISOString().slice(0, 10);
         const used = Number(await cmd('INCRBY', dk, want)) || 0;
         if (used === want) await cmd('EXPIRE', dk, 172800);
         const ok = Math.max(0, Math.min(want, DAY_CAP - (used - want)));
-        if (ok) { await cmd('HINCRBY', wKey(weekId()), email, ok); await cmd('EXPIRE', wKey(weekId()), 3456000); }
+        if (ok) { const tot = Number(await cmd('HINCRBY', wKey(weekId()), email, ok)) || 0; if (tot === ok) await cmd('EXPIRE', wKey(weekId()), 3456000); }
       }
       return send(res, 200, { ok: true });
     }
+    const m = await me(email, b.name);
     if (b.action === 'add') {
       const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
       if (code.length !== 6) return send(res, 400, { error: 'A friend code has 6 letters and numbers.' });
