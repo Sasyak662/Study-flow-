@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta name="sf-build" content="studyflow-v48"><script id="sf-dlg-js">(function(){
+<html lang="en"><head><meta name="sf-build" content="studyflow-v49"><script id="sf-dlg-js">(function(){
   /* In-app dialogs. The browser's own alert / confirm / prompt boxes ("The page at … says") are never shown. */
   if (window.sfAsk) return;
   var css = '.sfdl-bg{position:fixed;inset:0;z-index:2147483600;background:rgba(9,16,40,.48);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .16s;-webkit-tap-highlight-color:transparent}' +
@@ -479,6 +479,8 @@ html.lap.lap-home .app>main{padding-top:24px}
 #lapLobby button{font-family:inherit;cursor:pointer}
 .lb-top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
 .lb-brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px}.lb-sp{flex:1}.lb-plus{height:38px;padding:0 18px;margin-left:6px;border:0;border-radius:999px;background:linear-gradient(135deg,#ffe08a,#ffb22e);color:#3b2400;font:800 14.5px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 16px -8px rgba(255,178,46,.8),inset 0 -2px 0 rgba(0,0,0,.12);white-space:nowrap;transition:transform .15s}.lb-plus:hover{transform:translateY(-1px)}.lb-plus.on{background:rgba(255,255,255,.14);color:#ffe08a;box-shadow:inset 0 0 0 1.5px rgba(255,224,138,.6)}
+.lb-plus.lb-books{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.lb-plus.lb-books:hover{background:rgba(255,255,255,.22)}
 .lb-lvl{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:999px;background:rgba(255,255,255,.1);border:0;color:#fff}
 .lb-lvl>b{width:34px;height:34px;border-radius:50%;background:#ffd65a;color:#3b2600;display:grid;place-items:center;font-size:15px}
 .lb-lvl small{display:block;font-weight:700;color:#cfc8ff;font-size:12.5px;text-align:left}
@@ -597,7 +599,7 @@ html.lap.lap-home .app>main{padding-top:24px}
     var badges = { quest: '⚔ Boss' }; if (due) badges.quiz = due + ' due'; if (notes) badges.library = String(notes);
 
     var _pl = false; try { _pl = !!(window.sfAccount && sfAccount.isPlus && sfAccount.isPlus()); } catch (e) {}
-    var h = '<div class="lb-top"><span class="lb-brand">' + star(30) + 'StudyStarx</span><button type="button" class="lb-plus' + (_pl ? ' on' : '') + '" data-lb="premium">' + (_pl ? '✨ Plus member' : '✨ Get Plus') + '</button><span class="lb-sp"></span>' +
+    var h = '<div class="lb-top"><span class="lb-brand">' + star(30) + 'StudyStarx</span><button type="button" class="lb-plus' + (_pl ? ' on' : '') + '" data-lb="premium">' + (_pl ? '✨ Plus member' : '✨ Try Plus') + '</button><button type="button" class="lb-plus lb-books" data-lb="resources" aria-label="Books for your syllabus">📚 Books</button><span class="lb-sp"></span>' +
       '<button type="button" class="lb-lvl" data-lb="quest" aria-label="Level ' + st.lvl + '. Open StudyQuest"><b>' + st.lvl + '</b><span><small>Level ' + st.lvl + '</small><div class="lb-xp"><i style="width:' + st.xpPct + '%"></i></div></span></button>' +
       '<button type="button" class="lb-chip" data-lb="progress" aria-label="' + st.streak + ' day streak">🔥 ' + st.streak + '</button>' +
       '<button type="button" class="lb-chip" data-lb="quest" aria-label="' + st.coins + ' coins">🪙 ' + st.coins + '</button>' +
