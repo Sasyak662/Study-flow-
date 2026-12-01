@@ -121,6 +121,55 @@ async function party(req, res, b) {
   return send(res, 400, { error: 'Unknown action.' });
 }
 
+/* ===== Exam countdown: chapter list per syllabus + subject =====
+   Made by AI once, then shared by every student with the same syllabus, subject and year. */
+const chKey = (syl, subject, grade) => 'ch:' + crypto.createHash('sha1').update([norm(syl), norm(subject), norm(grade)].join('|')).digest('hex');
+function cleanChapters(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).map(x => clip(typeof x === 'string' ? x : (x && (x.name || x.title)), 70).replace(/^(chapter|unit|topic)\s*\d+[:.\-–]?\s*/i, '').replace(/^\d+[.)]\s*/, ''))
+    .filter(x => x && x.length > 1 && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 30);
+}
+async function chapters(req, res, b) {
+  const subject = clip(b.subject, 60), syl = clip(b.syllabus, 60), grade = clip(b.grade, 30);
+  if (!norm(subject)) return send(res, 400, { error: 'Pick a subject.' });
+  const key = chKey(syl, subject, grade);
+  const saved = await getJSON(key);
+  if (saved && Array.isArray(saved.chapters) && saved.chapters.length >= 3) { cmd('INCR', 'ch:hits').catch(() => {}); return send(res, 200, { chapters: saved.chapters, shared: true }); }
+  // Not saved yet: make it once with the low-cost model. Limits stop anyone from using this as a free AI.
+  const email = readSession(req);
+  const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
+  const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const rk = 'ch:rate:' + (email || 'ip:' + ip) + ':' + day;
+  const n = Number(await cmd('INCR', rk)) || 0; if (n === 1) await cmd('EXPIRE', rk, 90000);
+  if (n > 12) return send(res, 429, { error: 'You have asked for a lot of chapter lists today. Add the chapters yourself, or try again tomorrow.' });
+  const gk = 'ch:made:' + day, g = Number(await cmd('INCR', gk)) || 0; if (g === 1) await cmd('EXPIRE', gk, 90000);
+  if (g > Number(process.env.CHAPTERS_DAILY_CAP || 3000)) return send(res, 429, { error: 'Chapter lists are busy right now. Add the chapters yourself, or try again later.' });
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return send(res, 503, { error: 'Chapter lists are not set up.' });
+  const model = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
+  const prompt = 'List the chapters (main syllabus topics) a student studies for this exam, in the usual teaching order.\n' +
+    'Exam board / syllabus: ' + (syl || 'not given') + '\nYear / class: ' + (grade || 'not given') + '\nSubject: ' + subject + '\n\n' +
+    'Rules: 6 to 25 chapters. Short names only (2 to 6 words), like a textbook contents page. No numbers, no descriptions. ' +
+    'If the subject is not a real school subject, reply []. Reply with ONLY a JSON array of strings.';
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal,
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 700 } })
+    });
+    const j = await r.json().catch(() => ({}));
+    const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
+    let list = []; try { const m = text.match(/\[[\s\S]*\]/); list = cleanChapters(JSON.parse(m ? m[0] : text)); } catch (e) {}
+    if (!r.ok || list.length < 3) { if (!r.ok) cmd('DECR', rk).catch(() => {}); return send(res, 502, { error: 'Could not get the chapter list. Try again, or add the chapters yourself.' }); }
+    await cmd('SET', key, JSON.stringify({ subject, syllabus: syl, grade, chapters: list, at: Date.now() }));
+    cmd('INCR', 'ch:count').catch(() => {});
+    return send(res, 200, { chapters: list, shared: false });
+  } catch (e) {
+    cmd('DECR', rk).catch(() => {});
+    return send(res, 502, { error: 'Could not get the chapter list. Try again, or add the chapters yourself.' });
+  } finally { clearTimeout(timer); }
+}
+
 module.exports = async (req, res) => {
   if (!configured()) return send(res, 503, { error: 'Quiz bank is not set up.' });
   try {
@@ -135,6 +184,7 @@ module.exports = async (req, res) => {
     const b = await readBody(req, 300000);
     // ---------- Quiz party: play a quiz live with friends (room code, no AI used) ----------
     if (String(b.action || '').startsWith('party_')) return party(req, res, b);
+    if (b.action === 'chapters') return chapters(req, res, b);
     const topic = clip(b.topic, 120), subject = clip(b.subject, 60), diff = diffOf(b.difficulty), level = clip(b.level, 40);
     if (!norm(topic)) return send(res, 400, { error: 'Type a topic.' });
     const key = keyFor(topic, subject, diff, level);
