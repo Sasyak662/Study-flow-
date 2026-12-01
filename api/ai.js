@@ -10,6 +10,7 @@ const S = require('./_store.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 // Free users use Gemini 3.1 Flash-Lite (fast, about 30% cheaper); Plus members and credit users get the smarter Gemini 3.5 Flash-Lite.
 const MARK_PROMPT = "You are a senior school examiner. A student sends photos of an exam question and their handwritten answer. Mark it exactly as the exam board would.\nSteps: 1) Read the question and the student's answer from the photos (transcribe handwriting carefully). 2) Find the marks available (usually shown like [6] or (4 marks)); if none is shown and none is given, choose the most likely total for this question type. 3) Mark against the board's marking points and command word (State = brief, Describe = what, Explain = why/how with reasons, Evaluate/Discuss = balanced judgement with a conclusion). Positive marking, no half marks, credit any correct wording and correct working (error carried forward). Only expect content from this level's syllabus.\nBe honest: this is an AI estimate, not an official mark. If the photos are not an exam question with a student's answer, or are too blurry to read, set \"readable\" to false and explain in \"problem\".\nWrite in plain text (no LaTeX, no markdown). Write powers as x^2 and use symbols such as ×, ÷, √, ≤, °.\nReturn ONLY JSON: {\"readable\":true,\"problem\":\"\",\"subject\":\"subject\",\"topic\":\"short topic\",\"question\":\"the question in one or two short sentences\",\"answer\":\"the student's answer as text (short)\",\"total\":integer,\"awarded\":integer,\"low\":integer,\"high\":integer,\"earned\":[\"each marking point the student got, short\"],\"lost\":[\"each marking point the student missed or got wrong, short and specific\"],\"improve\":[\"2-4 specific things to do next time\"],\"modelAnswer\":\"a full-mark answer, as a strong student would write it in the exam time\",\"tip\":\"one examiner tip for this command word\"}\nRules: low ≤ awarded ≤ high ≤ total; awarded equals the number of earned marking points for point-based questions.";
+const PREDICT_PROMPT = "You are a senior examiner for the exam board named by the student. Make a PREDICTED PRACTICE PAPER: realistic practice based on patterns, never a claim to know the real questions.\nStep 1 - read the attachments: if past papers or school tests are attached, read every question in every attachment. For each topic, count in how many of the attached papers it really appears, and note the usual command words and mark sizes. Count only what you actually see. Never invent counts. If an attachment is not an exam paper or test, ignore it and say so in \"warning\". If nothing usable is attached, set basedOn to \"syllabus\" and use the syllabus chapters and this board's usual paper style instead.\nStep 2 - write the paper: exactly the number of questions asked for, in this board's real style, wording and mark sizes, for this year/class only. Give most questions to the topics that repeat most often, include one or two important syllabus topics that have NOT appeared in the attached papers (examiners rotate topics), and include the student's weak topics where they fit. Mix short and longer questions. Each question must stand alone: no diagrams, graphs or images (describe any data in words or a small text table). For each question give a short mark scheme of marking points that add up to its marks.\nWrite plain text (no LaTeX, no markdown). Write powers as x^2 and use symbols such as ×, ÷, √, ≤, °.\nReturn ONLY JSON: {\"basedOn\":\"papers\" or \"syllabus\",\"papersRead\":integer,\"warning\":\"\",\"topics\":[{\"name\":\"topic\",\"seen\":integer,\"of\":integer,\"style\":\"how it is usually asked, short\"}],\"minutes\":integer,\"questions\":[{\"topic\":\"topic\",\"marks\":integer,\"q\":\"the question\",\"ms\":[\"marking point\"],\"why\":\"one short reason it is likely, e.g. In 3 of 3 papers, or Not asked yet in your papers\"}],\"advice\":\"one or two sentences on what to revise first\"}\nRules: topics only lists topics found in the attached papers (empty when basedOn is syllabus), sorted by seen, highest first; seen ≤ of = papersRead.";
 const FREE_MARKS = Number(process.env.FREE_MARKS_DAILY || 1);
 const FREE_MODEL = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
 // Exam papers (a Plus feature) use the stronger Flash model for better questions.
@@ -170,6 +171,48 @@ module.exports = async function handler(req, res) {
     body.search = false; body.codeExecution = false; body.maxTokens = Math.min(Number(body.maxTokens) || 12000, 16000);
     if (String(body.user || '').length > 12000) return send(res, 400, { error: 'Invalid request.' });
   }
+  // Exams page extras (Plus only; bought credits alone do not unlock them):
+  //  - "predict": a predicted practice paper, from the student's uploaded past papers / school tests (or the syllabus chapters).
+  //  - "concepts": key points for each chapter in Rescue mode. Saved per chapter and shared, so a chapter is only ever made once.
+  const predict = body && body.purpose === 'predict';
+  const concepts = body && body.purpose === 'concepts';
+  let kcMiss = null, kcHave = null;
+  if (predict || concepts) {
+    const cl = (v, n) => String(v || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    const subj = cl(body.subject, 60), sylb = cl(body.syllabus, 60), grd = cl(body.grade, 30);
+    if (!subj) return send(res, 400, { error: 'Pick a subject.' });
+    if (!S.configured()) return send(res, 503, { error: 'This needs the StudyStarx server. Try again later.' });
+    const em = S.readSession(req);
+    const uu = em ? await S.getJSON(S.userKey(em)) : null;
+    if (!(S.isPlus(uu) || (em && S.isLifetime(em)))) return send(res, 403, { plus: true, error: predict ? 'Predicted papers are part of StudyStarx Plus.' : 'Key concepts are part of StudyStarx Plus.' });
+    if (concepts) {
+      const chs = (Array.isArray(body.chapters) ? body.chapters : []).map(x => cl(x, 70)).filter(Boolean).slice(0, 8);
+      if (!chs.length) return send(res, 400, { error: 'No chapters to explain.' });
+      const kn = x => String(x || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const keyOf = ch => 'sf:kc:' + require('crypto').createHash('sha1').update([kn(sylb), kn(subj), kn(grd), kn(ch)].join('|')).digest('hex');
+      const vals = await S.cmd('MGET', ...chs.map(keyOf)) || [];
+      kcHave = []; kcMiss = [];
+      chs.forEach((ch, i) => { let v = null; try { v = vals[i] ? JSON.parse(vals[i]) : null; } catch (e) {} if (v && Array.isArray(v.points) && v.points.length) kcHave.push(Object.assign(v, { name: ch })); else kcMiss.push(ch); });
+      if (!kcMiss.length) return send(res, 200, { text: JSON.stringify({ chapters: kcHave }), cached: true, units: 0 });
+      kcMiss.keyOf = keyOf;
+      body.system = 'You are an experienced ' + (sylb || 'school') + ' teacher helping a student revise the night before an exam. For each chapter, give only what matters most for marks in THIS syllabus and year: 3 to 5 key points (short, exact, exam-ready: definitions, facts, formulas or steps), and the most common mistake students make. Only include content that is in this syllabus. Write plain text (no LaTeX, no markdown). Return ONLY JSON: {"chapters":[{"name":"chapter name exactly as given","points":["..."],"mistake":"..."}]}';
+      body.user = 'Syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + '\nChapters:\n' + kcMiss.map(c => '- ' + c).join('\n');
+      body.json = true; body.maxTokens = 3000; body.temperature = 0.2;
+      body.files = [];
+    } else {
+      const fl = Array.isArray(body.files) ? body.files : [];
+      if (fl.length > 4 || fl.some(f => !/^(image\/|application\/pdf)/.test(String(f && f.mimeType || '')))) return send(res, 400, { error: 'Add up to 4 past papers or tests as photos or PDFs.' });
+      const nq = Math.max(6, Math.min(16, parseInt(body.count, 10) || 10));
+      const chs = (Array.isArray(body.chapters) ? body.chapters : []).map(x => cl(x, 70)).filter(Boolean).slice(0, 30);
+      const weak = (Array.isArray(body.weak) ? body.weak : []).map(x => cl(x, 70)).filter(Boolean).slice(0, 5);
+      body.system = PREDICT_PROMPT;
+      body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + (cl(body.paper, 40) ? '\nPaper: ' + cl(body.paper, 40) : '') +
+        '\nNumber of questions: ' + nq + '\nSyllabus chapters: ' + (chs.join('; ') || 'not given') + (weak.length ? '\nThe student is weak at: ' + weak.join('; ') : '') +
+        '\nPast papers / tests attached: ' + fl.length + (fl.length ? '' : ' (none: base the paper on the syllabus chapters and say so)');
+      body.json = true; body.maxTokens = 9000; body.temperature = 0.3; body.files = fl;
+    }
+    body.search = false; body.codeExecution = false; body.messages = [];
+  }
   // These two allowances are only for StudyStarx's own quiz builders: no web search, files or code, a fixed kind of system prompt, and a smaller answer size.
   if (quest || setup) {
     const want = quest ? 'You write accurate multiple-choice quiz questions' : 'You write accurate, syllabus-aligned study material';
@@ -223,7 +266,7 @@ module.exports = async function handler(req, res) {
       if (u) await S.grantYear(u, email);
       usageKey = 'sf:usage:' + (u ? email : 'ip:' + ip) + ':' + S.today();
       // A marking does more work than a short question, so for paying users it uses 2 of their daily AI uses / credits.
-      const units = mark ? (plan === 'plus' ? 2 : 0) : aiquiz && plan === 'plus' ? 2 : 1;
+      const units = mark ? (plan === 'plus' ? 2 : 0) : aiquiz && plan === 'plus' ? 2 : predict ? ((body.files || []).length ? 5 : 3) : concepts ? 2 : 1;
       const used = Number(await S.cmd('INCRBY', usageKey, units)) || 0;
       if (used === 1) await S.cmd('EXPIRE', usageKey, 172800);
       // The study pack made right after the survey must always be made, even if today's allowance is used up.
@@ -456,6 +499,23 @@ module.exports = async function handler(req, res) {
     // keep the syllabus outline for everyone on this course (6 months)
     if (syl && sylKey) {
       try { const a = text.indexOf('{'), b = text.lastIndexOf('}'); const o = JSON.parse(text.slice(a, b + 1)); if (Array.isArray(o.topics) && o.topics.length >= 3) await S.cmd('SET', sylKey, JSON.stringify(o).slice(0, 6000), 'EX', 15552000); } catch (e) { console.error('syllabus save failed', e.message); }
+    }
+    // Rescue-mode key concepts: save each new chapter for everyone on this course, and send back the saved ones too.
+    if (concepts && kcMiss && kcMiss.length) {
+      try {
+        const a2 = text.indexOf('{'), b2 = text.lastIndexOf('}');
+        const got = (JSON.parse(text.slice(a2, b2 + 1)).chapters || []);
+        const out2 = kcHave.slice();
+        for (const ch of kcMiss) {
+          const g = got.find(x => String(x && x.name || '').toLowerCase().trim() === ch.toLowerCase()) || got[kcMiss.indexOf(ch)];
+          const pts = (g && Array.isArray(g.points) ? g.points : []).map(x => String(x || '').slice(0, 300)).filter(Boolean).slice(0, 6);
+          if (!pts.length) continue;
+          const rec = { points: pts, mistake: String(g.mistake || '').slice(0, 300) };
+          await S.cmd('SET', kcMiss.keyOf(ch), JSON.stringify(rec), 'EX', 31536000);
+          out2.push(Object.assign({ name: ch }, rec));
+        }
+        if (out2.length) return send(res, 200, { text: JSON.stringify({ chapters: out2 }) });
+      } catch (e) { console.error('concepts save failed', e.message); }
     }
     // StudyQuest: add the new questions to the shared pool for this course, so other students get them without another AI request
     if (quest && body.pool && S.configured()) {
