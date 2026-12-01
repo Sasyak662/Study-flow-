@@ -12,7 +12,7 @@
   function keep(item) { var l = saved().filter(function (x) { return !(x.s === item.s && x.c === item.c); }); l.unshift(item); try { localStorage.setItem(KEY, JSON.stringify(l.slice(0, 12))); } catch (e) {} }
   function subjects() {
     var d = D() || {}, s = (prof().subjects || []).slice();
-    (d.exams || []).forEach(function (e) { if (e.subject && s.indexOf(e.subject) < 0) s.push(e.subject); });
+    (d.exams || []).forEach(function (e) { if (e.subject && !s.some(function (x) { return window.sfSameSubject ? sfSameSubject(x, e.subject) : x === e.subject; })) s.push(window.sfSubjectName ? sfSubjectName(e.subject) : e.subject); });
     return s.length ? s : ['Mathematics', 'Science', 'English'];
   }
   function chOf(s) { var d = D(); d.exCh = d.exCh || {}; return d.exCh[s] || (d.exCh[s] = { list: [], done: {}, rew: {} }); }

@@ -1,0 +1,79 @@
+/* One name per subject everywhere (profile, exams, chapter lists). "Business" and "Business Studies" are the same subject. No AI. */
+(function () {
+  'use strict';
+  var GROUPS = [
+    ['business', 'business', 'business studies', 'business study', 'bst', 'bs'],
+    ['maths', 'maths', 'math', 'mathematics', 'mathematic', 'mathamatics', 'mathemathics'],
+    ['english', 'english', 'english language', 'eng', 'english lang'],
+    ['biology', 'biology', 'bio'],
+    ['chemistry', 'chemistry', 'chem'],
+    ['physics', 'physics', 'phy', 'phys'],
+    ['cs', 'computer science', 'computers', 'computer', 'cs', 'comp sci', 'computing'],
+    ['economics', 'economics', 'econ', 'eco'],
+    ['geography', 'geography', 'geo'],
+    ['history', 'history', 'hist'],
+    ['accounting', 'accounting', 'accounts', 'accountancy'],
+    ['evs', 'evs', 'environmental studies', 'environmental science', 'environment studies']
+  ];
+  var ACR = { evm: 'EVM', evs: 'EVS', ict: 'ICT', pe: 'PE', gp: 'GP', it: 'IT', sst: 'SST', ai: 'AI', ib: 'IB', gcse: 'GCSE', igcse: 'IGCSE', ap: 'AP', dt: 'DT', re: 'RE', rs: 'RS', bst: 'BST', cs: 'CS', tok: 'TOK', ee: 'EE' };
+  var SMALL = { and: 1, of: 1, the: 1, in: 1, for: 1, to: 1 };
+  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function key(s) {
+    var k = clean(s).toLowerCase().replace(/[.&]/g, ' ').replace(/\s+/g, ' ').trim();
+    for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].indexOf(k, 1) > 0) return GROUPS[i][0];
+    return k;
+  }
+  // Fix how a name is written: "evm" -> "EVM", "BIOLOGY" -> "Biology", keep "Computer Science"
+  function pretty(s) {
+    s = clean(s); if (!s) return s;
+    var shouting = s === s.toUpperCase() && s.length > 4, lower = s === s.toLowerCase();
+    return s.split(' ').map(function (w, i) {
+      var lw = w.toLowerCase();
+      if (ACR[lw]) return ACR[lw];
+      if (i > 0 && SMALL[lw]) return lw;
+      if (lower || shouting || /^[a-z]/.test(w) || (w.length > 1 && w.slice(1) !== w.slice(1).toLowerCase() && w === w.toUpperCase() && w.length > 4)) return lw.charAt(0).toUpperCase() + lw.slice(1);
+      return w;
+    }).join(' ');
+  }
+  // The name we keep for a subject: the first way the student wrote it in their profile
+  function names(d) {
+    var m = {}, p = (d && d.profile && d.profile.subjects) || [];
+    p.forEach(function (s) { var k = key(s); if (k && !m[k]) m[k] = pretty(s); });
+    return m;
+  }
+  function sfSubjectName(s) { try { var d = typeof data !== 'undefined' ? data : null, m = names(d), k = key(s); return m[k] || pretty(s); } catch (e) { return clean(s); } }
+  function sfSameSubject(a, b) { return key(a) === key(b); }
+  function mergeCh(a, b) {
+    a = a || { list: [], done: {}, rew: {} }; b = b || {};
+    var seen = {}, list = [];
+    (a.list || []).concat(b.list || []).forEach(function (c) { var k = clean(c).toLowerCase(); if (k && !seen[k]) { seen[k] = 1; list.push(c); } });
+    var out = {}; for (var x in a) out[x] = a[x];
+    out.list = list; out.done = Object.assign({}, b.done || {}, a.done || {}); out.rew = Object.assign({}, b.rew || {}, a.rew || {});
+    return out;
+  }
+  function tidy() {
+    if (typeof data === 'undefined' || !data) return false;
+    var d = data, changed = false, p = d.profile = d.profile || {};
+    if (Array.isArray(p.subjects)) {
+      var seen = {}, out = [];
+      p.subjects.forEach(function (s) { var k = key(s); if (!k || seen[k]) { changed = true; return; } seen[k] = 1; var n = pretty(s); if (n !== s) changed = true; out.push(n); });
+      if (changed) p.subjects = out;
+    }
+    var m = names(d);
+    (d.exams || []).forEach(function (e) {
+      if (!e || !e.subject) return; var n = m[key(e.subject)] || pretty(e.subject);
+      if (n !== e.subject) { e.subject = n; changed = true; }
+    });
+    if (d.exCh && typeof d.exCh === 'object') {
+      Object.keys(d.exCh).forEach(function (s) {
+        var n = m[key(s)] || pretty(s); if (n === s) return;
+        d.exCh[n] = mergeCh(d.exCh[n], d.exCh[s]); delete d.exCh[s]; changed = true;
+      });
+    }
+    if (changed) { try { persist(); } catch (e) { try { localStorage.setItem('studyflow-data', JSON.stringify(d)); } catch (er) {} } }
+    return changed;
+  }
+  window.sfSubjectName = sfSubjectName; window.sfSameSubject = sfSameSubject; window.sfTidySubjects = tidy;
+  function run() { try { if (tidy() && window.sfExams && sfExams.render) sfExams.render(); } catch (e) {} }
+  run(); document.addEventListener('DOMContentLoaded', run); setInterval(run, 4000);
+})();

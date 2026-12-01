@@ -53,7 +53,7 @@
     var d = daysTo(e.date), s = stats(e.subject), c = chOf(e.subject), pct = s.total ? Math.round(s.done / s.total * 100) : 0, open = !!openSub[e.id];
     var h = '<article class="ex-c" data-id="' + esc(e.id) + '" style="--sc:' + col(e.subject) + '">';
     h += '<div class="ex-ct"><div class="ex-days ' + tone(d) + '"><b>' + (d === 0 ? '0' : d) + '</b><small>' + (d === 0 ? 'today' : d === 1 ? 'day' : 'days') + '</small></div>' +
-      '<div class="ex-cn"><h3><span class="ex-emo">' + emo(e.subject) + '</span>' + esc(e.subject) + '</h3><p>' + esc(e.name && e.name !== e.subject + ' exam' ? e.name + ' · ' : '') + '<button type="button" class="ex-date" data-ex="date" aria-label="Change the exam date">' + nice(e.date) + ' ✎</button></p></div>' +
+      '<div class="ex-cn"><h3><span class="ex-emo">' + emo(e.subject) + '</span>' + esc(e.subject) + '</h3><p>' + esc(xName(e) ? xName(e) + ' · ' : '') + '<button type="button" class="ex-date" data-ex="date" aria-label="Change the exam date">' + nice(e.date) + ' ✎</button></p></div>' +
       '<button type="button" class="ex-del" data-ex="del" aria-label="Remove this exam">✕</button></div>';
     if (s.total) {
       h += '<div class="ex-bar"><i style="width:' + pct + '%"></i></div>' +
@@ -91,7 +91,7 @@
     h += '<section class="ex-hero">';
     if (nx) {
       var nd = daysTo(nx.date), ns = stats(nx.subject), td = todayTask(nx);
-      h += '<div class="ex-hl"><span class="ex-tag">⏳ ' + (nd === 0 ? 'Exam today' : nd === 1 ? 'Exam tomorrow' : nd + ' days to go') + '</span><h1>' + (nd === 0 ? 'Your ' + esc(nx.subject) + ' exam is today' : 'Next up: ' + esc(nx.subject) + (nx.name && nx.name !== nx.subject + ' exam' ? ' ' + esc(nx.name) : '')) + '</h1>' +
+      h += '<div class="ex-hl"><span class="ex-tag">⏳ ' + (nd === 0 ? 'Exam today' : nd === 1 ? 'Exam tomorrow' : nd + ' days to go') + '</span><h1>' + (nd === 0 ? 'Your ' + esc(nx.subject) + ' exam is today' : 'Next up: ' + esc(nx.subject) + (xName(nx) ? ' · ' + esc(xName(nx)) : '')) + '</h1>' +
         '<p>' + nice(nx.date) + (ns.total ? ' · ' + (ns.total - ns.done) + ' chapter' + (ns.total - ns.done === 1 ? '' : 's') + ' left' : '') + (up.length > 1 ? ' · ' + up.length + ' exams coming up' : '') + '</p>' +
         '<button type="button" class="ex-hb" data-ex="plan" data-id="' + esc(nx.id) + '">' + (nd <= 3 ? '🚨 Open rescue mode' : td ? '📌 Today: ' + esc(td) : '🗺️ Make my study plan') + '</button></div>';
       h += '<div class="ex-big" aria-hidden="true"><b>' + nd + '</b><small>' + (nd === 1 ? 'day' : 'days') + '</small></div>';
@@ -109,7 +109,7 @@
         '<label><span>Paper name <em>optional</em></span><input name="n" maxlength="40" placeholder="e.g. Paper 1"></label></div>' +
         '<p class="ex-msg" aria-live="polite"></p><div class="ex-row"><button type="submit" class="ex-b p">Add exam</button>' + (up.length ? '<button type="button" class="ex-b" data-ex="cancel">Cancel</button>' : '') + '</div></form>';
     } else h += '<button type="button" class="ex-new" data-ex="new">+ Add an exam</button>';
-    if (past.length) h += '<details class="ex-past"><summary>Finished exams (' + past.length + ')</summary>' + past.reverse().map(function (e) { return '<div><span>' + esc(e.subject) + (e.name && e.name !== e.subject + ' exam' ? ' · ' + esc(e.name) : '') + ' · ' + nice(e.date) + '</span><span class="ex-pb"><button type="button" class="ex-pd" data-ex="date" data-id="' + esc(e.id) + '">Change date</button><button type="button" data-ex="del" data-id="' + esc(e.id) + '" aria-label="Remove">✕</button></span></div>'; }).join('') + '</details>';
+    if (past.length) h += '<details class="ex-past"><summary>Finished exams (' + past.length + ')</summary>' + past.reverse().map(function (e) { return '<div><span>' + esc(e.subject) + (xName(e) ? ' · ' + esc(xName(e)) : '') + ' · ' + nice(e.date) + '</span><span class="ex-pb"><button type="button" class="ex-pd" data-ex="date" data-id="' + esc(e.id) + '">Change date</button><button type="button" data-ex="del" data-id="' + esc(e.id) + '" aria-label="Remove">✕</button></span></div>'; }).join('') + '</details>';
     if (el.__h !== h) {
       var f = document.activeElement, keep = f && el.contains(f) && f.tagName === 'INPUT' ? { v: f.value, sel: f.closest('form') && f.closest('form').className + '|' + f.name } : null;
       el.innerHTML = h; el.__h = h;
@@ -436,7 +436,7 @@
     SH.files.forEach(function (f) { tot += f.data.length; });
     if (tot > 3.1e6) { SH.err = 'These files are too big together. Remove one, or use photos instead of big PDFs.'; return drawSheet(); }
     SH.busy = true; SH.err = ''; drawSheet();
-    var body = { purpose: 'predict', user: 'Predicted paper', subject: e.subject, paper: e.name && e.name !== e.subject + ' exam' ? e.name : '', syllabus: pr.curriculum || pr.level || '', grade: pr.grade || '', chapters: c.list, weak: s.weak ? [s.weak] : [], count: SH.count, files: SH.files.map(function (f) { return { mimeType: f.mimeType, data: f.data }; }) };
+    var body = { purpose: 'predict', user: 'Predicted paper', subject: e.subject, paper: xName(e), syllabus: pr.curriculum || pr.level || '', grade: pr.grade || '', chapters: c.list, weak: s.weak ? [s.weak] : [], count: SH.count, files: SH.files.map(function (f) { return { mimeType: f.mimeType, data: f.data }; }) };
     fetch('/api/ai', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
@@ -506,6 +506,12 @@
   }
   wrapGo(); setInterval(wrapGo, 1500);
   // Home's "Study now" asks what the next exam step is (no AI, all on the device)
+  function xName(e) {
+    var n = String((e && e.name) || '').trim(); if (!n) return '';
+    var core = n.replace(/\s*(exam|exams|test|paper)$/i, '').trim();
+    if (!core || core.toLowerCase() === String(e.subject || '').toLowerCase() || (window.sfSameSubject && sfSameSubject(core, e.subject))) return '';
+    return n;
+  }
   function next() {
     var up = exams().filter(function (e) { var d = daysTo(e.date); return d >= 0 && d <= 60; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     var e = up[0]; if (!e) return null;
