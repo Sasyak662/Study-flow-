@@ -1,0 +1,35 @@
+body.kq-create #page-quiz.active{transform:none!important;animation:none!important}@media (max-width:700px){
+html body #kqEd .ke-top{display:grid!important;grid-template-columns:1fr 1fr!important;grid-template-areas:"b s" "t t" "a p"!important;gap:10px!important;padding:12px!important;border-radius:20px!important;align-items:center!important}
+html body #kqEd .ke-top>.ke-b.d{grid-area:b;justify-self:start;height:40px!important;padding:0 14px!important;font-size:14px!important}
+html body #kqEd .ke-top>#keSaved{grid-area:s;justify-self:end;font-size:12.5px!important}
+html body #kqEd .ke-top>#keTitle{grid-area:t;width:100%!important;min-width:0!important;height:50px!important;font-size:19px!important;border-radius:14px!important;margin:0!important}
+html body #kqEd .ke-top>.ke-b.ai{grid-area:a;width:100%!important;justify-content:center!important;height:48px!important;margin:0!important;border:0!important;background:linear-gradient(180deg,#ffd34d,#f5b301)!important;color:#3a2a00!important;box-shadow:inset 0 -4px 0 #d99a00!important;font-size:14.5px!important;white-space:nowrap}
+html body #kqEd .ke-top>.ke-b.ai .ke-plus{background:#3a2a00!important;color:#ffd34d!important}
+html body #kqEd .ke-top>.ke-b.g{grid-area:p;width:100%!important;justify-content:center!important;height:48px!important;margin:0!important;font-size:15px!important}
+html body #kqEd .ke{display:flex!important;flex-direction:column!important;gap:12px!important}
+html body #kqEd .ke-rail{display:flex!important;flex-direction:row!important;overflow-x:auto!important;gap:10px!important;padding:2px 2px 8px!important;width:100%!important;max-height:none!important;scroll-snap-type:x proximity}
+html body #kqEd .ke-slw{position:relative!important;flex:0 0 150px!important;width:150px!important;display:block!important;scroll-snap-align:start}
+html body #kqEd .ke-sl{display:grid!important;grid-template-columns:1fr auto!important;grid-template-areas:"n n" "q q" "mini tm"!important;gap:6px 8px!important;height:118px!important;padding:10px 12px!important;border-radius:16px!important;box-sizing:border-box;width:100%!important}
+html body #kqEd .ke-sl .n{grid-area:n;position:static!important;font-weight:800}
+html body #kqEd .ke-sl .tm{grid-area:tm;position:static!important;align-self:end;font-size:11.5px!important;font-weight:800;color:#6b7593!important}
+html body #kqEd .ke-sl .q{grid-area:q;position:static!important;font-size:13px!important;line-height:1.3!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden!important;margin:0!important;padding:0!important;min-height:34px}
+html body #kqEd .ke-sl .mini{grid-area:mini;position:static!important;margin:0!important;width:auto!important;align-self:end}
+html body #kqEd .ke-more{position:absolute!important;top:6px!important;right:6px!important;width:30px!important;height:30px!important;border-radius:10px!important;background:#f1f4fb!important;display:grid!important;place-items:center!important;margin:0!important;z-index:2}
+html body #kqEd .ke-add{flex:0 0 120px!important;width:120px!important;height:118px!important;margin:0!important;border-radius:16px!important;font-size:13px!important;white-space:normal!important;line-height:1.3!important;padding:8px!important}
+html body #kqEd .ke-main{width:100%!important;min-width:0!important}
+html body #kqEd .ke-canvas{padding:14px!important;border-radius:22px!important;gap:10px!important;min-height:0!important}
+html body #kqEd .ke-qt{font-size:18px!important;min-height:84px!important;padding:14px!important;border-radius:16px!important}
+html body #kqEd .ke-count{margin:0!important;font-size:12px!important}
+html body #kqEd .ke-mid{display:grid!important;grid-template-columns:60px minmax(0,1fr) 60px!important;gap:10px!important;align-items:center!important;margin:0!important;min-height:0!important}
+html body #kqEd .ke-side{width:60px!important;height:60px!important;min-width:0!important;font-size:20px!important;margin:0!important}
+html body #kqEd .ke-side small{font-size:10px!important}
+html body #kqEd .ke-media{width:100%!important;max-width:none!important;height:92px!important;min-height:0!important;margin:0!important;border-radius:16px!important;padding:6px!important}
+html body #kqEd .ke-media small{font-size:11px!important;line-height:1.25!important}
+html body #kqEd .ke-media small+br,html body #kqEd .ke-media br+small{display:none!important}
+html body #kqEd .ke-media div div{font-size:22px!important}
+html body #kqEd .ke-ans{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;margin:0!important}
+html body #kqEd .ke-a{min-height:56px!important;height:56px!important;border-radius:16px!important;padding:0 12px!important}
+html body #kqEd .ke-a input{font-size:15px!important}
+html body #kqEd .ke-dtab{position:static!important;transform:none!important;writing-mode:horizontal-tb!important;width:100%!important;height:48px!important;margin:12px 0 0!important;border-radius:14px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;right:auto!important;top:auto!important;bottom:auto!important}
+html body #kqEd .ke-dtab b{writing-mode:horizontal-tb!important;transform:none!important}html body #kqEd .ke-dtab{background:#fff!important;color:#1546d2!important;border:1.5px solid #cfdaf3!important;box-shadow:0 8px 20px -16px #1546d2!important}html body #kqEd .ke-dtab b{color:#1546d2!important}
+}

@@ -1,0 +1,17 @@
+html body #keModal .ke-up,html body #keModal .ke-mh{background-image:none}html body #keModal .ke-mh{background:radial-gradient(110% 90% at 100% 0%,#2f6bff 0,transparent 60%),linear-gradient(160deg,#0f2f8f,#1546d2)!important;color:#fff!important}html body #keModal .ke-b.p{background:linear-gradient(180deg,#ffd34d,#f5b301)!important;color:#3a2a00!important;border:0!important;box-shadow:inset 0 -3px 0 #d99a00!important}html body #kqHome.kqz .kq-hero{background:radial-gradient(110% 80% at 100% 0%,#2f6bff 0,transparent 55%),linear-gradient(160deg,#0f2f8f,#1546d2)!important;box-shadow:0 18px 40px -22px #0f2f8fcc!important;border-radius:26px!important;padding:20px 18px 18px!important;gap:6px!important}
+html body #kqHome.kqz .kq-hero h2{font:800 28px/1.08 Sora,Plus Jakarta Sans,sans-serif!important;max-width:62%;text-shadow:none!important}
+html body #kqHome.kqz .kq-hero h2:after{content:"Type any topic and get a full quiz in seconds."!important;font:600 13px/1.4 Plus Jakarta Sans,sans-serif!important;opacity:.85!important;margin-top:6px!important;max-width:100%}
+html body #kqHome.kqz .kqz-art{transform:scale(.62)!important;right:2px!important;top:0!important;filter:drop-shadow(0 12px 16px rgba(5,15,60,.45))!important}
+html body #kqHome.kqz .kq-ai{margin-top:12px!important;background:#fff!important;border:0!important;border-radius:20px!important;padding:14px!important;gap:10px!important;color:#13204a!important;box-shadow:0 14px 30px -20px rgba(5,15,60,.6)!important}
+html body #kqHome.kqz .kq-ai>b{display:flex!important;align-items:center;gap:8px;color:#13204a!important;font:800 15px Plus Jakarta Sans,sans-serif!important}
+html body #kqHome.kqz .kq-ai .ke-plus{background:#ffd34d!important;color:#3a2a00!important;font-size:10.5px!important;padding:2px 8px!important;border-radius:999px!important}
+html body #kqHome.kqz .kq-ai input,html body #kqHome.kqz .kq-ai select{background:#f5f8ff!important;color:#13204a!important;border:1.5px solid #dbe4f6!important;box-shadow:none!important;height:48px!important;border-radius:14px!important;font-weight:600!important}
+html body #kqHome.kqz .kq-ai input:focus,html body #kqHome.kqz .kq-ai select:focus{outline:none;border-color:#1546d2!important;background:#fff!important}
+html body #kqHome.kqz .kq-ai input::placeholder{color:#8a95b3}
+html body #kqHome.kqz .kq-ai .row{display:grid!important;grid-template-columns:1fr 110px!important;gap:8px!important}
+html body #kqHome.kqz .kq-diff{background:#eef2fb!important;padding:4px!important;border-radius:14px!important}
+html body #kqHome.kqz .kq-diff button{color:#4a5576!important;font-weight:800!important}
+html body #kqHome.kqz .kq-diff button.on{background:#1546d2!important;color:#fff!important;box-shadow:0 6px 14px -8px #1546d2!important}
+html body #kqHome.kqz #kqGen{height:52px!important;border:0!important;border-radius:16px!important;background:linear-gradient(180deg,#ffd34d,#f5b301)!important;color:#3a2a00!important;font:800 16px Plus Jakarta Sans,sans-serif!important;box-shadow:inset 0 -4px 0 #d99a00,0 12px 22px -14px #b77f00!important;text-shadow:none!important}
+html body #kqHome.kqz #kqGen:disabled{opacity:.75}
+html body #kqHome.kqz #kqGenMsg{display:block!important;color:#5b6787!important;opacity:1!important;font-size:12.5px!important;text-align:center;line-height:1.4}
