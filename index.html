@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta name="sf-build" content="studyflow-v49"><script id="sf-dlg-js">(function(){
+<html lang="en"><head><meta name="sf-build" content="studyflow-v50"><script id="sf-dlg-js">(function(){
   /* In-app dialogs. The browser's own alert / confirm / prompt boxes ("The page at … says") are never shown. */
   if (window.sfAsk) return;
   var css = '.sfdl-bg{position:fixed;inset:0;z-index:2147483600;background:rgba(9,16,40,.48);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .16s;-webkit-tap-highlight-color:transparent}' +
@@ -1703,7 +1703,7 @@ var n=0,iv=setInterval(function(){if(build()||++n>60)clearInterval(iv)},700);doc
   function top() { try { var pg = document.getElementById('page-lost'); window.scrollTo(0, 0); pg && pg.scrollIntoView && 0; } catch (e) {} }
   function fetchCh(s) {
     var p = prof(); loadingCh = s; render();
-    fetch('/api/quizbank', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'chapters', subject: s, syllabus: p.curriculum || p.level || '', grade: p.grade || '' }) })
+    fetch('/api/quizbank', { method: 'POST', headers: (function () { var h = { 'Content-Type': 'application/json' }; try { var t = localStorage.getItem('sf-session'); if (t) h.Authorization = 'Bearer ' + t; } catch (e) {} return h; })(), body: JSON.stringify({ action: 'chapters', subject: s, syllabus: p.curriculum || p.level || '', grade: p.grade || '' }) })
       .then(function (r) { return r.json(); }).then(function (j) { loadingCh = ''; if (j && Array.isArray(j.chapters)) { var c = chOf(s); if (!c.list.length) c.list = j.chapters.slice(0, 30); save(); } else err = (j && j.error) || 'Could not get the chapter list.'; render(); })
       .catch(function () { loadingCh = ''; err = 'Could not get the chapter list. Type the chapter instead.'; render(); });
   }
@@ -1799,7 +1799,8 @@ html.lap .lg-home{display:none}
   window.sfLeagueSub = function () { if (!B) return ''; return B.rows.length > 1 ? 'You’re #' + myRank() + ' · ' + left() : left() + ' this week'; };
   window.sfLeaguePts = function (n) { n = Math.floor(+n || 0); if (n > 0) setQ(q() + n); };
   function api(body, keep) {
-    return fetch('/api/league', { method: 'POST', credentials: 'include', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ name: name() }, body || {})) })
+    var hd = { 'Content-Type': 'application/json' }; try { var tk = localStorage.getItem('sf-session'); if (tk) hd.Authorization = 'Bearer ' + tk; } catch (e) {}
+    return fetch('/api/league', { method: 'POST', keepalive: !!keep, headers: hd, body: JSON.stringify(Object.assign({ name: name() }, body || {})) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, s: r.status, j: j }; }); });
   }
   var flushing = false;
@@ -2228,7 +2229,7 @@ html.exs-open,html.exs-open body{overflow:hidden!important}
   }
   function fetchCh(sub, quiet) {
     var p = prof(); loading = sub; delete failed[sub]; render();
-    fetch('/api/quizbank', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'chapters', subject: sub, syllabus: p.curriculum || p.level || '', grade: p.grade || '' }) })
+    fetch('/api/quizbank', { method: 'POST', headers: (function () { var h = { 'Content-Type': 'application/json' }; try { var t = localStorage.getItem('sf-session'); if (t) h.Authorization = 'Bearer ' + t; } catch (e) {} return h; })(), body: JSON.stringify({ action: 'chapters', subject: sub, syllabus: p.curriculum || p.level || '', grade: p.grade || '' }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         loading = '';
