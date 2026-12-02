@@ -117,7 +117,7 @@
   }
 
   var busy = false;
-  function run() { if (busy) return; busy = true; try { quiz(); lost(); mark(); exams(); } catch (e) {} busy = false; }
+  function run() { if (busy || document.documentElement.classList.contains('lap')) return; busy = true; try { quiz(); lost(); mark(); exams(); } catch (e) {} busy = false; }
   var q = 0; function soon() { if (q) return; q = requestAnimationFrame(function () { q = 0; run(); }); }
   function start() {
     run();

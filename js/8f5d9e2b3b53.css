@@ -1,0 +1,13 @@
+/* Cloud theme: white background (phone Home + laptop Home, Exams, Mark, Settings) */
+html:not(.lap)[data-hth=cloud].sf-revealed:has(body[data-sfpage=dashboard]){background:#f4f7fd}
+html:not(.lap)[data-hth=cloud] body[data-sfpage=dashboard]{background:transparent!important}
+html:not(.lap)[data-hth=cloud] body[data-sfpage=dashboard]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 35% at 0% 0%,#e2ebff 0,transparent 70%),radial-gradient(60% 35% at 100% 40%,#fff1e0 0,transparent 70%),radial-gradient(60% 35% at 0% 90%,#e0f7f1 0,transparent 70%),linear-gradient(180deg,#ffffff 0%,#f3f6fc 100%)}
+html:not(.lap)[data-hth=cloud] #sxHome .sxh-hero,html:not(.lap)[data-hth=cloud] .hero.sfhero{background:linear-gradient(135deg,#2f6bff 0%,#1546d2 60%,#0f3aa8 100%)!important;box-shadow:0 18px 40px -22px #1546d2!important}
+html:not(.lap)[data-hth=cloud] body[data-sfpage=dashboard] #sxHome .zh-sh h2,html:not(.lap)[data-hth=cloud] body[data-sfpage=dashboard] #sxHome .sxh-th h2,html:not(.lap)[data-hth=cloud] body[data-sfpage=dashboard] #page-dashboard .zh-sh h2,html:not(.lap)[data-hth=cloud] body[data-sfpage="dashboard"] #sxHome .sxh-mission .sxh-head h2{color:#13204a!important;text-shadow:none!important}
+html:not(.lap)[data-hth=cloud] body[data-sfpage=dashboard] #sxHome .zh-sh button,html:not(.lap)[data-hth=cloud] body[data-sfpage=dashboard] #sxHome .sxh-th button,html:not(.lap)[data-hth=cloud] body[data-sfpage=dashboard] #page-dashboard .zh-sh button{color:#1546d2!important}
+html:not(.lap)[data-hth=cloud] body[data-sfpage="dashboard"] #sxHome .sxh-mission .sxh-pct{color:#6b7596!important}
+html:not(.lap)[data-hth=cloud] #sfTabs button.on,html:not(.lap)[data-hth=cloud] #sfTabs button.active{background:#1546d2!important;color:#fff!important}
+/* laptop */
+html.lap[data-hth=cloud]:is(.lap-home,.lap-tt,.lap-set,.lap-mk) body{background:radial-gradient(50% 40% at 0% 0%,#e2ebff 0,transparent 70%),radial-gradient(40% 40% at 100% 100%,#fff1e0 0,transparent 70%),linear-gradient(180deg,#ffffff,#f1f5fc) fixed!important}
+html.lap[data-hth=cloud] #lapLobby .lb-sky{display:none}
+html.lap[data-hth=cloud] .lb-hero,html.lap[data-hth=cloud] #sxSet .sx-head{background:linear-gradient(135deg,#2f6bff 0%,#1546d2 55%,#0f3aa8 100%)!important;box-shadow:0 30px 60px -34px rgba(21,70,210,.7)!important}
