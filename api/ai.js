@@ -132,6 +132,7 @@ async function poolGet(req, res) {
 }
 
 module.exports = async function handler(req, res) {
+  const T0 = Date.now(), left = () => 57000 - (Date.now() - T0);
   let key = process.env.GEMINI_API_KEY;
 
   // Handy health check: open /api/ai in a browser to see if the key is configured (never reveals it).
@@ -211,7 +212,7 @@ module.exports = async function handler(req, res) {
       body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + (cl(body.paper, 40) ? '\nPaper: ' + cl(body.paper, 40) : '') +
         '\nNumber of questions: ' + nq + '\nSyllabus chapters: ' + (chs.join('; ') || 'not given') + (weak.length ? '\nThe student is weak at: ' + weak.join('; ') : '') +
         '\nPast papers / tests attached: ' + fl.length + (fl.length ? '' : ' (none: base the paper on the syllabus chapters and say so)');
-      body.json = true; body.maxTokens = 9000; body.temperature = 0.3; body.files = fl;
+      body.json = true; body.maxTokens = 12000; body.temperature = 0.3; body.files = fl;
     }
     body.search = false; body.codeExecution = false; body.messages = [];
   }
@@ -428,7 +429,7 @@ module.exports = async function handler(req, res) {
   if (planNow === 'plus' && plusKey) key = plusKey;
   // Try the main model with light "thinking" (fast), then a fast fallback model if it is slow, busy or unavailable.
   // exam-paper questions are written in many small parallel pieces: the lightest thinking keeps each piece fast
-  const quick = (paper && body.stage && body.stage !== 'plan') || lesson;
+  const quick = (paper && body.stage && body.stage !== 'plan') || lesson || predict;
   const thinkFor = m => /gemini-(3|4)/.test(m) ? { thinkingLevel: quick ? 'minimal' : 'low' } : /2\.5/.test(m) ? { thinkingBudget: /pro/.test(m) ? 512 : 0 } : null;
   async function callModel(model, ms, useThinking, plain, noTools) {
     const p = JSON.parse(JSON.stringify(payload));
@@ -465,7 +466,7 @@ module.exports = async function handler(req, res) {
     let out = null, firstErr = null;
     const MAIN = planNow === 'plus' ? MODEL : FREE_MODEL;
     const primary = paper ? PAPER_MODEL : (lesson ? MODEL : MAIN);
-    try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : 26000, true); } catch (e) { firstErr = e; }
+    try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : 26000, true); } catch (e) { firstErr = e; }
     // If the stronger exam-paper model fails, the normal model takes over before the backup.
     if (paper && primary !== MODEL && (!out || !out.r.ok)) { try { const o2 = await callModel(MODEL, 22000, true); if (o2.r.ok) { out = o2; firstErr = null; } else if (!out) out = o2; } catch (e) {} }
     const emptyOk = o => o && o.r.ok && !((o.json?.candidates?.[0]?.content?.parts || []).some(p => typeof p.text === 'string' && p.text.trim()));
@@ -476,7 +477,7 @@ module.exports = async function handler(req, res) {
     if (retry && !paper && MAIN !== MODEL) { try { const o4 = await callModel(MODEL, 24000, true); if (o4.r.ok && !emptyOk(o4)) { out = o4; firstErr = null; retry = false; } else if (!out) out = o4; } catch (e) {} }
     if (retry && FALLBACK && FALLBACK !== MODEL) {
       console.error('Primary model failed', MODEL, firstErr ? firstErr.name : out.r.status, '- trying', FALLBACK);
-      try { out = await callModel(FALLBACK, 28000, true); } catch (e) { if (!out) throw e; }
+      try { out = await callModel(FALLBACK, predict ? Math.max(4000, left() - 2000) : 28000, true); } catch (e) { if (!out) throw e; }
     } else if (!out) throw firstErr;
     // if the Plus key is busy or broken, try the main key once so Plus members still get an answer
     if (plusKey && key === plusKey && out && [401, 403, 429].includes(out.r.status)) { key = process.env.GEMINI_API_KEY; try { const o3 = await callModel(MODEL, 24000, true); if (o3.r.ok) out = o3; } catch (e) {} }
@@ -541,6 +542,18 @@ module.exports = async function handler(req, res) {
         }
         if (out2.length) return send(res, 200, { text: JSON.stringify({ chapters: out2 }) });
       } catch (e) { console.error('concepts save failed', e.message); }
+    }
+    // Predicted paper: a reply that came back cut off or empty is asked for once more from the backup model
+    // (if there is time left); if that also fails the student sees a clear message and the AI use is given back.
+    if (predict) {
+      const paperOf = t => { try { const a4 = t.indexOf('{'), b4 = t.lastIndexOf('}'); const o = JSON.parse(t.slice(a4, b4 + 1).replace(/,\s*([}\]])/g, '$1')); return Array.isArray(o.questions) && o.questions.filter(q => q && q.q).length >= 3 ? o : null; } catch (e) { return null; } };
+      let po = paperOf(text);
+      if (!po) {
+        console.error('predicted paper unreadable from', String(json?.modelVersion || ''), cand?.finishReason || '', text.length, 'ms left', left());
+        if (left() > 16000) { try { const again = await callModel(FALLBACK, left() - 2000, true); const t2 = ((again.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' ? x.text : '').join('').trim(); if (again.r.ok) po = paperOf(t2); } catch (e) {} }
+      }
+      if (!po) return send(res, 502, { error: 'The paper came back incomplete. Try again, or pick 6 questions.' });
+      return send(res, 200, { text: JSON.stringify(po) });
     }
     // "I'm lost" lesson: keep it for every student on this course (1 year)
     if (lesson) {

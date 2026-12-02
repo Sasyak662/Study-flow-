@@ -441,10 +441,10 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!SH) return; SH.busy = false;
-        if (!x.ok) { if (x.j && x.j.plus) { drawSheet(); return gate('Predicted papers are a Plus feature', 'Get StudyStarx Plus to make predicted practice papers.'); } SH.err = (x.j && x.j.error) || 'Could not make the paper. Try again.'; return drawSheet(); }
+        if (!x.ok) { if (x.j && x.j.plus) { drawSheet(); return gate('Predicted papers are a Plus feature', 'Get StudyStarx Plus to make predicted practice papers.'); } SH.err = (x.j && x.j.error) || 'The paper took too long to make. Try again, or pick 6 questions.'; return drawSheet(); }
         var o = parseJ(x.j.text);
         var qs = (o && Array.isArray(o.questions) ? o.questions : []).filter(function (q) { return q && q.q; }).map(function (q) { return { topic: String(q.topic || '').slice(0, 80), marks: Math.max(1, Math.min(30, parseInt(q.marks, 10) || 1)), q: String(q.q).slice(0, 1500), ms: (Array.isArray(q.ms) ? q.ms : []).map(String).slice(0, 12), why: String(q.why || '').slice(0, 140) }; });
-        if (qs.length < 3) { SH.err = 'Could not make the paper. Try again.'; return drawSheet(); }
+        if (qs.length < 3) { SH.err = 'The paper came back incomplete. Try again, or pick 6 questions.'; return drawSheet(); }
         var pp = { at: Date.now(), basedOn: o.basedOn === 'papers' && (+o.papersRead || 0) > 0 ? 'papers' : 'syllabus', papersRead: Math.max(0, parseInt(o.papersRead, 10) || 0), warning: String(o.warning || '').slice(0, 300), topics: (Array.isArray(o.topics) ? o.topics : []).filter(function (t) { return t && t.name; }), minutes: Math.max(0, parseInt(o.minutes, 10) || 0), questions: qs, advice: String(o.advice || '').slice(0, 400) };
         if (pp.basedOn === 'syllabus') pp.topics = [];
         var all = ls('sf-pp-v1') || {}; all[e.id] = [pp].concat(all[e.id] || []).slice(0, 3); ls('sf-pp-v1', all);
