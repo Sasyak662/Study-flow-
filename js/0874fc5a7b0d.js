@@ -68,7 +68,7 @@
         : tile('plan', '🗺️', 'Study plan', pl.daily ? 'Day by day until the exam' : 'Make a day-by-day plan')) +
       tile('predict', '🎯', 'Predicted paper' + (plus() ? '' : ' <em>PLUS</em>'), 'From past papers') +
       tile('toggle', '✅', open ? 'Hide chapters' : 'Chapters', s.total ? s.done + ' of ' + s.total + ' done' : 'Tick them off', open ? ' on' : '') +
-      tile('practise', '⚡', 'Practise', s.weak ? 'Weak: ' + esc(s.weak) : 'Quick quiz on ' + esc(e.subject), s.weak ? ' w' : '') +
+      tile('practise', '⚡', 'Practise' + (plus() ? '' : ' <em>PLUS</em>'), s.weak ? 'Weak: ' + esc(s.weak) : 'Quick quiz on ' + esc(e.subject), s.weak ? ' w' : '') +
       '</div>';
     if (open && s.total) {
       h += '<ul class="ex-chs">' + c.list.map(function (ch, i) {
@@ -143,7 +143,7 @@
         if (!ok) return; var d = D(); d.exams = exams().filter(function (x) { return x.id !== e.id; }); save(); render();
       });
     }
-    else if (a === 'practise') { if (b.dataset.t) practise(b.dataset.t); else if (e) { var sw = stats(e.subject).weak; practise(sw || e.subject + ': mixed revision'); } }
+    else if (a === 'practise') { if (!plus()) return gate('Practise is a Plus feature', 'Get a quick quiz on your exam subject, aimed at your weakest chapter. Get StudyStarx Plus to use it.'); if (b.dataset.t) practise(b.dataset.t); else if (e) { var sw = stats(e.subject).weak; practise(sw || e.subject + ': mixed revision'); } }
     else if (a === 'date' && e) {
       window.sfAskText('New date for your ' + e.subject + ' exam', e.date, { title: 'Change the exam date', type: 'date', ok: 'Save' }).then(function (v) {
         if (!v) return; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < ymd()) return tell('Choose a date from today onwards.');
