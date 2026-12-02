@@ -44,6 +44,8 @@ function refundUse(res) {
     if (res.__ck) { const k = res.__ck, n = res.__cu || 1; res.__ck = null; S.cmd('INCRBY', k, n).catch(() => {}); }
     if (res.__mk) { const k = res.__mk; res.__mk = null; S.cmd('DECR', k).catch(() => {}); }
     if (res.__qk) { const k = res.__qk; res.__qk = null; S.cmd('DEL', k).catch(() => {}); }
+    // a failed AI answer does not count toward today's AI uses
+    if (res.__uk) { const k = res.__uk, n = res.__uu || 1; res.__uk = null; S.cmd('DECRBY', k, n).catch(() => {}); }
   } catch (e) {}
 }
 function send(res, status, body) {
@@ -233,7 +235,7 @@ module.exports = async function handler(req, res) {
     } catch (e) { console.error('lesson cache failed', e.message); }
     body.system = 'You are a kind, patient teacher. The student says: "I don\'t understand anything in this chapter." Teach it from the absolute basics, assuming they know nothing about it. Use short sentences and simple everyday words; explain every new term the first time you use it; use examples from everyday life a teenager knows. Stay inside this syllabus and year: only what is in this chapter for this exam.\nReturn ONLY JSON: {"title":"chapter name","why":"one sentence on why this chapter matters","big":"the whole chapter in two simple sentences","steps":[{"h":"short heading","t":"2 to 4 short sentences","eg":"one everyday example"}],"words":[{"w":"key term","m":"its meaning in simple words"}],"check":[{"q":"an easy question","o":["option","option","option","option"],"a":0,"why":"why that answer is right, one sentence"}],"next":"one sentence on what to do next"}\nRules: 5 to 7 steps that build from the simplest idea to the full chapter, in order; 5 to 8 key words; exactly 3 easy check questions with one correct option each (a is the index 0-3).';
     body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + '\nChapter: ' + chap;
-    body.json = true; body.maxTokens = 5000; body.temperature = 0.3; body.files = []; body.messages = []; body.search = false; body.codeExecution = false;
+    body.json = true; body.maxTokens = 12000; body.temperature = 0.3; body.files = []; body.messages = []; body.search = false; body.codeExecution = false;
   }
   // These two allowances are only for StudyStarx's own quiz builders: no web search, files or code, a fixed kind of system prompt, and a smaller answer size.
   if (quest || setup) {
@@ -290,6 +292,7 @@ module.exports = async function handler(req, res) {
       // A marking does more work than a short question, so for paying users it uses 2 of their daily AI uses / credits.
       const units = mark ? (plan === 'plus' ? 2 : 0) : aiquiz && plan === 'plus' ? 2 : predict ? ((body.files || []).length ? 5 : 3) : concepts ? 2 : 1;
       const used = Number(await S.cmd('INCRBY', usageKey, units)) || 0;
+      if (units > 0) { res.__uk = usageKey; res.__uu = units; }
       if (used === 1) await S.cmd('EXPIRE', usageKey, 172800);
       // The study pack made right after the survey must always be made, even if today's allowance is used up.
       // It still counts toward today's total, and is capped separately so it cannot be misused.
@@ -425,7 +428,7 @@ module.exports = async function handler(req, res) {
   if (planNow === 'plus' && plusKey) key = plusKey;
   // Try the main model with light "thinking" (fast), then a fast fallback model if it is slow, busy or unavailable.
   // exam-paper questions are written in many small parallel pieces: the lightest thinking keeps each piece fast
-  const quick = paper && body.stage && body.stage !== 'plan';
+  const quick = (paper && body.stage && body.stage !== 'plan') || lesson;
   const thinkFor = m => /gemini-(3|4)/.test(m) ? { thinkingLevel: quick ? 'minimal' : 'low' } : /2\.5/.test(m) ? { thinkingBudget: /pro/.test(m) ? 512 : 0 } : null;
   async function callModel(model, ms, useThinking, plain, noTools) {
     const p = JSON.parse(JSON.stringify(payload));
@@ -540,8 +543,18 @@ module.exports = async function handler(req, res) {
       } catch (e) { console.error('concepts save failed', e.message); }
     }
     // "I'm lost" lesson: keep it for every student on this course (1 year)
-    if (lesson && lessonKey) {
-      try { const a3 = text.indexOf('{'), b3 = text.lastIndexOf('}'); const o = JSON.parse(text.slice(a3, b3 + 1)); if (Array.isArray(o.steps) && o.steps.length >= 3) await S.cmd('SET', lessonKey, JSON.stringify(o).slice(0, 20000), 'EX', 31536000); } catch (e) { console.error('lesson save failed', e.message); }
+    if (lesson) {
+      // A lesson that came back cut off or in the wrong shape is asked for once more from the backup model;
+      // if that also fails the student sees a clear message and the AI use is given back.
+      const lessonOf = t => { try { const a3 = t.indexOf('{'), b3 = t.lastIndexOf('}'); const o = JSON.parse(t.slice(a3, b3 + 1)); return Array.isArray(o.steps) && o.steps.length >= 3 ? o : null; } catch (e) { return null; } };
+      let lo = lessonOf(text);
+      if (!lo) {
+        console.error('lesson unreadable from', String(json?.modelVersion || ''), cand?.finishReason || '', text.length);
+        try { const again = await callModel(FALLBACK, 24000, true); const t2 = ((again.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' ? x.text : '').join('').trim(); if (again.r.ok) lo = lessonOf(t2); } catch (e) {}
+      }
+      if (!lo) return send(res, 502, { error: 'The lesson came back incomplete. Tap the chapter again.' });
+      if (lessonKey) { try { await S.cmd('SET', lessonKey, JSON.stringify(lo).slice(0, 20000), 'EX', 31536000); } catch (e) { console.error('lesson save failed', e.message); } }
+      return send(res, 200, { text: JSON.stringify(lo) });
     }
     // StudyQuest: add the new questions to the shared pool for this course, so other students get them without another AI request
     if (quest && body.pool && S.configured()) {
