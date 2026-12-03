@@ -51,6 +51,16 @@
                 <data android:scheme="studystarx" android:host="auth" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".GuideActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="app.studyflow.guide"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:theme="@style/BlockedTheme" />
         <activity android:name=".BlockerActivity" android:exported="false" android:label="Block apps" />
         <activity
             android:name=".BlockedActivity"

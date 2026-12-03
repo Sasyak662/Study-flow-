@@ -306,6 +306,7 @@ public class MainActivity extends Activity {
                 } else {
                     i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me);
                 }
+                if (GuideActivity.open(MainActivity.this, which, i)) return;
                 try { startActivity(i); } catch (Exception e) {
                     // some phones don't support the direct page: fall back to the general one / App info
                     try {
@@ -376,6 +377,7 @@ public class MainActivity extends Activity {
                 return out.toString();
             } catch (Exception e) { return "[]"; }
         }
+        @JavascriptInterface public void setStudyTips(String json) { if (!trusted()) return; Lock.setTips(MainActivity.this, json); }
         @JavascriptInterface public int blockedCount() { return Lock.blocked(MainActivity.this).size(); }
         @JavascriptInterface public void openBlocker() {
             if (!trusted()) return;
@@ -422,6 +424,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openAccessibility() {
             if (!trusted()) return;
             runOnUiThread(() -> {
+                if (GuideActivity.open(MainActivity.this, "acc", new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))) return;
                 try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
                 catch (Exception e) { startActivity(new Intent(MainActivity.this, BlockerActivity.class)); }
             });

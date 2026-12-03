@@ -61,7 +61,9 @@ function sheet(kind){var sh=$('#fsSheet');if(!sh.hidden&&sh.dataset.k===kind){sh
  else sh.innerHTML='<b>What are you studying?</b><div>'+subjects().map(function(x){return '<button type="button" data-fs="sub" data-s="'+esc(x)+'" class="'+(x===subj?'on':'')+'">'+esc(x)+'</button>'}).join('')+'</div>';
  sh.hidden=false}
 function mode(){var run=!!Q('.fx-run');var pg=PG();if(el&&pg&&el.parentNode!==pg){pg.insertBefore(el,pg.firstChild)}else if(el&&pg&&pg.firstChild!==el)pg.insertBefore(el,pg.firstChild);if(pg)pg.dataset.fs=run?'run':tab;$('#fsRun').hidden=!run;$('.fs-top',el).hidden=run;$$('.fs-pane',el).forEach(function(p){p.hidden=run||p.dataset.pane!==tab||tab==='settings'});if(run)renderRun();else if(tab==='focus')renderFocus()}
-function show(){if(!el||!el.isConnected)build();if(open)return;open=true;away=false;setTab(tab);mode();el.hidden=false;document.documentElement.classList.add('fs-on');try{if(!(history.state&&history.state.fsFull))history.pushState({fsFull:1},'')}catch(e){}}
+function tips(){try{var n=window.SFNative;if(!n||!n.setStudyTips)return;var ss=subjects(),sj=subj||ss[0]||'',fc=(D().flashcards||[]).length;
+ n.setStudyTips(JSON.stringify([{label:'I\u2019m lost'+(sj?' \u00b7 '+sj:''),title:'Learn a topic from zero',go:'lost'},{label:'Quick quiz \u00b7 5 questions',title:sj?sj+' practice':'Test yourself',go:'quiz'},{label:'Flashcards',title:fc?'Review '+fc+' cards':'Make cards in 1 minute',go:'flashcards'}]))}catch(e){}}
+function show(){tips();if(!el||!el.isConnected)build();if(open)return;open=true;away=false;setTab(tab);mode();el.hidden=false;document.documentElement.classList.add('fs-on');try{if(!(history.state&&history.state.fsFull))history.pushState({fsFull:1},'')}catch(e){}}
 function hide(){if(!open)return;open=false;el.hidden=true;document.documentElement.classList.remove('fs-on');var pg=PG();if(pg)delete pg.dataset.fs;var sh=$('#fsSheet');if(sh)sh.hidden=true}
 function leave(){var pop=history.state&&history.state.fsFull;try{go('home')}catch(e){}hide();if(pop){skipPop=true;try{history.back()}catch(e){}}}var skipPop=false;
 function toPage(re){away=true;hide();setTimeout(function(){var c=$$('#page-focuslock .fx-card,#page-focuslock #fzSetup,#page-focuslock .fz-wsched,#page-focuslock .fl-status').filter(function(x){return re.test(x.textContent)})[0];if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},60)}
@@ -78,7 +80,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  if(k==='tg'){var cb=document.getElementById(b.dataset.id);if(cb){cb.click();setTimeout(settings,80)}return}
  if(k==='more'){var w=Q('.fz-wsched');if(w){w.open=true;setTab('settings');setTimeout(function(){w.scrollIntoView({behavior:'smooth',block:'start'})},50)}return}
  if(k==='league'){hide();away=true;try{go('league')}catch(x){}return}
- if(k==='start'){var st=Q('.fx-start');if(!st||st.classList.contains('off')){setTab('settings');var su=Q('#fzSetup')||Q('.fz-upd')||Q('.fl-status');if(su)setTimeout(function(){su.scrollIntoView({behavior:'smooth',block:'start'})},50);return}st.click();setTimeout(mode,60);return}
+ if(k==='start'){tips();var st=Q('.fx-start');if(!st||st.classList.contains('off')){setTab('settings');var su=Q('#fzSetup')||Q('.fz-upd')||Q('.fl-status');if(su)setTimeout(function(){su.scrollIntoView({behavior:'smooth',block:'start'})},50);return}st.click();setTimeout(mode,60);return}
  if(k==='end'){var sp=Q('.fx-run .fx-stop');if(sp){sp.click();setTimeout(mode,80)}return}
 },true);
 /* open the instant the Focus Lock page becomes active, before the page paints */

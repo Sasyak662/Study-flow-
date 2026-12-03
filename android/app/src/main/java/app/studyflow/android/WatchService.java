@@ -207,18 +207,20 @@ public class WatchService extends Service {
         android.widget.TextView t = new android.widget.TextView(this); t.setText(s); t.setTextColor(color); t.setTextSize(size);
         if (bold) t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setGravity(android.view.Gravity.CENTER); return t;
     }
-    /** A "study instead" tile: coloured card with a small label and a title. */
-    private android.view.View tile(String small, String title, int c1, int c2, String page) {
+    /** A "study instead" tile: coloured card with a small label on top and a title at the bottom (like the design). */
+    private android.view.View tile(String small, String title, int c1, int c2, String page, int w) {
         android.widget.LinearLayout t = new android.widget.LinearLayout(this);
-        t.setOrientation(android.widget.LinearLayout.VERTICAL); t.setGravity(android.view.Gravity.BOTTOM);
-        t.setPadding(dp(12), dp(12), dp(12), dp(12));
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{c1, c2}); g.setCornerRadius(dp(16));
+        t.setOrientation(android.widget.LinearLayout.VERTICAL);
+        t.setPadding(dp(14), dp(14), dp(14), dp(14));
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{c1, c2}); g.setCornerRadius(dp(18));
         t.setBackground(g);
-        android.widget.TextView a = text(small, 0xD9FFFFFF, 11.5f, false); a.setGravity(android.view.Gravity.START);
-        android.widget.TextView b = text(title, 0xFFFFFFFF, 14f, true); b.setGravity(android.view.Gravity.START);
-        t.addView(a); t.addView(b);
+        android.widget.TextView a = text(small, 0xD9FFFFFF, 13f, false); a.setGravity(android.view.Gravity.START);
+        t.addView(a, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        t.addView(new android.view.View(this), new android.widget.LinearLayout.LayoutParams(1, 0, 1f));
+        android.widget.TextView b = text(title, 0xFFFFFFFF, 16f, true); b.setGravity(android.view.Gravity.START);
+        t.addView(b, new android.widget.LinearLayout.LayoutParams(-1, -2));
         t.setOnClickListener(v -> { openApp(page); hideShieldSmooth(); });
-        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, dp(96), 1f); lp.setMargins(dp(4), 0, dp(4), 0); t.setLayoutParams(lp);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(w, dp(140)); lp.setMargins(0, 0, dp(10), 0); t.setLayoutParams(lp);
         return t;
     }
 
@@ -231,51 +233,49 @@ public class WatchService extends Service {
         String app = "This app";
         android.graphics.drawable.Drawable appIcon = null;
         try { android.content.pm.PackageManager pm = getPackageManager(); app = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); appIcon = pm.getApplicationIcon(pkg); } catch (Exception ignored) {}
-        // dark night-blue focus screen (same look as Focus Lock in the app): brand, the blocked app, time left,
-        // three ways to study instead, and one clear "Stay in focus" button
+        int W = getResources().getDisplayMetrics().widthPixels;
         android.widget.LinearLayout root = new android.widget.LinearLayout(this);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         root.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(20), dp(56), dp(20), dp(36));
-        root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1A3A9E, 0xFF0B1A55, 0xFF070B26}));
+        root.setPadding(dp(20), dp(64), dp(20), dp(34));
+        root.setBackgroundColor(0xFF090C16);
         root.setClickable(true);
-        root.addView(text("\u2605 StudyStarx", 0xFFC9D6FF, 14f, true));
-        // the blocked app's own icon in a white circle with a lock badge
+        root.addView(text("★ StudyStarx", 0xFFC4CBE3, 15f, true));
         android.widget.FrameLayout badgeWrap = new android.widget.FrameLayout(this);
         android.widget.FrameLayout circle = new android.widget.FrameLayout(this);
         android.graphics.drawable.GradientDrawable cb = new android.graphics.drawable.GradientDrawable(); cb.setShape(android.graphics.drawable.GradientDrawable.OVAL); cb.setColor(0xFFFFFFFF); circle.setBackground(cb);
-        if (appIcon != null) { android.widget.ImageView iv = new android.widget.ImageView(this); iv.setImageDrawable(appIcon); android.widget.FrameLayout.LayoutParams ip = new android.widget.FrameLayout.LayoutParams(dp(46), dp(46), android.view.Gravity.CENTER); circle.addView(iv, ip); }
-        else { android.widget.TextView q = text("\uD83D\uDCF1", 0xFF000000, 30f, false); circle.addView(q, new android.widget.FrameLayout.LayoutParams(-1, -1)); }
-        badgeWrap.addView(circle, new android.widget.FrameLayout.LayoutParams(dp(76), dp(76)));
-        android.widget.TextView lock = text("\uD83D\uDD12", 0xFFFFFFFF, 13f, false);
-        android.graphics.drawable.GradientDrawable lb = new android.graphics.drawable.GradientDrawable(); lb.setShape(android.graphics.drawable.GradientDrawable.OVAL); lb.setColor(0xFFFF9F43); lb.setStroke(dp(3), 0xFF0B1A55); lock.setBackground(lb);
-        android.widget.FrameLayout.LayoutParams blp = new android.widget.FrameLayout.LayoutParams(dp(30), dp(30), android.view.Gravity.END | android.view.Gravity.BOTTOM); badgeWrap.addView(lock, blp);
-        android.widget.LinearLayout.LayoutParams bwp = new android.widget.LinearLayout.LayoutParams(dp(82), dp(82)); bwp.topMargin = dp(44); bwp.bottomMargin = dp(18);
+        if (appIcon != null) { android.widget.ImageView iv = new android.widget.ImageView(this); iv.setImageDrawable(appIcon); circle.addView(iv, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44), android.view.Gravity.CENTER)); }
+        badgeWrap.addView(circle, new android.widget.FrameLayout.LayoutParams(dp(72), dp(72)));
+        android.widget.TextView no = text("⊘", 0xFFFFFFFF, 16f, true);
+        android.graphics.drawable.GradientDrawable lb = new android.graphics.drawable.GradientDrawable(); lb.setShape(android.graphics.drawable.GradientDrawable.OVAL); lb.setColor(0xFFFF9F43); lb.setStroke(dp(3), 0xFF090C16); no.setBackground(lb);
+        badgeWrap.addView(no, new android.widget.FrameLayout.LayoutParams(dp(28), dp(28), android.view.Gravity.END | android.view.Gravity.BOTTOM));
+        android.widget.LinearLayout.LayoutParams bwp = new android.widget.LinearLayout.LayoutParams(dp(76), dp(76)); bwp.topMargin = dp(52); bwp.bottomMargin = dp(22);
         root.addView(badgeWrap, bwp);
-        shieldMsg = text(app + " is blocked\nduring focus", 0xFFFFFFFF, 26f, true); root.addView(shieldMsg);
-        shieldTimer = text("", 0xFFC9D6FF, 16f, false); shieldTimer.setPadding(0, dp(10), 0, dp(22)); root.addView(shieldTimer);
-        // "Want to study instead?" card with three tiles that open StudyStarx
+        shieldMsg = text(app + " is blocked\nduring focus", 0xFFFFFFFF, 27f, true); root.addView(shieldMsg);
+        shieldTimer = text("", 0xFF8E99BD, 14f, false); shieldTimer.setPadding(0, dp(8), 0, dp(24)); root.addView(shieldTimer);
         android.widget.LinearLayout card = new android.widget.LinearLayout(this);
-        card.setOrientation(android.widget.LinearLayout.VERTICAL); card.setPadding(dp(10), dp(14), dp(10), dp(14)); card.setBackground(round(0x66050C2D, 22));
+        card.setOrientation(android.widget.LinearLayout.VERTICAL); card.setPadding(0, dp(16), 0, dp(18)); card.setBackground(round(0xFF131A2E, 24));
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false); hs.setClipToPadding(false); hs.setPadding(dp(16), 0, dp(6), 0);
         android.widget.LinearLayout row = new android.widget.LinearLayout(this); row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        row.addView(tile("I\u2019m lost", "Learn a topic from zero", 0xFFFF9A4D, 0xFFE8452F, "lost"));
-        row.addView(tile("Quick quiz", "5 questions", 0xFF4F8DFF, 0xFF2459E0, "quiz"));
-        row.addView(tile("Flashcards", "Review in 2 min", 0xFF2FD0C0, 0xFF119A8F, "flashcards"));
-        card.addView(row);
-        android.widget.TextView want = text("Want to study instead? Tap one.", 0xFFDBE6FF, 14f, true); want.setPadding(0, dp(12), 0, 0); card.addView(want);
+        int tw = (int) ((W - dp(40)) * 0.44f);
+        int[][] cols = {{0xFFFF9A4D, 0xFFD9542B}, {0xFF4F8DFF, 0xFF2459E0}, {0xFF2FD0C0, 0xFF119A8F}};
+        String[][] tips = Lock.tips(this);
+        for (int i = 0; i < tips.length; i++) row.addView(tile(tips[i][0], tips[i][1], cols[i % 3][0], cols[i % 3][1], tips[i][2], tw));
+        hs.addView(row); card.addView(hs);
+        android.widget.TextView want = text("Want to study instead?", 0xFFFFFFFF, 15f, true); want.setPadding(0, dp(14), 0, dp(2)); card.addView(want);
+        android.widget.TextView open = text("Open StudyStarx ›", 0xFF79DCB0, 14.5f, true);
+        open.setOnClickListener(v -> { openApp("focuslock"); hideShieldSmooth(); });
+        card.addView(open);
         root.addView(card, new android.widget.LinearLayout.LayoutParams(-1, -2));
-        android.view.View gap = new android.view.View(this); root.addView(gap, new android.widget.LinearLayout.LayoutParams(1, 0, 1f));
-        android.widget.Button stay = new android.widget.Button(this); stay.setText("Stay in focus"); stay.setAllCaps(false); stay.setTextColor(0xFF0B1440); stay.setTextSize(17); stay.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        stay.setBackground(round(0xFFFFFFFF, 26)); stay.setPadding(dp(26), dp(16), dp(26), dp(16));
+        root.addView(new android.view.View(this), new android.widget.LinearLayout.LayoutParams(1, 0, 1f));
+        android.widget.Button stay = new android.widget.Button(this); stay.setText("Stay in focus"); stay.setAllCaps(false); stay.setTextColor(0xFF0B1022); stay.setTextSize(17); stay.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        stay.setBackground(round(0xFFFFFFFF, 22)); stay.setPadding(dp(26), dp(16), dp(26), dp(16)); stay.setStateListAnimator(null);
         stay.setOnClickListener(v -> {
             graceUntil = System.currentTimeMillis() + 1500;
             try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)); } catch (Exception ignored) {}
             hideShieldSmooth();
         });
         root.addView(stay, new android.widget.LinearLayout.LayoutParams(-1, -2));
-        android.widget.TextView open = text("Open StudyStarx", 0xFFC9D6FF, 15f, true); open.setPadding(0, dp(16), 0, dp(4));
-        open.setOnClickListener(v -> { openApp("focuslock"); hideShieldSmooth(); });
-        root.addView(open, new android.widget.LinearLayout.LayoutParams(-1, -2));
         android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-1, -1,
                 Build.VERSION.SDK_INT >= 26 ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : android.view.WindowManager.LayoutParams.TYPE_PHONE,
                 android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
@@ -351,7 +351,7 @@ public class WatchService extends Service {
     private void tickShield() {
         if (shield == null || shieldTimer == null) return;
         long s = Math.max(0, (Lock.until(this) - System.currentTimeMillis()) / 1000);
-        shieldTimer.setText(String.format(java.util.Locale.US, "%d:%02d left \u00B7 Stay with it", s / 60, s % 60));
+        shieldTimer.setText(String.format(java.util.Locale.US, "%d:%02d left in your focus session", s / 60, s % 60));
     }
 
     private void hideShield() {

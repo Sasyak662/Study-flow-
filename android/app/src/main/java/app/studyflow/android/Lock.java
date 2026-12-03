@@ -55,6 +55,22 @@ public final class Lock {
         p(c).edit().putLong("pause", end).apply();
     }
     static void endPause(Context c) { p(c).edit().putLong("pause", 0L).apply(); }
+    /** "Study instead" tiles for the focus screen, sent by the website: [label, title, page]. */
+    static void setTips(Context c, String json) { p(c).edit().putString("tips", json == null ? "" : json).apply(); }
+    static String[][] tips(Context c) {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(p(c).getString("tips", "[]"));
+            java.util.List<String[]> out = new java.util.ArrayList<>();
+            for (int i = 0; i < a.length() && out.size() < 4; i++) {
+                org.json.JSONObject o = a.getJSONObject(i);
+                String page = o.optString("go", "focuslock");
+                if (!page.matches("[a-z]{2,20}")) continue;
+                out.add(new String[]{o.optString("label", ""), o.optString("title", ""), page});
+            }
+            if (!out.isEmpty()) return out.toArray(new String[0][]);
+        } catch (Exception ignored) {}
+        return new String[][]{{"I\u2019m lost", "Learn a topic from zero", "lost"}, {"Quick quiz \u00B7 5 questions", "Test yourself", "quiz"}, {"Flashcards", "Review in 2 minutes", "flashcards"}};
+    }
     static boolean isBlocked(Context c, String pkg) { if (pausedUntil(c) > 0) return false; return blocked(c).contains(pkg) || session(c).contains(pkg); }
     static boolean strict(Context c) { return active(c) && p(c).getBoolean("strict", false); }
 
