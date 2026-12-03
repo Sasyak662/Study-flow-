@@ -32,8 +32,8 @@ function build(){el=document.createElement('div');el.id='fsFull';el.hidden=true;
  '<section class="fs-run" id="fsRun" hidden><small class="fs-rl" id="fsLive"></small><p class="fs-on">Focusing on</p><h2 id="fsRS">Maths</h2>'+
   '<div class="fs-aura fs-ra"><i class="fs-glow"></i><svg class="fs-prog" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" class="tr"/><circle cx="100" cy="100" r="92" class="pg" id="fsPg"/></svg><div class="fs-core fs-rc"><b id="fsLeft">0:00</b><span id="fsUntil"></span></div></div>'+
   '<p class="fs-q" id="fsQ"></p><div class="fs-tags" id="fsTags"></div><div class="fs-rb"><button type="button" class="fs-end" data-fs="end" id="fsEnd">End session</button><p class="fs-strict" id="fsStrict" hidden>Strict mode is on, so this lock can’t be stopped early.</p></div></section>';
- document.body.appendChild(el)}
-function setTab(t){tab=t;$$('.fs-tabs button',el).forEach(function(b){b.classList.toggle('on',b.dataset.tab===t)});$$('.fs-pane',el).forEach(function(p){p.hidden=p.dataset.pane!==t});if(t==='stats')stats();if(t==='settings')settings()}
+ var pg=PG();pg.insertBefore(el,pg.firstChild)}
+function setTab(t){tab=t;var pg=PG();if(pg)pg.dataset.fs=Q('.fx-run')?'run':t;if(t==='settings'&&pg)pg.scrollTop=0;$$('.fs-tabs button',el).forEach(function(b){b.classList.toggle('on',b.dataset.tab===t)});$$('.fs-pane',el).forEach(function(p){p.hidden=p.dataset.pane!==t||t==='settings'});if(t==='stats')stats()}
 function renderFocus(){var p=D().profile||{};$('#fsGreet').textContent=greet();$('#fsName').textContent=String(p.name||'Ready to focus').trim().split(/\s+/)[0];
  $('#fsTime').textContent=fmtM(mins());var ss=subjects();if(!subj||ss.indexOf(subj)<0)subj=ss[0]||'';$('#fsSubj').textContent=(subj||'Any subject')+' ▾';$('#fsSubj').hidden=!ss.length;
  var a=appsTxt(),none=!a||/none/i.test(a);$('#fsApps').textContent=none?'None chosen yet · tap to choose':a+' · tap to change';
@@ -60,12 +60,12 @@ function sheet(kind){var sh=$('#fsSheet');if(!sh.hidden&&sh.dataset.k===kind){sh
  if(kind==='time'){var cur=mins();sh.innerHTML='<b>How long?</b><div>'+[25,45,60,90,120].map(function(m){return '<button type="button" data-fs="dur" data-m="'+m+'" class="'+(m===cur?'on':'')+'">'+durLbl(m)+'</button>'}).join('')+'</div>'}
  else sh.innerHTML='<b>What are you studying?</b><div>'+subjects().map(function(x){return '<button type="button" data-fs="sub" data-s="'+esc(x)+'" class="'+(x===subj?'on':'')+'">'+esc(x)+'</button>'}).join('')+'</div>';
  sh.hidden=false}
-function mode(){var run=!!Q('.fx-run');$('#fsRun').hidden=!run;$('.fs-top',el).hidden=run;$$('.fs-pane',el).forEach(function(p){p.hidden=run||p.dataset.pane!==tab});if(run)renderRun();else if(tab==='focus')renderFocus()}
-function show(){if(!el)build();if(open)return;open=true;away=false;setTab(tab);mode();el.hidden=false;document.documentElement.classList.add('fs-on');try{if(!(history.state&&history.state.fsFull))history.pushState({fsFull:1},'')}catch(e){}}
-function hide(){if(!open)return;open=false;el.hidden=true;document.documentElement.classList.remove('fs-on');var sh=$('#fsSheet');if(sh)sh.hidden=true}
-function leave(){hide();if(history.state&&history.state.fsFull){away=true;try{history.back()}catch(e){}}setTimeout(function(){try{go('home')}catch(e){}},30)}
+function mode(){var run=!!Q('.fx-run');var pg=PG();if(el&&pg&&el.parentNode!==pg){pg.insertBefore(el,pg.firstChild)}else if(el&&pg&&pg.firstChild!==el)pg.insertBefore(el,pg.firstChild);if(pg)pg.dataset.fs=run?'run':tab;$('#fsRun').hidden=!run;$('.fs-top',el).hidden=run;$$('.fs-pane',el).forEach(function(p){p.hidden=run||p.dataset.pane!==tab||tab==='settings'});if(run)renderRun();else if(tab==='focus')renderFocus()}
+function show(){if(!el||!el.isConnected)build();if(open)return;open=true;away=false;setTab(tab);mode();el.hidden=false;document.documentElement.classList.add('fs-on');try{if(!(history.state&&history.state.fsFull))history.pushState({fsFull:1},'')}catch(e){}}
+function hide(){if(!open)return;open=false;el.hidden=true;document.documentElement.classList.remove('fs-on');var pg=PG();if(pg)delete pg.dataset.fs;var sh=$('#fsSheet');if(sh)sh.hidden=true}
+function leave(){var pop=history.state&&history.state.fsFull;try{go('home')}catch(e){}hide();if(pop){skipPop=true;try{history.back()}catch(e){}}}var skipPop=false;
 function toPage(re){away=true;hide();setTimeout(function(){var c=$$('#page-focuslock .fx-card,#page-focuslock #fzSetup,#page-focuslock .fz-wsched,#page-focuslock .fl-status').filter(function(x){return re.test(x.textContent)})[0];if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},60)}
-window.addEventListener('popstate',function(){if(open){hide();setTimeout(function(){try{go('home')}catch(e){}},0)}});
+window.addEventListener('popstate',function(){if(skipPop){skipPop=false;return}if(open){if(tab!=='focus'&&!Q('.fx-run')){setTab('focus');mode();try{history.pushState({fsFull:1},'')}catch(e){}return}try{go('home')}catch(e){}hide()}});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fs],[data-tab]');if(!b||!el||!el.contains(b))return;e.stopPropagation();
  if(b.dataset.tab){setTab(b.dataset.tab);if(tab==='focus')renderFocus();return}
  var k=b.dataset.fs;
@@ -76,14 +76,14 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  if(k==='sub'){subj=b.dataset.s;LS('sf-fs-subj',subj);$('#fsSheet').hidden=true;renderFocus();return}
  if(k==='apps'){var pk=Q('[data-fz="pick"]');if(pk)pk.click();return}
  if(k==='tg'){var cb=document.getElementById(b.dataset.id);if(cb){cb.click();setTimeout(settings,80)}return}
- if(k==='more')return toPage(/Weekly schedules|Lock settings/i);
+ if(k==='more'){var w=Q('.fz-wsched');if(w){w.open=true;setTab('settings');setTimeout(function(){w.scrollIntoView({behavior:'smooth',block:'start'})},50)}return}
  if(k==='league'){hide();away=true;try{go('league')}catch(x){}return}
- if(k==='start'){var st=Q('.fx-start');if(!st||st.classList.contains('off'))return toPage(/setup|Allow|permission|Turn on|Finish/i);st.click();setTimeout(mode,60);return}
+ if(k==='start'){var st=Q('.fx-start');if(!st||st.classList.contains('off')){setTab('settings');var su=Q('#fzSetup')||Q('.fz-upd')||Q('.fl-status');if(su)setTimeout(function(){su.scrollIntoView({behavior:'smooth',block:'start'})},50);return}st.click();setTimeout(mode,60);return}
  if(k==='end'){var sp=Q('.fx-run .fx-stop');if(sp){sp.click();setTimeout(mode,80)}return}
 },true);
 /* open the instant the Focus Lock page becomes active, before the page paints */
 function sync(){var p=PG();var here=!!(p&&p.classList.contains('active'));if(here&&!lap()&&!away)show();else if(!here){away=false;if(open)hide()}}
-function watch(){var p=PG();if(!p)return setTimeout(watch,200);new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['class']});var r=document.getElementById('fzRoot')||p;new MutationObserver(function(){if(open)mode()}).observe(p,{childList:true,subtree:true});sync()}
+function watch(){var p=PG();if(!p)return setTimeout(watch,200);new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['class']});var r=document.getElementById('fzRoot')||p;new MutationObserver(function(rs){if(!open)return;for(var i=0;i<rs.length;i++){if(!el||!el.contains(rs[i].target)){mode();return}}}).observe(p,{childList:true,subtree:true});sync()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
 setInterval(function(){if(open){if(Q('.fx-run'))renderRun();else if(tab==='focus')renderFocus()}},1000);
 })();
