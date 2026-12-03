@@ -1,0 +1,45 @@
+/* Focus Lock "Glow" look (v59): blue night sky, colour aura ring around the timer, white Start button.
+   Overrides the older purple/pink styles in the Focus Lock module. No purple or pink. */
+#page-focuslock .fx-hero,#page-focuslock .fx-run{background:radial-gradient(120% 60% at 50% 0%,#3b7bff 0%,rgba(59,123,255,0) 70%),linear-gradient(180deg,#1f4fd6 0%,#12266b 42%,#080d2b 78%,#060920 100%);box-shadow:0 22px 44px -18px rgba(8,13,43,.75);border-radius:32px}
+#page-focuslock .fx-aur{display:none}
+#page-focuslock .fx-top small{color:#bfdbfe;letter-spacing:.02em;font-size:13px;font-weight:600;text-transform:none}
+#page-focuslock .fx-top h1{font-size:26px;letter-spacing:-.02em}
+#page-focuslock .fx-today{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2)}
+#page-focuslock .fx-today em{color:#bfdbfe}
+#page-focuslock .fx-dial{margin:22px 0 16px}
+#page-focuslock .fx-dv{width:min(240px,60vw);border-radius:50%;isolation:isolate}
+#page-focuslock .fx-dv svg{display:none}
+#page-focuslock .fx-dv::before,#page-focuslock .fx-dv::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#38bdf8,#34d399,#fde047,#fb923c,#ef4444,#38bdf8);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 16px),#000 calc(100% - 15px));mask:radial-gradient(farthest-side,transparent calc(100% - 16px),#000 calc(100% - 15px));animation:fgSpin 14s linear infinite;z-index:-1}
+#page-focuslock .fx-dv::after{inset:-14px;filter:blur(18px);opacity:.7;-webkit-mask:none;mask:none;animation:fgSpin 14s linear infinite,fgBreathe 4s ease-in-out infinite;z-index:-2;background:conic-gradient(from 0deg,rgba(56,189,248,.7),rgba(52,211,153,.6),rgba(253,224,71,.6),rgba(251,146,60,.7),rgba(239,68,68,.6),rgba(56,189,248,.7))}
+#page-focuslock .fx-dt{inset:22px;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.14),rgba(10,20,60,.85) 70%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 0 30px rgba(0,0,0,.35)}
+#page-focuslock .fx-dt b{font:800 40px/1 Inter,system-ui,sans-serif;letter-spacing:-.03em}
+#page-focuslock .fx-dt small{color:#fff;background:rgba(255,255,255,.16)}
+#page-focuslock .fx-pm{width:44px;height:44px;background:rgba(255,255,255,.1)}
+#page-focuslock .fx-chips{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+#page-focuslock .fx-chips button{color:#dbeafe}
+#page-focuslock .fx-chips button.on{background:#fff;color:#12266b}
+#page-focuslock .fx-start{background:#fff;color:#0b1440;font:800 18px Inter,system-ui,sans-serif;border-radius:22px;box-shadow:0 14px 30px -12px rgba(0,0,0,.6)}
+#page-focuslock .fx-start.off{filter:none;opacity:.55}
+#page-focuslock .fx-sh{background:linear-gradient(100deg,transparent,rgba(59,123,255,.18),transparent)}
+#page-focuslock .fx-sub{color:#bfdbfe}
+#page-focuslock .fx-card{border-radius:24px;box-shadow:0 10px 28px -18px rgba(18,38,107,.35)}
+#page-focuslock .fx-ico[style*="#8b5cf6"],#page-focuslock .fx-ico[style*="#6366f1"],#page-focuslock .fx-ico[style*="#ec4899"]{--a:#2563eb!important;--b:#38bdf8!important}
+#page-focuslock .fx-tr{background:color-mix(in srgb,#2563eb 6%,var(--card,#fff))}
+#page-focuslock .fx-rk{background:#12266b}
+#page-focuslock .fx-bar{background:color-mix(in srgb,#2563eb 14%,transparent)}
+#page-focuslock .fx-bar span{background:linear-gradient(90deg,#38bdf8,#fb923c)}
+#page-focuslock .fx-topgo{background:linear-gradient(135deg,#1f4fd6,#12266b);box-shadow:0 8px 20px -8px rgba(31,79,214,.7)}
+#page-focuslock .fx-choose{background:linear-gradient(135deg,#eff6ff,#e0f2fe)}
+#page-focuslock .fx-choose b{color:#12266b}
+#page-focuslock .fx-choose i{background:#1f4fd6}
+[data-theme=dark] #page-focuslock .fx-choose{background:linear-gradient(135deg,#0f1d4d,#12266b)}
+[data-theme=dark] #page-focuslock .fx-choose b{color:#dbeafe}
+#page-focuslock .fx-row input:checked+.fx-sw{background:linear-gradient(135deg,#1f4fd6,#38bdf8)}
+#page-focuslock .fx-bars span{background:color-mix(in srgb,#2563eb 20%,transparent)}
+#page-focuslock .fx-bars div.td span{background:linear-gradient(180deg,#fde047,#fb923c)}
+#page-focuslock .fx-run .fx-ring .fg{stroke:#ffd36e;filter:drop-shadow(0 0 10px rgba(255,200,90,.8))}
+#page-focuslock .fx-run .fz-rt small,#page-focuslock .fx-locked small{color:#bfdbfe}
+#page-focuslock .fx-run .fz-rt span,#page-focuslock .fx-q{color:#dbeafe}
+@keyframes fgSpin{to{transform:rotate(360deg)}}
+@keyframes fgBreathe{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){#page-focuslock .fx-dv::before,#page-focuslock .fx-dv::after{animation:none}}
