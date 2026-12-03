@@ -1,0 +1,48 @@
+/* StudyStarx welcome flow loader.
+   - New account on a new install: survey -> plan -> Find the Star -> 48 h welcome offer (full screen, once).
+   - Same account after the app was deleted and installed again: talking 3D bot "Welcome back" (once).
+   - Plus page: shows this account's real prices (welcome offer or regular) from /api/plus, the offer timer,
+     and a "Play Find the Star" button for accounts that have not played yet.
+   The head marker script sets sf-inst to "new" (no saved data on this device) or "old" (existing install). */
+(function(){
+var W='/js/f56ef6bfd36a.html';
+function L(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function tok(){return L('sf-session')||''}
+function api(b){return fetch('/api/plus',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok()},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw j;return j})})}
+function signed(){try{return !!(window.sfAccount&&sfAccount.signedIn()&&tok())}catch(e){return false}}
+function plus(){try{return !!(window.sfAccount&&sfAccount.isPlus())}catch(e){return false}}
+var isOpen=false,busy=false,info=null,infoAt=0;
+function show(mode){if(isOpen)return;isOpen=true;var f=document.createElement('iframe');f.id='sfWelF';f.src=W+'#'+mode;f.title='Welcome to StudyStarx';f.setAttribute('allow','autoplay');
+ f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#07091a';document.body.appendChild(f);document.documentElement.classList.add('sf-wel-on')}
+window.sfWelcome=show;
+window.sfWelCtx={data:function(){try{return data}catch(e){return window.data||{}}},save:function(){try{persist()}catch(e){}},streak:function(){try{return +window.sfStreak()||0}catch(e){return 0}}};
+window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||!e.data.sfWel)return;var f=document.getElementById('sfWelF');if(f)f.remove();isOpen=false;infoAt=0;document.documentElement.classList.remove('sf-wel-on');
+ if(e.data.sfWel==='premium'){try{go('premium')}catch(x){}}prem(true)});
+function ready(){try{var p=data.profile||{};return !!(p.onboarded&&!document.getElementById('sfOb2')&&!document.getElementById('sfOnb')&&signed()&&document.visibilityState==='visible')}catch(e){return false}}
+function check(){if(busy||isOpen)return;var st=L('sf-inst');if(st!=='new'||!ready())return;busy=true;
+ api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();L('sf-inst','done');if(j.canPlay&&j.fresh&&!plus())show('new');else show('back')}).catch(function(){}).then(function(){busy=false})}
+/* Plus page: real prices for this account */
+function fmt(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+function card(id){var b=document.getElementById(id);return b&&b.closest('.pp-card')}
+function setPrice(c,html,plain){if(!c)return;c.dataset.price=plain;var b=c.querySelector('.pp-price b');if(b&&b.innerHTML!==html)b.innerHTML=html;if(c.classList.contains('sel')){var bb=document.querySelector('#ppBarPrice b');if(bb&&bb.textContent!==plain)bb.textContent=plain}}
+function patch(j){var P=j.prices,G=j.regular,on=j.offer&&j.offer.active;
+ var m=card('premiumMonthly'),q=card('premiumQuarterly'),y=card('premiumAnnual');
+ setPrice(m,fmt(P.monthly)+(on?' <s class="sfw-s">'+fmt(G.monthly)+'</s>':''),fmt(P.monthly));
+ setPrice(q,fmt(P.quarterly)+(on?' <s class="sfw-s">'+fmt(G.quarterly)+'</s>':''),fmt(P.quarterly));
+ var qs=q&&q.querySelector('.pp-sub');if(qs)qs.textContent=fmt(P.quarterly/3)+' a month — one exam season.';
+ setPrice(y,fmt(P.annual/12),fmt(P.annual/12));var yb=y&&y.querySelector('.pp-bill');if(yb){var t=fmt(P.annual)+' billed once a year'+(on?' (normally '+fmt(G.annual)+')':'');if(yb.textContent!==t)yb.textContent=t}
+ var bar=document.getElementById('sfOfferBar'),grid=document.getElementById('sfPriceGrid');if(!grid)return;
+ if(!bar){bar=document.createElement('div');bar.id='sfOfferBar';grid.parentNode.insertBefore(bar,grid)}
+ if(on){var ms=Math.max(0,j.offer.endsAt-Date.now()),h=Math.floor(ms/3600e3),mi=Math.floor(ms%3600e3/6e4),s=Math.floor(ms%6e4/1e3),p=function(n){return(n<10?'0':'')+n};
+  bar.hidden=false;bar.innerHTML='<b>⭐ Your welcome offer: '+j.offer.pct+'% off</b><span>Ends in '+p(h)+':'+p(mi)+':'+p(s)+'. After that the normal prices apply.</span>';if(!ms)infoAt=0}
+ else if(j.canPlay&&!plus()){bar.hidden=false;bar.innerHTML='<b>🎁 Unlock up to 60% off Plus</b><span>Play Find the Star once to get your welcome offer for 48 hours.</span><button type="button" id="sfOfferPlay">Play Find the Star</button>'}
+ else if(j.out){bar.hidden=false;bar.innerHTML='<b>🎁 Up to 60% off Plus</b><span>Sign in, then play Find the Star once to unlock your welcome offer for 48 hours.</span>'}
+ else bar.hidden=true}
+var REG0={monthly:629,quarterly:1649,annual:7499};
+function prem(force){var pg=document.getElementById('page-premium');if(!pg||!pg.offsetParent)return;if(!signed()){patch({prices:REG0,regular:REG0,offer:null,canPlay:false,out:true});return}
+ if(info&&!force&&Date.now()-infoAt<60000){patch(info);return}if(busy)return;busy=true;
+ api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();patch(j)}).catch(function(){}).then(function(){busy=false})}
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#sfOfferPlay'))show('game')});
+var css=document.createElement('style');css.textContent='#sfOfferBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 16px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#fff4d6,#ffe3c2);border:1px solid #f5c76a;color:#4a2a00}#sfOfferBar[hidden]{display:none}#sfOfferBar b{font-size:15px}#sfOfferBar span{flex:1 1 220px;font-size:13.5px}#sfOfferBar button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;background:#e8452f;color:#fff;cursor:pointer}.sfw-s{font-size:.55em;opacity:.55;font-weight:600;margin-left:4px}html.sf-wel-on body{overflow:hidden}';document.head.appendChild(css);
+setInterval(function(){check();prem(false)},1000);
+})();
