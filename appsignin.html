@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in to the StudyStarx app</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(120% 60% at 50% 0%,#3d7dff,transparent 70%),linear-gradient(180deg,#2a63f0,#0d1c5c 60%,#070b26);display:flex;align-items:center;justify-content:center;padding:16px;color:#0f172a}
+.c{background:#fff;border-radius:26px;padding:28px 20px 24px;width:100%;max-width:420px;text-align:center;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);overflow:hidden}
+.logo{width:56px;height:56px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff;font-size:28px;display:grid;place-items:center}
+h1{font-size:22px;margin:0 0 6px}p{color:#475569;font-size:15px;line-height:1.45;margin:0 0 18px}
+#g{display:flex;justify-content:center;min-height:44px;max-width:100%;overflow:hidden}
+#msg{margin-top:14px;font-weight:600;font-size:15px;min-height:20px}
+.ok{color:#0f7a4d;font-size:17px;font-weight:800;display:block;margin:4px 0 14px}
+.open{display:block;padding:16px;border-radius:16px;background:#2459e0;color:#fff;font-weight:800;font-size:17px;text-decoration:none}
+small{display:block;margin-top:10px;color:#64748b;font-size:13px}
+.err{color:#b91c1c}
+</style></head>
+<body><div class="c"><div class="logo">✦</div><h1>Sign in to the StudyStarx app</h1><p>Choose your Google account. Then you go straight back to the app.</p><div id="g"></div><div id="msg"></div></div>
+<script>
+/* Google sign-in for the Android app (a small page of its own, so nothing else on the page can interfere):
+   Google sign-in -> /api/account google -> one-time app code -> studystarx://auth?code=... opens the app. */
+(function(){
+var msg=document.getElementById('msg'),box=document.getElementById('g');
+function say(t,bad){msg.className=bad?'err':'';msg.textContent=t}
+function post(body,tok){return fetch('/api/account',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},tok?{Authorization:'Bearer '+tok}:{}),body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong. Try again.');return j})})}
+function done(code){
+ var url='intent://auth?code='+encodeURIComponent(code)+'#Intent;scheme=studystarx;package=app.studyflow.android;end';
+ box.style.display='none';
+ msg.innerHTML='<span class="ok">✓ Signed in</span><a class="open" href="'+url+'">Open the StudyStarx app</a><small>If the app does not open by itself, tap the blue button.</small>';
+ try{location.href=url}catch(e){}
+}
+function onCred(r){
+ if(!r||!r.credential){say('Google sign-in did not finish. Try again.',1);return}
+ say('Signing you in…');
+ post({action:'google',credential:r.credential}).then(function(j){return post({action:'appcode'},j.token)}).then(function(j){done(j.code)}).catch(function(e){say(e.message||'Something went wrong. Try again.',1)});
+}
+function start(id){
+ google.accounts.id.initialize({client_id:id,callback:onCred,ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true});
+ var w=Math.max(200,Math.min(380,box.clientWidth||300));
+ google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'pill',logo_alignment:'center',width:w});
+}
+fetch('/api/account').then(function(r){return r.json()}).then(function(j){
+ if(!j.google){say('Google sign-in is not switched on yet.',1);return}
+ var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+ s.onload=function(){start(j.google)};s.onerror=function(){say('Could not load Google sign-in. Check your internet and try again.',1)};
+ document.head.appendChild(s);
+}).catch(function(){say('Could not reach StudyStarx. Check your internet and try again.',1)});
+})();
+</script></body></html>
