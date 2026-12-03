@@ -435,6 +435,8 @@ document.addEventListener('click',function(e){var t=e.target,b;
 });
 
 /* start */
+try{if(P)P.postMessage({sfWel:'ready'},'*')}catch(e){}
+(function(){var k=document.createElement('button');k.id='skipX';k.type='button';k.textContent='Skip';k.setAttribute('aria-label','Skip and open StudyStarx');k.style.cssText='position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:99;border:0;border-radius:99px;padding:8px 14px;font:600 13px Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.16)';k.onclick=function(){close()};document.body.appendChild(k)})();
 try{if(NAME){$('#s1H').textContent='One last thing, '+NAME;$('#planH').textContent='Your plan is ready, '+NAME}}catch(e){}
 var MODE=(location.hash||'#new').slice(1);
 if(MODE==='back'){

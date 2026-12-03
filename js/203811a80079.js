@@ -5,7 +5,7 @@
      and a "Play Find the Star" button for accounts that have not played yet.
    The head marker script sets sf-inst to "new" (no saved data on this device) or "old" (existing install). */
 (function(){
-var W='/js/30ece20e90b1.html';
+var W='/js/b5e4bb468a52.html';
 function L(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function tok(){return L('sf-session')||''}
 function api(b){return fetch('/api/plus',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok()},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw j;return j})})}
@@ -13,10 +13,12 @@ function signed(){try{return !!(window.sfAccount&&sfAccount.signedIn()&&tok())}c
 function plus(){try{return !!(window.sfAccount&&sfAccount.isPlus())}catch(e){return false}}
 var isOpen=false,busy=false,info=null,infoAt=0;
 function show(mode){if(isOpen)return;isOpen=true;var f=document.createElement('iframe');f.id='sfWelF';f.src=W+'#'+mode;f.title='Welcome to StudyStarx';f.setAttribute('allow','autoplay');
- f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#07091a';document.body.appendChild(f);document.documentElement.classList.add('sf-wel-on')}
+ f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#07091a';document.body.appendChild(f);ok=false;clearTimeout(failT);failT=setTimeout(function(){if(!ok)shut()},9000);try{history.pushState({sfWel:1},'')}catch(e){}document.documentElement.classList.add('sf-wel-on')}
 window.sfWelcome=show;
+var ok=false,failT=0;function shut(){var f=document.getElementById('sfWelF');if(f)f.remove();isOpen=false;document.documentElement.classList.remove('sf-wel-on')}
+window.addEventListener('popstate',function(){if(isOpen)shut()});
 window.sfWelCtx={data:function(){try{return data}catch(e){return window.data||{}}},save:function(){try{persist()}catch(e){}},streak:function(){try{return +window.sfStreak()||0}catch(e){return 0}}};
-window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||!e.data.sfWel)return;var f=document.getElementById('sfWelF');if(f)f.remove();isOpen=false;infoAt=0;document.documentElement.classList.remove('sf-wel-on');
+window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||!e.data.sfWel)return;if(e.data.sfWel==='ready'){ok=true;return}var f=document.getElementById('sfWelF');if(f)f.remove();isOpen=false;infoAt=0;document.documentElement.classList.remove('sf-wel-on');
  if(e.data.sfWel==='premium'){try{go('premium')}catch(x){}}prem(true)});
 function ready(){try{var p=data.profile||{};return !!(p.onboarded&&!document.getElementById('sfOb2')&&!document.getElementById('sfOnb')&&signed()&&document.visibilityState==='visible')}catch(e){return false}}
 function check(){if(busy||isOpen)return;var st=L('sf-inst');if(st!=='new'||!ready())return;busy=true;
