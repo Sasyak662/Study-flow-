@@ -207,80 +207,28 @@ public class WatchService extends Service {
         android.widget.TextView t = new android.widget.TextView(this); t.setText(s); t.setTextColor(color); t.setTextSize(size);
         if (bold) t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setGravity(android.view.Gravity.CENTER); return t;
     }
-    /** A "study instead" tile: coloured card with a small label on top and a title at the bottom (like the design). */
-    private android.view.View tile(String small, String title, int c1, int c2, String page, int w) {
-        android.widget.LinearLayout t = new android.widget.LinearLayout(this);
-        t.setOrientation(android.widget.LinearLayout.VERTICAL);
-        t.setPadding(dp(14), dp(14), dp(14), dp(14));
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{c1, c2}); g.setCornerRadius(dp(18));
-        t.setBackground(g);
-        android.widget.TextView a = text(small, 0xD9FFFFFF, 13f, false); a.setGravity(android.view.Gravity.START);
-        t.addView(a, new android.widget.LinearLayout.LayoutParams(-1, -2));
-        t.addView(new android.view.View(this), new android.widget.LinearLayout.LayoutParams(1, 0, 1f));
-        android.widget.TextView b = text(title, 0xFFFFFFFF, 16f, true); b.setGravity(android.view.Gravity.START);
-        t.addView(b, new android.widget.LinearLayout.LayoutParams(-1, -2));
-        t.setOnClickListener(v -> { openApp(page); hideShieldSmooth(); });
-        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(w, dp(140)); lp.setMargins(0, 0, dp(10), 0); t.setLayoutParams(lp);
-        return t;
-    }
-
+    private ShieldUi shieldUi;
     private void showShield(String pkg) {
         if (shield != null || !Lock.hasOverlay(this)) return;
         hidePill();
         shieldUp = true;
         android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
         if (wm == null) { shieldUp = false; return; }
-        String app = "This app";
-        android.graphics.drawable.Drawable appIcon = null;
-        try { android.content.pm.PackageManager pm = getPackageManager(); app = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); appIcon = pm.getApplicationIcon(pkg); } catch (Exception ignored) {}
-        int W = getResources().getDisplayMetrics().widthPixels;
-        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(20), dp(64), dp(20), dp(34));
-        root.setBackgroundColor(0xFF090C16);
-        root.setClickable(true);
-        root.addView(text("★ StudyStarx", 0xFFC4CBE3, 15f, true));
-        android.widget.FrameLayout badgeWrap = new android.widget.FrameLayout(this);
-        android.widget.FrameLayout circle = new android.widget.FrameLayout(this);
-        android.graphics.drawable.GradientDrawable cb = new android.graphics.drawable.GradientDrawable(); cb.setShape(android.graphics.drawable.GradientDrawable.OVAL); cb.setColor(0xFFFFFFFF); circle.setBackground(cb);
-        if (appIcon != null) { android.widget.ImageView iv = new android.widget.ImageView(this); iv.setImageDrawable(appIcon); circle.addView(iv, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44), android.view.Gravity.CENTER)); }
-        badgeWrap.addView(circle, new android.widget.FrameLayout.LayoutParams(dp(72), dp(72)));
-        android.widget.TextView no = text("⊘", 0xFFFFFFFF, 16f, true);
-        android.graphics.drawable.GradientDrawable lb = new android.graphics.drawable.GradientDrawable(); lb.setShape(android.graphics.drawable.GradientDrawable.OVAL); lb.setColor(0xFFFF9F43); lb.setStroke(dp(3), 0xFF090C16); no.setBackground(lb);
-        badgeWrap.addView(no, new android.widget.FrameLayout.LayoutParams(dp(28), dp(28), android.view.Gravity.END | android.view.Gravity.BOTTOM));
-        android.widget.LinearLayout.LayoutParams bwp = new android.widget.LinearLayout.LayoutParams(dp(76), dp(76)); bwp.topMargin = dp(52); bwp.bottomMargin = dp(22);
-        root.addView(badgeWrap, bwp);
-        shieldMsg = text(app + " is blocked\nduring focus", 0xFFFFFFFF, 27f, true); root.addView(shieldMsg);
-        shieldTimer = text("", 0xFF8E99BD, 14f, false); shieldTimer.setPadding(0, dp(8), 0, dp(24)); root.addView(shieldTimer);
-        android.widget.LinearLayout card = new android.widget.LinearLayout(this);
-        card.setOrientation(android.widget.LinearLayout.VERTICAL); card.setPadding(0, dp(16), 0, dp(18)); card.setBackground(round(0xFF131A2E, 24));
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false); hs.setClipToPadding(false); hs.setPadding(dp(16), 0, dp(6), 0);
-        android.widget.LinearLayout row = new android.widget.LinearLayout(this); row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        int tw = (int) ((W - dp(40)) * 0.44f);
-        int[][] cols = {{0xFFFF9A4D, 0xFFD9542B}, {0xFF4F8DFF, 0xFF2459E0}, {0xFF2FD0C0, 0xFF119A8F}};
-        String[][] tips = Lock.tips(this);
-        for (int i = 0; i < tips.length; i++) row.addView(tile(tips[i][0], tips[i][1], cols[i % 3][0], cols[i % 3][1], tips[i][2], tw));
-        hs.addView(row); card.addView(hs);
-        android.widget.TextView want = text("Want to study instead?", 0xFFFFFFFF, 15f, true); want.setPadding(0, dp(14), 0, dp(2)); card.addView(want);
-        android.widget.TextView open = text("Open StudyStarx ›", 0xFF79DCB0, 14.5f, true);
-        open.setOnClickListener(v -> { openApp("focuslock"); hideShieldSmooth(); });
-        card.addView(open);
-        root.addView(card, new android.widget.LinearLayout.LayoutParams(-1, -2));
-        root.addView(new android.view.View(this), new android.widget.LinearLayout.LayoutParams(1, 0, 1f));
-        android.widget.Button stay = new android.widget.Button(this); stay.setText("Stay in focus"); stay.setAllCaps(false); stay.setTextColor(0xFF0B1022); stay.setTextSize(17); stay.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        stay.setBackground(round(0xFFFFFFFF, 22)); stay.setPadding(dp(26), dp(16), dp(26), dp(16)); stay.setStateListAnimator(null);
-        stay.setOnClickListener(v -> {
-            graceUntil = System.currentTimeMillis() + 1500;
-            try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)); } catch (Exception ignored) {}
-            hideShieldSmooth();
+        shieldUi = new ShieldUi(this, pkg, new ShieldUi.Actions() {
+            @Override public void stay() {
+                graceUntil = System.currentTimeMillis() + 1500;
+                try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)); } catch (Exception ignored) {}
+                hideShieldSmooth();
+            }
+            @Override public void open(String page) { openApp(page); hideShieldSmooth(); }
         });
-        root.addView(stay, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        android.widget.LinearLayout root = shieldUi.root;
+        shieldTimer = shieldUi.timer;
         android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-1, -1,
                 Build.VERSION.SDK_INT >= 26 ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : android.view.WindowManager.LayoutParams.TYPE_PHONE,
                 android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 android.graphics.PixelFormat.OPAQUE);
-        lp.windowAnimations = 0; // appears at once, so the blocked app is hidden immediately
+        lp.windowAnimations = 0;
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0);
         try { wm.addView(root, lp); shield = root; tickShield(); } catch (Exception e) { shield = null; shieldUp = false; return; }

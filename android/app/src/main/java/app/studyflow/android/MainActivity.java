@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(Math.max(85, Math.min(115, Math.round(fontScale * 100))));
         s.setUseWideViewPort(true);
         s.setCacheMode(isOnline() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
-        s.setUserAgentString(s.getUserAgentString() + " StudyFlowAndroid/1.0 StudyFlowLaunch/purple StudyFlowApp/28");
+        s.setUserAgentString(s.getUserAgentString() + " StudyFlowAndroid/1.0 StudyFlowLaunch/purple StudyFlowApp/" + appBuild());
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "SFNative");
@@ -228,6 +228,9 @@ public class MainActivity extends Activity {
     PermissionRequest pendingMedia; String[] pendingWant;
     static boolean isOurHost(String h) { return h.equals("study-flow-app-ecru.vercel.app"); }
     /** The JavaScript bridge only works while our own website is open (never on payment or other pages). */
+    int appBuild() {
+        try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode; } catch (Exception e) { return 28; }
+    }
     boolean trusted() {
         try { Uri u = Uri.parse(curUrl); return "https".equals(u.getScheme()) && isOurHost(u.getHost() == null ? "" : u.getHost()); } catch (Exception e) { return false; }
     }
