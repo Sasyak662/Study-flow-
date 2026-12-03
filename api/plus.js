@@ -3,8 +3,8 @@
 //   {action:'start', plan:'monthly'|'quarterly'|'annual'} -> {url}  (Razorpay payment link)
 //   {action:'verify', plink}                    -> {plan, plusUntil, ...}
 //   {action:'offer'}                            -> {offer, prices, regular, fresh, canPlay}
-//   {action:'claim', pct:40|50|60}              -> stores the welcome-game result once per account
-// Welcome offer: the Find the Star game result (40/50/60% off the regular price) lasts 48 hours
+//   {action:'claim', pct:300|500|800}           -> stores the welcome-game result (rupees off yearly) once per account
+// Welcome offer: the Find the Star game result (₹300/₹500/₹800 off the regular yearly price) lasts 48 hours
 // from the moment it is claimed. After that the regular price applies. The price is decided here, never by the app.
 // Needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and the Redis/KV env vars.
 const S = require('./_store.js');
@@ -18,22 +18,25 @@ const PLANS = {
 
 // Regular prices (charged once the 48-hour welcome offer has ended, or if it was never claimed).
 const REG = {
-  monthly: Number(process.env.PLUS_MONTHLY_REG_INR || 629),
-  quarterly: Number(process.env.PLUS_QUARTERLY_REG_INR || 1649),
-  annual: Number(process.env.PLUS_ANNUAL_REG_INR || 7499)
+  monthly: Number(process.env.PLUS_MONTHLY_REG_INR || 329),
+  quarterly: Number(process.env.PLUS_QUARTERLY_REG_INR || 849),
+  annual: Number(process.env.PLUS_ANNUAL_REG_INR || 3799)
 };
-// Welcome-offer prices by card won (each is at least that % off the regular price).
+// Welcome-offer prices by card won (the card shows the rupees off the yearly price; the
+// 3-month and monthly plans get the same share off). Regular is never more than ₹800 above these.
 const OFFER = {
-  60: { monthly: 249, quarterly: 649, annual: 2999 },
-  50: { monthly: 309, quarterly: 819, annual: 3749 },
-  40: { monthly: 369, quarterly: 989, annual: 4499 }
+  800: { monthly: 249, quarterly: 649, annual: 2999 },
+  500: { monthly: 279, quarterly: 729, annual: 3299 },
+  300: { monthly: 299, quarterly: 779, annual: 3499 }
 };
+const OLD = { 60: 800, 50: 500, 40: 300 }; // results saved by v58 (percent cards)
 const OFFER_MS = 48 * 3600e3;
 function offerOf(u) {
   const o = u && u.offer;
-  if (!o || !OFFER[o.pct]) return null;
+  const pct = o && (OFFER[o.pct] ? o.pct : OLD[o.pct]);
+  if (!pct) return null;
   const endsAt = (+o.at || 0) + OFFER_MS;
-  return { pct: o.pct, endsAt, active: Date.now() < endsAt };
+  return { pct, endsAt, active: Date.now() < endsAt };
 }
 function priceOf(u, plan) {
   if (!REG[plan]) return PLANS[plan] ? PLANS[plan].amount : 0;

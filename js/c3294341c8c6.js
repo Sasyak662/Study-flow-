@@ -5,7 +5,7 @@
      and a "Play Find the Star" button for accounts that have not played yet.
    The head marker script sets sf-inst to "new" (no saved data on this device) or "old" (existing install). */
 (function(){
-var W='/js/f56ef6bfd36a.html';
+var W='/js/30ece20e90b1.html';
 function L(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function tok(){return L('sf-session')||''}
 function api(b){return fetch('/api/plus',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok()},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw j;return j})})}
@@ -34,11 +34,11 @@ function patch(j){var P=j.prices,G=j.regular,on=j.offer&&j.offer.active;
  var bar=document.getElementById('sfOfferBar'),grid=document.getElementById('sfPriceGrid');if(!grid)return;
  if(!bar){bar=document.createElement('div');bar.id='sfOfferBar';grid.parentNode.insertBefore(bar,grid)}
  if(on){var ms=Math.max(0,j.offer.endsAt-Date.now()),h=Math.floor(ms/3600e3),mi=Math.floor(ms%3600e3/6e4),s=Math.floor(ms%6e4/1e3),p=function(n){return(n<10?'0':'')+n};
-  bar.hidden=false;bar.innerHTML='<b>⭐ Your welcome offer: '+j.offer.pct+'% off</b><span>Ends in '+p(h)+':'+p(mi)+':'+p(s)+'. After that the normal prices apply.</span>';if(!ms)infoAt=0}
- else if(j.canPlay&&!plus()){bar.hidden=false;bar.innerHTML='<b>🎁 Unlock up to 60% off Plus</b><span>Play Find the Star once to get your welcome offer for 48 hours.</span><button type="button" id="sfOfferPlay">Play Find the Star</button>'}
- else if(j.out){bar.hidden=false;bar.innerHTML='<b>🎁 Up to 60% off Plus</b><span>Sign in, then play Find the Star once to unlock your welcome offer for 48 hours.</span>'}
+  bar.hidden=false;bar.innerHTML='<b>⭐ Your welcome offer: ₹'+j.offer.pct+' off</b><span>Ends in '+p(h)+':'+p(mi)+':'+p(s)+'. After that the normal prices apply.</span>';if(!ms)infoAt=0}
+ else if(j.canPlay&&!plus()){bar.hidden=false;bar.innerHTML='<b>🎁 Unlock up to ₹800 off Plus</b><span>Play Find the Star once to get your welcome offer for 48 hours.</span><button type="button" id="sfOfferPlay">Play Find the Star</button>'}
+ else if(j.out){bar.hidden=false;bar.innerHTML='<b>🎁 Up to ₹800 off Plus</b><span>Sign in, then play Find the Star once to unlock your welcome offer for 48 hours.</span>'}
  else bar.hidden=true}
-var REG0={monthly:629,quarterly:1649,annual:7499};
+var REG0={monthly:329,quarterly:849,annual:3799};
 function prem(force){var pg=document.getElementById('page-premium');if(!pg||!pg.offsetParent)return;if(!signed()){patch({prices:REG0,regular:REG0,offer:null,canPlay:false,out:true});return}
  if(info&&!force&&Date.now()-infoAt<60000){patch(info);return}if(busy)return;busy=true;
  api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();patch(j)}).catch(function(){}).then(function(){busy=false})}
