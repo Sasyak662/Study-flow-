@@ -39,6 +39,18 @@ final class ShieldUi {
         root.setPadding(dp(20), dp(64), dp(20), dp(34));
         root.setBackgroundColor(0xFF090C16);
         root.setClickable(true);
+        // swiping up anywhere on the lower part of the screen also leaves, like closing an app
+        final float[] y0 = {-1};
+        root.setOnTouchListener((v, e) -> {
+            int H = v.getHeight();
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: y0[0] = e.getY() > H * 0.55f ? e.getY() : -1; return false;
+                case android.view.MotionEvent.ACTION_UP:
+                    if (y0[0] >= 0 && y0[0] - e.getY() > dp(110)) { y0[0] = -1; a.stay(); return true; }
+                    y0[0] = -1; return false;
+            }
+            return false;
+        });
         root.addView(text("★ StudyStarx", 0xFFC4CBE3, 15f, true));
         FrameLayout badgeWrap = new FrameLayout(c);
         FrameLayout circle = new FrameLayout(c);

@@ -40,8 +40,6 @@ public class WatchService extends Service {
         if (now < w.graceUntil) return true;
         w.lastShow = now; if (!w.shieldUp) blocks++;
         w.ui.post(() -> w.showShield(pkg));
-        w.goHome();
-        w.openBlocked(pkg);
         w.closeLater(pkg);
         return true;
     }
@@ -137,9 +135,8 @@ public class WatchService extends Service {
         ui.post(() -> showShield(blockedPkg));
         hushMedia();
         // 2) send the blocked app to the background, then stop it so nothing keeps playing
-        goHome();
-        // 3) open the focus screen as a normal screen (swipe up / Home closes it), which replaces the overlay
-        openBlocked(blockedPkg);
+        // (going Home and opening the focus screen happen in showShield, once the cover is on screen: newer
+        //  Android only lets an app open screens from the background while one of its windows is visible)
         closeLater(blockedPkg);
     }
 
@@ -245,7 +242,10 @@ public class WatchService extends Service {
         lp.windowAnimations = 0;
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0);
-        try { wm.addView(root, lp); shield = root; tickShield(); } catch (Exception e) { shield = null; shieldUp = false; return; }
+        try { wm.addView(root, lp); shield = root; tickShield(); } catch (Exception e) { shield = null; shieldUp = false; goHome(); openBlocked(pkg); return; }
+        // now that the cover is visible: send the blocked app away and open the focus screen as a normal screen,
+        // so swipe up / Home / Back close it like any app (the cover is removed as soon as that screen shows)
+        ui.postDelayed(() -> { goHome(); openBlocked(pkg); }, 60);
         try { for (int i = 0; i < root.getChildCount(); i++) { android.view.View c = root.getChildAt(i); c.setAlpha(0f); c.setTranslationY(dp(18)); c.animate().alpha(1f).translationY(0f).setStartDelay(40L * i).setDuration(320).setInterpolator(new android.view.animation.DecelerateInterpolator()).start(); } } catch (Exception ignored) {}
     }
 
