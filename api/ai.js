@@ -137,6 +137,16 @@ module.exports = async function handler(req, res) {
 
   // Handy health check: open /api/ai in a browser to see if the key is configured (never reveals it).
   if (req.method === 'GET' && /[?&]pool=1/.test(req.url || '')) return poolGet(req, res);
+  // /api/ai?ping=1 : checks that Google's AI actually answers (status codes only, never the key). Max 6 checks an hour.
+  if (req.method === 'GET' && /[?&]ping=1/.test(req.url || '')) {
+    try { const n = Number(await S.cmd('INCR', 'sf:aiping')) || 0; if (n === 1) await S.cmd('EXPIRE', 'sf:aiping', 3600); if (n > 6) return send(res, 429, { error: 'Too many checks. Try in an hour.' }); } catch (e) {}
+    const one = async (m, k) => { if (!k) return 'no key'; const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 9000);
+      try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }], generationConfig: { maxOutputTokens: 5 } }) });
+        const j = await r.json().catch(() => ({})); return r.status + (r.ok ? '' : ' ' + String(j?.error?.status || '') + ' ' + String(j?.error?.message || '').slice(0, 120)); } catch (e) { return 'error ' + (e.name === 'AbortError' ? 'timeout' : e.message).slice(0, 80); } finally { clearTimeout(t); } };
+    const plusKey = (process.env.GEMINI_API_KEY_PLUS || '').trim();
+    const [a1, a2, a3] = await Promise.all([one(MODEL, key), one(FREE_MODEL, key), plusKey ? one(MODEL, plusKey) : Promise.resolve('not set')]);
+    return send(res, 200, { main: MODEL + ': ' + a1, free: FREE_MODEL + ': ' + a2, plus: a3 });
+  }
   if (req.method === 'GET') return send(res, 200, { ok: true, configured: Boolean(key), model: MODEL });
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'Method not allowed.' }); }
 
