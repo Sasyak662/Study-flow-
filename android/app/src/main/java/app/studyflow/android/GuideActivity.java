@@ -89,10 +89,11 @@ public class GuideActivity extends Activity {
         dot = new View(this);
         GradientDrawable d = new GradientDrawable(); d.setShape(GradientDrawable.OVAL); d.setColor(0x402459E0); d.setStroke(dp(2), 0xFF2459E0); dot.setBackground(d);
         frame.addView(dot, new FrameLayout.LayoutParams(dp(26), dp(26)));
-        stepLbl = tv("", 0xFFFFFFFF, 11, true);
-        stepLbl.setBackground(round(0xFF1A1C22, 99)); stepLbl.setPadding(dp(10), dp(4), dp(10), dp(4));
-        frame.addView(stepLbl, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
-        ((FrameLayout.LayoutParams) stepLbl.getLayoutParams()).setMargins(dp(14), 0, 0, dp(14));
+        stepLbl = tv("", 0xFFFFFFFF, 14, true);
+        stepLbl.setGravity(Gravity.CENTER); stepLbl.setLineSpacing(0, 1.05f);
+        stepLbl.setBackground(round(0xFF2459E0, 12)); stepLbl.setPadding(dp(10), dp(8), dp(10), dp(8));
+        frame.addView(stepLbl, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        ((FrameLayout.LayoutParams) stepLbl.getLayoutParams()).setMargins(dp(6), 0, dp(6), dp(6));
         setContentView(frame);
         h.post(anim);
         h.postDelayed(check, 800);
@@ -106,7 +107,10 @@ public class GuideActivity extends Activity {
             float w = root.getWidth(), hgt = root.getHeight();
             if (w == 0) { h.postDelayed(this, 100); return; }
             step = (step % 3) + 1;
-            stepLbl.setText("acc".equals(which) ? (step == 1 ? "Tap StudyStarx Focus Lock" : step == 2 ? "Then switch it on" : "Allow") : (step == 1 ? "Find StudyStarx" : step == 2 ? "Tap it" : "Switch it on"));
+            String sw = "overlay".equals(which) ? "Allow display over other apps" : "Permit usage access";
+            stepLbl.setText("acc".equals(which)
+                    ? (step == 1 ? "Step 1 of 3\nTap \u201CInstalled apps\u201D" : step == 2 ? "Step 2 of 3\nTap \u201CStudyStarx Focus Lock\u201D" : "Step 3 of 3\nTurn it on, then tap Allow")
+                    : (step == 1 ? "Step 1 of 3\nFind StudyStarx in the list" : step == 2 ? "Step 2 of 3\nTap StudyStarx" : "Step 3 of 3\nTurn on \u201C" + sw + "\u201D"));
             if (step == 1) {
                 setSwitch(false);
                 dot.animate().cancel(); dot.setX(w * .35f); dot.setY(hgt * .36f);
@@ -114,7 +118,7 @@ public class GuideActivity extends Activity {
             } else if (step == 2) {
                 dot.animate().x(w - dp(48)).y(hgt * .52f).setDuration(700).withEndAction(() -> dot.animate().scaleX(.75f).scaleY(.75f).setDuration(140).withEndAction(() -> dot.animate().scaleX(1f).scaleY(1f).setDuration(140).start()).start()).start();
             } else setSwitch(true);
-            h.postDelayed(this, step == 3 ? 1600 : 1100);
+            h.postDelayed(this, step == 3 ? 2400 : 1900);
         }
     };
     private void setSwitch(boolean on) {
