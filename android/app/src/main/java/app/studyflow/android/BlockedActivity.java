@@ -34,7 +34,10 @@ public class BlockedActivity extends Activity {
         try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
         finish();
     }
-    @Override protected void onResume() { super.onResume(); h.post(tick); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); String p = i.getStringExtra("pkg"); if (p != null) recreate(); }
+    @Override protected void onResume() { super.onResume(); h.post(tick); WatchService.blockedScreenShowing(); }
     @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); }
+    /** Swiping up to the home screen (or switching apps) closes the focus screen, like any normal app. */
+    @Override protected void onStop() { super.onStop(); WatchService.blockedScreenGone(); if (!isChangingConfigurations()) finish(); }
     @Override public void onBackPressed() { goHome(); }
 }

@@ -41,9 +41,21 @@ public class WatchService extends Service {
         w.lastShow = now; if (!w.shieldUp) blocks++;
         w.ui.post(() -> w.showShield(pkg));
         w.goHome();
+        w.openBlocked(pkg);
         w.closeLater(pkg);
         return true;
     }
+    /** The focus screen as a normal app screen on top of the home screen, so the usual swipe up / Home / Back
+     *  gestures close it (like Regain). The overlay covers the blocked app at once and is removed the moment
+     *  this screen is showing; if the phone refuses to open it, the overlay simply stays. */
+    void openBlocked(String pkg) {
+        try {
+            startActivity(new Intent(this, BlockedActivity.class).putExtra("pkg", pkg)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        } catch (Exception ignored) {}
+    }
+    static void blockedScreenShowing() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield != null) w.hideShield(); w.shieldUp = true; }); }
+    static void blockedScreenGone() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield == null) w.shieldUp = false; }); }
     /** Once the blocked app has been sent to the background, stop it so nothing keeps playing. */
     private void closeLater(String pkg) {
         if (h == null) return;
@@ -126,6 +138,8 @@ public class WatchService extends Service {
         hushMedia();
         // 2) send the blocked app to the background, then stop it so nothing keeps playing
         goHome();
+        // 3) open the focus screen as a normal screen (swipe up / Home closes it), which replaces the overlay
+        openBlocked(blockedPkg);
         closeLater(blockedPkg);
     }
 
