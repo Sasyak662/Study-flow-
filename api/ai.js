@@ -476,12 +476,13 @@ module.exports = async function handler(req, res) {
     let out = null, firstErr = null;
     const MAIN = planNow === 'plus' ? MODEL : FREE_MODEL;
     const primary = paper ? PAPER_MODEL : (lesson ? MODEL : MAIN);
-    try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : 26000, true); } catch (e) { firstErr = e; }
+    // the free model gets a short time limit: if it is busy, the main model answers straight away
+    try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : (primary === FREE_MODEL && FREE_MODEL !== MODEL ? 12000 : 26000), true); } catch (e) { firstErr = e; }
     // If the stronger exam-paper model fails, the normal model takes over before the backup.
     if (paper && primary !== MODEL && (!out || !out.r.ok)) { try { const o2 = await callModel(MODEL, 22000, true); if (o2.r.ok) { out = o2; firstErr = null; } else if (!out) out = o2; } catch (e) {} }
     const emptyOk = o => o && o.r.ok && !((o.json?.candidates?.[0]?.content?.parts || []).some(p => typeof p.text === 'string' && p.text.trim()));
     // A busy or briefly failing model is tried once more before switching to the backup model, so students rarely see an error.
-    if (!paper && out && (out.r.status >= 500 || emptyOk(out))) { try { const again = await callModel(MAIN, 20000, true); if (again.r.ok && !emptyOk(again)) out = again; } catch (e) {} }
+    if (!paper && MAIN === MODEL && out && (out.r.status >= 500 || emptyOk(out))) { try { const again = await callModel(MAIN, 20000, true); if (again.r.ok && !emptyOk(again)) out = again; } catch (e) {} }
     let retry = !out || emptyOk(out) || out.r.status === 429 || out.r.status === 404 || out.r.status >= 500 || (out.r.status === 400 && !/API key/i.test(out.json?.error?.message || ''));
     // If the free model is unavailable, the main model answers before the older backup is used.
     if (retry && !paper && MAIN !== MODEL) { try { const o4 = await callModel(MODEL, 24000, true); if (o4.r.ok && !emptyOk(o4)) { out = o4; firstErr = null; retry = false; } else if (!out) out = o4; } catch (e) {} }
