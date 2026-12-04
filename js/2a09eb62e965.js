@@ -65,9 +65,9 @@ function tips(){try{var n=window.SFNative;if(!n||!n.setStudyTips)return;var ss=s
  n.setStudyTips(JSON.stringify([{label:'I\u2019m lost'+(sj?' \u00b7 '+sj:''),title:'Learn a topic from zero',go:'lost'},{label:'Quick quiz \u00b7 5 questions',title:sj?sj+' practice':'Test yourself',go:'quiz'},{label:'Flashcards',title:fc?'Review '+fc+' cards':'Make cards in 1 minute',go:'flashcards'}]))}catch(e){}}
 function show(){tips();if(!el||!el.isConnected)build();if(open)return;open=true;away=false;setTab(tab);mode();el.hidden=false;document.documentElement.classList.add('fs-on');try{if(!(history.state&&history.state.fsFull))history.pushState({fsFull:1},'')}catch(e){}}
 function hide(){if(!open)return;open=false;el.hidden=true;document.documentElement.classList.remove('fs-on');var pg=PG();if(pg)delete pg.dataset.fs;var sh=$('#fsSheet');if(sh)sh.hidden=true}
-function leave(){var pop=history.state&&history.state.fsFull;try{go('home')}catch(e){}hide();if(pop){skipPop=true;try{history.back()}catch(e){}}}var skipPop=false;
+function leave(){var pop=history.state&&history.state.fsFull;try{go('dashboard')}catch(e){}hide();if(pop){skipPop=true;try{history.back()}catch(e){}}}var skipPop=false;
 function toPage(re){away=true;hide();setTimeout(function(){var c=$$('#page-focuslock .fx-card,#page-focuslock #fzSetup,#page-focuslock .fz-wsched,#page-focuslock .fl-status').filter(function(x){return re.test(x.textContent)})[0];if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},60)}
-window.addEventListener('popstate',function(){if(skipPop){skipPop=false;return}if(open){if(tab!=='focus'&&!Q('.fx-run')){setTab('focus');mode();try{history.pushState({fsFull:1},'')}catch(e){}return}try{go('home')}catch(e){}hide()}});
+window.addEventListener('popstate',function(){if(skipPop){skipPop=false;return}if(open){if(tab!=='focus'&&!Q('.fx-run')){setTab('focus');mode();try{history.pushState({fsFull:1},'')}catch(e){}return}try{go('dashboard')}catch(e){}hide()}});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fs],[data-tab]');if(!b||!el||!el.contains(b))return;e.stopPropagation();
  if(b.dataset.tab){setTab(b.dataset.tab);if(tab==='focus')renderFocus();return}
  var k=b.dataset.fs;
