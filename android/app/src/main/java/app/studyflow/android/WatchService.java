@@ -52,7 +52,7 @@ public class WatchService extends Service {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_CLEAR_TOP));
         } catch (Exception ignored) {}
     }
-    static void blockedScreenShowing() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield != null) w.hideShield(); w.shieldUp = true; }); }
+    static void blockedScreenShowing() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield != null && w.floatPkg == null) w.hideShield(); w.shieldUp = true; }); }
     static void blockedScreenGone() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield == null) w.shieldUp = false; }); }
     /** Once the blocked app has been sent to the background, stop it so nothing keeps playing. */
     private void closeLater(String pkg) {
@@ -115,6 +115,8 @@ public class WatchService extends Service {
         long newest = since;
         while (ev != null && ev.hasNextEvent()) {
             ev.getNextEvent(e);
+            int ty = e.getEventType();
+            if ((ty == 1 || ty == 2 || ty == 23) && e.getPackageName() != null) vis.put(e.getPackageName(), new long[]{ty, e.getTimeStamp()});
             if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND && e.getTimeStamp() >= newest) {
                 events++;
                 front = e.getPackageName() == null ? "" : e.getPackageName();
@@ -125,6 +127,10 @@ public class WatchService extends Service {
         since = Math.max(since, newest);
         boolean bad = !front.isEmpty() && !front.equals(getPackageName()) && Lock.isBlocked(this, front);
         // once the blocked app is gone, the focus screen clears itself after a few seconds
+        String fp = bad ? null : floatingBlocked(now);
+        floatPkg = fp;
+        if (fp != null) { coverFloating(fp, now); return; }
+        floatTries = 0;
         if (!bad) { if (shieldUp && (Lock.pausedUntil(this) > 0 || (!front.isEmpty() && (frontAt > lastShow + 1200 || now - lastShow > 6000)))) ui.post(() -> hideShield()); return; }
         if (now < graceUntil) return;
         if (now - lastShow < 1200) return;
@@ -132,12 +138,42 @@ public class WatchService extends Service {
         android.util.Log.i("SXWatch", "BLOCK " + front);
         String blockedPkg = front;
         // 1) cover the blocked app at once (works even when Android refuses to switch screens)
-        ui.post(() -> showShield(blockedPkg));
+        ui.post(() -> { if (shield != null) { goHome(); openBlocked(blockedPkg); } else showShield(blockedPkg); });
         hushMedia();
         // 2) send the blocked app to the background, then stop it so nothing keeps playing
         // (going Home and opening the focus screen happen in showShield, once the cover is on screen: newer
         //  Android only lets an app open screens from the background while one of its windows is visible)
         closeLater(blockedPkg);
+    }
+
+    // ---- Blocked app in a floating / split-screen window: it can be on screen while another app is "in front".
+    //      Android 10+ reports each app's screens as resumed/paused/stopped, so we know it is still visible.
+    private final java.util.HashMap<String, long[]> vis = new java.util.HashMap<>();
+    private volatile String floatPkg = null;
+    private int floatTries = 0; private long floatTry = 0, floatStart = 0;
+    private String floatingBlocked(long now) {
+        if (Build.VERSION.SDK_INT < 29) return null;
+        for (java.util.Map.Entry<String, long[]> en : vis.entrySet()) {
+            String p = en.getKey(); long[] v = en.getValue();
+            if (p.equals(front) || p.equals(getPackageName())) continue;
+            boolean visible = v[0] == 1 || (v[0] == 2 && now - v[1] > 1500);
+            if (visible && Lock.isBlocked(this, p)) return p;
+        }
+        return null;
+    }
+    /** Keep the full cover on top of the floating window (covers draw above every app window), and bring the
+     *  blocked app to full screen so the normal block sends it away. If nothing at all comes back from it after a
+     *  few tries, the "still visible" record was stale and is dropped. */
+    private void coverFloating(String fp, long now) {
+        if (floatTries == 0) floatStart = now;
+        if (now >= graceUntil) ui.post(() -> { if (shield == null) showShield(fp, false); });
+        if (now - floatTry < 2500) return;
+        long[] v = vis.get(fp);
+        if (floatTries >= 4) { if (v != null && v[1] < floatStart) { vis.remove(fp); floatTries = 0; ui.post(this::hideShield); } return; }
+        floatTry = now; floatTries++;
+        android.util.Log.i("SXWatch", "FLOAT " + fp + " try " + floatTries);
+        hushMedia();
+        try { Intent li = getPackageManager().getLaunchIntentForPackage(fp); if (li != null) startActivity(li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
     }
 
     /** Android releases the newest "app opened" event only when another event follows it; reporting our own
@@ -219,7 +255,8 @@ public class WatchService extends Service {
         if (bold) t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setGravity(android.view.Gravity.CENTER); return t;
     }
     private ShieldUi shieldUi;
-    private void showShield(String pkg) {
+    private void showShield(String pkg) { showShield(pkg, true); }
+    private void showShield(String pkg, boolean jump) {
         if (shield != null || !Lock.hasOverlay(this)) return;
         hidePill();
         shieldUp = true;
@@ -245,7 +282,7 @@ public class WatchService extends Service {
         try { wm.addView(root, lp); shield = root; tickShield(); } catch (Exception e) { shield = null; shieldUp = false; goHome(); openBlocked(pkg); return; }
         // now that the cover is visible: send the blocked app away and open the focus screen as a normal screen,
         // so swipe up / Home / Back close it like any app (the cover is removed as soon as that screen shows)
-        ui.postDelayed(() -> { goHome(); openBlocked(pkg); }, 60);
+        if (jump) ui.postDelayed(() -> { goHome(); openBlocked(pkg); }, 60);
         try { for (int i = 0; i < root.getChildCount(); i++) { android.view.View c = root.getChildAt(i); c.setAlpha(0f); c.setTranslationY(dp(18)); c.animate().alpha(1f).translationY(0f).setStartDelay(40L * i).setDuration(320).setInterpolator(new android.view.animation.DecelerateInterpolator()).start(); } } catch (Exception ignored) {}
     }
 
@@ -277,17 +314,17 @@ public class WatchService extends Service {
         p.addView(col);
         pillLp = new android.view.WindowManager.LayoutParams(-2, -2,
                 Build.VERSION.SDK_INT >= 26 ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : android.view.WindowManager.LayoutParams.TYPE_PHONE,
-                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 android.graphics.PixelFormat.TRANSLUCENT);
         pillLp.gravity = android.view.Gravity.TOP | (pillRight ? android.view.Gravity.END : android.view.Gravity.START);
-        pillLp.x = 0; pillLp.y = Lock.p(this).getInt("pillY", (int) (getResources().getDisplayMetrics().heightPixels * 0.45f));
+        pillLp.x = 0; pillLp.y = pillClamp(Lock.p(this).getInt("pillY", (int) (getResources().getDisplayMetrics().heightPixels * 0.45f)));
         final float[] d0 = new float[3]; final boolean[] moved = {false};
         p.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN: d0[0] = e.getRawX(); d0[1] = e.getRawY(); d0[2] = pillLp.y; moved[0] = false; v.animate().scaleX(.95f).scaleY(.95f).setDuration(90).start(); return true;
                 case android.view.MotionEvent.ACTION_MOVE:
                     if (Math.abs(e.getRawY() - d0[1]) > dp(6) || Math.abs(e.getRawX() - d0[0]) > dp(6)) moved[0] = true;
-                    pillLp.y = (int) (d0[2] + e.getRawY() - d0[1]);
+                    pillLp.y = pillClamp((int) (d0[2] + e.getRawY() - d0[1]));
                     try { wm.updateViewLayout(v, pillLp); } catch (Exception ignored) {}
                     return true;
                 case android.view.MotionEvent.ACTION_UP:
@@ -302,6 +339,14 @@ public class WatchService extends Service {
             return false;
         });
         try { wm.addView(p, pillLp); pill = p; p.setAlpha(0f); p.setTranslationX(pillRight ? dp(40) : -dp(40)); p.animate().alpha(1f).translationX(0f).setDuration(260).start(); } catch (Exception e) { pill = null; }
+    }
+    /** Keep the timer below the status bar (touches there open the notification shade, so it could not be
+     *  grabbed again) and above the bottom gesture bar. */
+    private int pillClamp(int y) {
+        int sb = dp(28);
+        try { int id = getResources().getIdentifier("status_bar_height", "dimen", "android"); if (id > 0) sb = getResources().getDimensionPixelSize(id); } catch (Exception ignored) {}
+        int max = getResources().getDisplayMetrics().heightPixels - dp(150);
+        return Math.max(sb + dp(16), Math.min(max, y));
     }
     private float[] pillCorners() { float r = dp(22); return pillRight ? new float[]{r, r, 0, 0, 0, 0, r, r} : new float[]{0, 0, r, r, r, r, 0, 0}; }
     private void hidePill() {
