@@ -293,10 +293,12 @@ public class WatchService extends Service {
     private android.view.WindowManager.LayoutParams pillLp;
     private boolean pillRight = false;
     private void updatePill() {
-        if (!Lock.active(this) || shieldUp || !Lock.hasOverlay(this) || front.isEmpty() || front.equals(getPackageName())) { hidePill(); return; }
+        if (!Lock.active(this) || shieldUp || island() || !Lock.hasOverlay(this) || front.isEmpty() || front.equals(getPackageName())) { hidePill(); return; }
         if (pill == null) showPill();
         if (pillTime != null) { long s = Math.max(0, (Lock.until(this) - System.currentTimeMillis()) / 1000); pillTime.setText(s >= 3600 ? String.format(java.util.Locale.US, "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String.format(java.util.Locale.US, "%d:%02d", s / 60, s % 60)); }
     }
+    private long islandAt = 0; private boolean islandOk = false;
+    private boolean island() { long n = System.currentTimeMillis(); if (n - islandAt > 5000) { islandAt = n; islandOk = Lock.island(this); } return islandOk; }
     private void showPill() {
         android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
         if (wm == null) return;

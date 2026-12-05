@@ -187,7 +187,25 @@ public final class Lock {
                 .setOngoing(true).setAutoCancel(false)
                 .setWhen(end).setShowWhen(true);
         if (Build.VERSION.SDK_INT >= 24) b.setUsesChronometer(true).setChronometerCountDown(true);
+        // Android 16 "Live Updates": the countdown is shown in the pill at the top of the screen, next to the
+        // camera (OnePlus Live Alerts, Samsung Now Bar, Pixel status chip) - like Spotify or a timer.
+        if (Build.VERSION.SDK_INT >= 36) {
+            android.os.Bundle x = new android.os.Bundle(); x.putBoolean("android.requestPromotedOngoing", true); b.addExtras(x);
+        }
         return b;
+    }
+    /** True when this phone shows our focus countdown at the top of the screen (Android 16 Live Updates), so the
+     *  floating timer on the side is not needed. */
+    static boolean island(Context c) {
+        if (Build.VERSION.SDK_INT < 36) return false;
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null || !nm.areNotificationsEnabled()) return false;
+            Object ok = nm.getClass().getMethod("canPostPromotedNotifications").invoke(nm);
+            if (!Boolean.TRUE.equals(ok)) return false;
+            NotificationChannel ch = nm.getNotificationChannel(CH_FOCUS);
+            return ch == null || ch.getImportance() > NotificationManager.IMPORTANCE_MIN;
+        } catch (Throwable t) { return false; }
     }
 
     static void nudge(Context c, String title, String body) {
