@@ -1,5 +1,5 @@
 <resources>
-    <!-- Android 15+: edge to edge; the website pads itself using --sat / --sab sent by MainActivity -->
+    <!-- Android 15+: edge to edge; the website pads itself using the sat/sab sizes sent by MainActivity -->
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorPrimary">#4F46E5</item>
         <item name="android:colorPrimaryDark">#0B1220</item>
