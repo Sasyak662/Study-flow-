@@ -40,7 +40,9 @@
       var tiny = toks.filter(function (t) { var a = t.replace(/[^A-Za-z]/g, ''); return a.length <= 2 && !/^(a|an|as|at|by|in|is|it|of|on|or|to|up|i|ii|iv|vi)$/i.test(a); }).length;
       if (toks.length >= 4 && tiny / toks.length >= 0.5) return;               // "Ss a Net C Effects Ee"
       if (/^name$/i.test(l)) return;
-      if (/^(note|nb|n\.b|important|instructions?|remarks?)\b\s*[:.-]/i.test(l) || (/^note\b/i.test(l) && l.split(' ').length > 3)) return; // a note under the list, not a chapter
+      if (/^(note|nb|n\.b|important|instructions?|remarks?)\s*[:.]/i.test(l) || /^note\s+(that|practicals?|map|the|all|students?)\b/i.test(l)) return; // a note under the list, not "Note-making"
+      if (/^chapters?\s+(to|for)\s+(study|exam|revision|the exam)/i.test(l)) return;
+      if (/\bclass\b/i.test(l) && /\b(subject|marks|section|roll)\b/i.test(l)) return;   // "Class VII Subject English Marks" (colons lost)
       if (/\bpart\s*[-–“”"]?\s*(i{1,3}|iv|[1-4])$/i.test(l) && !/^\s*(\d|chapter|unit)/i.test(raw) && l.split(/\s+/).length <= 4) return; // book title "Accountancy – Part I"                                                         // "Fe Tt Ee" - dotted leaders read as letters
       if (SKIP.test(l) && (l.split(" ").length <= 3 || /^(how to use|about (this|the) book)/i.test(l))) return;
       if (/^[a-z]/.test(l) && l.split(' ').length > 6) return;                   // a broken sentence, not a heading
@@ -146,7 +148,10 @@
     if (bs >= (k.length < 8 ? 0.9 : 0.86) || (unsure && bs >= 0.78 && k.length >= 8)) return best;
     return c;
   }
-  function fixAll(list) { return Promise.all([loadDict(), loadCat()]).then(function () { var seen = {}; return list.map(fixLine).map(snap).filter(function (c) { var k = c.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); }); }
+  function fixAll(list) { return Promise.all([loadDict(), loadCat()]).then(function () { var seen = {}; var out = list.map(fixLine).map(snap).filter(function (c) { var k = c.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
+    // a broken piece of another chapter ("Spheres and" next to "Spheres and Circles") is not a chapter of its own
+    var W = function (c) { return ' ' + c.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' '; };
+    return out.filter(function (c, i) { var wc = W(c); if (!/ (and|of|the|in|its|to|for|with|on|a|an|or) $/.test(wc)) return true; return !out.some(function (o, j) { return j !== i && o.length > c.length && W(o).indexOf(wc) === 0; }); }); }); }
   window.sfFixLine = function (l) { return loadDict().then(function () { return fixLine(l); }); };
   window.sfChaptersFromText = chapters;
   window.sfScanRaw = function (file) { return read(file, function () {}).then(function (l) { return l.join('\n'); }); };
