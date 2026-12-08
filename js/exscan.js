@@ -294,11 +294,12 @@
   // Read the photo two ways (cleaned like a scan, and untouched). The surer reading is the base; the other one
   // then fills in chapters the base missed and replaces lines it read worse ("Our Enviro" -> "Our Environment").
   function read(file, onPct) {
-    var step = 0, steps = 2;
+    var step = 0, steps = (window.sfPlan || 'ab').length;
     function pct(p, rec) { onPct(Math.round(rec ? 40 + (step + (p - 40) / 60) * 60 / steps : p)); }
     return getWorker(pct).then(function (w) {
       return Promise.all([prep(file), plain(file), loadDict()]).then(function (im) {
-        var plan = [[im[0], 11], [im[1], 6]], runs = [];
+        var all = { a: [im[0], 11], b: [im[1], 6], c: [im[1], 11], d: [im[0], 6], e: [im[0], 3] };
+        var plan = (window.sfPlan || 'ab').split('').map(function (k) { return all[k]; }), runs = [];
         function score(r) {
           var sc = 0, keep = [], conf = {};
           r.rows.forEach(function (row) { var nm = chapters(row.t)[0]; if (nm) { sc += Math.pow(row.c / 100, 3); if (row.c >= 50) { keep.push(row.t); conf[nm.toLowerCase()] = row.c; } } });
@@ -318,8 +319,8 @@
     }).then(function (runs) {
       if (!runs || !runs.length) return [];
       runs.sort(function (x, y) { return y.score - x.score; });
-      var base = runs[0].list.slice(), other = runs[1] ? runs[1].list : [], last = -1;
-      if (DICT) other.forEach(function (b) {
+      var base = runs[0].list.slice();
+      runs.slice(1).forEach(function (run) { var last = -1; if (DICT) run.list.forEach(function (b) {
         var bi = -1, bs = 0; base.forEach(function (a, i) { var v = sim(a, b); if (v > bs) { bs = v; bi = i; } });
         var wc = function (x) { return x.split(/\s+/).length; };
         if (bs >= 0.6) {
@@ -328,9 +329,9 @@
           last = bi;
         } else {
           var bw = b.split(/\s+/).filter(function (x) { return x.replace(/[^A-Za-z]/g, '').length >= 3; });
-          if (quality(b) >= 0.9 && (runs[1].conf1[b.toLowerCase()] || 0) >= 75 && base.length >= 2 && !/\d/.test(b) && (bw.length >= 2 || (bw[0] || '').length >= 6)) { base.splice(last + 1, 0, b); last++; }
+          if (quality(b) >= 0.9 && (run.conf1[b.toLowerCase()] || 0) >= 75 && base.length >= 2 && !/\d/.test(b) && (bw.length >= 2 || (bw[0] || '').length >= 6)) { base.splice(last + 1, 0, b); last++; }
         }
-      });
+      }); });
       if (window.sfOcrDebug) window.sfOcrDebug.push({ won: runs[0].psm });
       return base;
     });
