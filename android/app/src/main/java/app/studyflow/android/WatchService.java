@@ -126,6 +126,8 @@ public class WatchService extends Service {
         if (newest > since) android.util.Log.i("SXWatch", "front=" + front + " t=" + newest + " lag=" + (now - newest));
         since = Math.max(since, newest);
         boolean bad = !front.isEmpty() && !front.equals(getPackageName()) && Lock.isBlocked(this, front);
+        // a payment / bank app is in front: nothing of ours may be on screen, or it refuses to work
+        if (Lock.isPay(front)) { if (shieldUp || shield != null || pill != null) ui.post(() -> { hideShield(); hidePill(); }); return; }
         // once the blocked app is gone, the focus screen clears itself after a few seconds
         String fp = bad ? null : floatingBlocked(now);
         floatPkg = fp;
@@ -293,7 +295,7 @@ public class WatchService extends Service {
     private android.view.WindowManager.LayoutParams pillLp;
     private boolean pillRight = false;
     private void updatePill() {
-        if (!Lock.active(this) || shieldUp || island() || !Lock.hasOverlay(this) || front.isEmpty() || front.equals(getPackageName())) { hidePill(); return; }
+        if (!Lock.active(this) || shieldUp || Lock.isPay(front) || island() || !Lock.hasOverlay(this) || front.isEmpty() || front.equals(getPackageName())) { hidePill(); return; }
         if (pill == null) showPill();
         if (pillTime != null) { long s = Math.max(0, (Lock.until(this) - System.currentTimeMillis()) / 1000); pillTime.setText(s >= 3600 ? String.format(java.util.Locale.US, "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String.format(java.util.Locale.US, "%d:%02d", s / 60, s % 60)); }
     }

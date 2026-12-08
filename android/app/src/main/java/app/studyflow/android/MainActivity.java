@@ -247,6 +247,37 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> { try { web.evaluateJavascript("window.sfTtsEvent&&sfTtsEvent('" + what + "','" + (id == null ? "" : id.replaceAll("[^A-Za-z0-9_]", "")) + "')", null); } catch (Exception ignored) {} });
     }
     @Override protected void onDestroy() { try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception ignored) {} super.onDestroy(); }
+    // ---- Google sign-in inside the app: the phone's Google account sheet (Credential Manager). The ID token goes to the
+    //      website's own Google sign-in, which checks it with Google. If the sheet can't run, the page falls back to the browser.
+    private void googleJs(String fn, String arg) {
+        try { web.evaluateJavascript("window." + fn + "&&" + fn + "(" + org.json.JSONObject.quote(arg) + ")", null); } catch (Exception ignored) {}
+    }
+    private void nativeGoogle(String clientId) {
+        try {
+            if (clientId == null || !clientId.matches("[A-Za-z0-9._-]{10,200}")) { googleJs("sfGoogleNativeFail", "setup"); return; }
+            com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption opt =
+                    new com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build();
+            androidx.credentials.GetCredentialRequest req = new androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(opt).build();
+            androidx.credentials.CredentialManager.create(this).getCredentialAsync(this, req, null, this::runOnUiThread,
+                    new androidx.credentials.CredentialManagerCallback<androidx.credentials.GetCredentialResponse, androidx.credentials.exceptions.GetCredentialException>() {
+                        @Override public void onResult(androidx.credentials.GetCredentialResponse r) {
+                            try {
+                                androidx.credentials.Credential c = r.getCredential();
+                                if (c instanceof androidx.credentials.CustomCredential && com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                                    String tok = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(c.getData()).getIdToken();
+                                    googleJs("sfGoogleNative", tok); return;
+                                }
+                            } catch (Exception ignored) {}
+                            googleJs("sfGoogleNativeFail", "type");
+                        }
+                        @Override public void onError(androidx.credentials.exceptions.GetCredentialException e) {
+                            android.util.Log.w("SXGoogle", "sheet failed: " + e.getType() + " " + e.getMessage());
+                            googleJs("sfGoogleNativeFail", e instanceof androidx.credentials.exceptions.GetCredentialCancellationException ? "cancel" : "error");
+                        }
+                    });
+        } catch (Throwable t) { android.util.Log.w("SXGoogle", "sheet unavailable: " + t); googleJs("sfGoogleNativeFail", "error"); }
+    }
+
     class Bridge {
         @JavascriptInterface public boolean isApp() { return true; }
         @JavascriptInterface public boolean ttsReady() { return ttsOk; }
@@ -276,6 +307,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void ttsStop() { try { if (tts != null) tts.stop(); } catch (Exception ignored) {} }
         @JavascriptInterface public boolean canGoogle() { return true; }
         @JavascriptInterface public void googleSignIn() { runOnUiThread(() -> openOutside(Uri.parse(SITE + "/?appgoogle=1"))); }
+        /** Google's own sign-in panel inside the app (no browser). Calls back sfGoogleNative(idToken) or sfGoogleNativeFail(why). */
+        @JavascriptInterface public void googleNative(String clientId) { runOnUiThread(() -> nativeGoogle(clientId)); }
         @JavascriptInterface public boolean blockerReady() { return Lock.ready(MainActivity.this); }
         /** Which permissions the focus lock has: {"usage":..,"overlay":..,"acc":..,"battery":..,"xiaomi":..,"ready":..} */
         @JavascriptInterface public String permState() {

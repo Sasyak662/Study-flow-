@@ -71,7 +71,24 @@ public final class Lock {
         } catch (Exception ignored) {}
         return new String[][]{{"I\u2019m lost", "Learn a topic from zero", "lost"}, {"Quick quiz \u00B7 5 questions", "Test yourself", "quiz"}, {"Flashcards", "Review in 2 minutes", "flashcards"}};
     }
-    static boolean isBlocked(Context c, String pkg) { if (pausedUntil(c) > 0) return false; return blocked(c).contains(pkg) || session(c).contains(pkg); }
+    static boolean isBlocked(Context c, String pkg) { if (pausedUntil(c) > 0 || isPay(pkg)) return false; return blocked(c).contains(pkg) || session(c).contains(pkg); }
+
+    /** Payment, UPI and bank apps are never blocked or covered: they refuse to work while another app draws over
+     *  them (PhonePe, GPay, Paytm and bank apps treat that as a fraud risk). */
+    private static final Set<String> PAY = new HashSet<>(java.util.Arrays.asList(
+            "com.phonepe.app", "com.google.android.apps.nbu.paisa.user", "net.one97.paytm", "in.org.npci.upiapp",
+            "in.amazon.mShop.android.shopping", "com.mobikwik_new", "com.freecharge.android", "com.whatsapp.w4b",
+            "com.dreamplug.androidapp", "money.super.payments", "com.myairtelapp", "com.csam.icici.bank.imobile",
+            "com.sbi.lotusintouch", "com.sbi.SBIFreedomPlus", "com.snapwork.hdfc", "com.msf.kbank.mobile", "com.axis.mobile",
+            "com.bankofbaroda.mconnect", "com.infrasofttech.indianBank", "com.fss.pnbpsp", "com.canarabank.mobility",
+            "com.unionbankofindia.vyom", "com.idbibank.abhay_card", "com.yesbank", "com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge",
+            "com.samsung.android.spay", "com.samsung.android.samsungpay.gear", "com.google.android.apps.walletnfcrel"));
+    static boolean isPay(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return false;
+        if (PAY.contains(pkg)) return true;
+        String p = pkg.toLowerCase(java.util.Locale.ROOT);
+        return p.contains("bank") || p.contains(".upi") || p.contains("upiapp") || p.contains("phonepe") || p.contains("paytm") || p.contains("wallet") || p.contains(".pay.") || p.endsWith(".pay") || p.contains("payments");
+    }
     static boolean strict(Context c) { return active(c) && p(c).getBoolean("strict", false); }
 
     /** Finds installed apps whose package name or app name contains one of the given words. */

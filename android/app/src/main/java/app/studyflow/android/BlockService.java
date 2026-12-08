@@ -13,6 +13,13 @@ import java.util.List;
 /** Watches which app comes to the front. During a focus lock, blocked apps are covered and sent away at once,
  *  and a blocked app's floating picture-in-picture video is paused and closed. */
 public class BlockService extends AccessibilityService {
+    /** Retired: payment apps (PhonePe, GPay, banks) refuse to open while an app from outside the Play Store has
+     *  Accessibility switched on. Focus Lock works without it (WatchService), so it switches itself straight off. */
+    @Override protected void onServiceConnected() {
+        super.onServiceConnected();
+        try { disableSelf(); } catch (Exception ignored) {}
+    }
+
     private long lastBlock = 0, lastPip = 0;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
