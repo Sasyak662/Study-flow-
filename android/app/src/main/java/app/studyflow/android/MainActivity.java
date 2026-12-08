@@ -35,6 +35,8 @@ public class MainActivity extends Activity {
     static final String SITE = "https://study-flow-app-ecru.vercel.app";
     private static final int FILE_REQ = 41;
     private WebView web;
+    private FrameLayout root;
+    private int satDp = 0, sabDp = 0;
     private TextToSpeech tts; private boolean ttsOk = false;
     private ProgressBar bar;
     private ValueCallback<Uri[]> fileCb;
@@ -44,7 +46,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Lock.channels(this);
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -53,6 +55,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(0xFF1238A8);
         web.setBackgroundColor(0xFF1238A8);
         setContentView(root);
+        edgeToEdge();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -111,7 +114,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageStarted(WebView v, String url, Bitmap f) { curUrl = url; }
             @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { curUrl = url; }
-            @Override public void onPageFinished(WebView v, String url) { CookieManager.getInstance().flush(); tryAuth(); }
+            @Override public void onPageFinished(WebView v, String url) { CookieManager.getInstance().flush(); tryAuth(); pushInsets(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
             // no grey "play" picture before the opening video starts
@@ -278,6 +281,60 @@ public class MainActivity extends Activity {
         } catch (Throwable t) { android.util.Log.w("SXGoogle", "sheet unavailable: " + t); googleJs("sfGoogleNativeFail", "error"); }
     }
 
+    // ---- Edge to edge (like other apps): the page is drawn behind the clock/battery bar and the gesture bar.
+    //      The bar sizes go to the page as CSS variables --sat / --sab, which its header and tab bar use as padding.
+    @SuppressWarnings("deprecation")
+    private void edgeToEdge() {
+        android.view.Window w = getWindow();
+        try {
+            w.setStatusBarColor(0); w.setNavigationBarColor(0);
+            if (Build.VERSION.SDK_INT >= 29) { w.setStatusBarContrastEnforced(false); w.setNavigationBarContrastEnforced(false); }
+            if (Build.VERSION.SDK_INT >= 28) { WindowManager.LayoutParams lp = w.getAttributes(); lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES; w.setAttributes(lp); }
+            if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false);
+            else root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        } catch (Exception ignored) {}
+        root.setOnApplyWindowInsetsListener((v, ins) -> {
+            float d = getResources().getDisplayMetrics().density;
+            int top, bottom, ime = 0;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets b = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                top = b.top; bottom = b.bottom; ime = ins.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+            } else {
+                top = ins.getSystemWindowInsetTop(); bottom = ins.getSystemWindowInsetBottom();
+                if (bottom > 120 * d) { ime = bottom; }          // the keyboard is open
+            }
+            // keyboard open: shrink the page above it (adjustResize does not do this once edge to edge)
+            int pad = ime > 0 ? ime : 0;
+            if (root.getPaddingBottom() != pad) root.setPadding(0, 0, 0, pad);
+            int t = Math.round(top / d), b2 = ime > 0 ? 0 : Math.round(bottom / d);
+            if (t != satDp || b2 != sabDp) { satDp = t; sabDp = b2; pushInsets(); }
+            return ins;
+        });
+        root.requestApplyInsets();
+    }
+    private void pushInsets() {
+        if (web == null) return;
+        final String js = "(function(){var r=document.documentElement;r.style.setProperty('--sat','" + satDp + "px');r.style.setProperty('--sab','" + sabDp + "px');r.classList.add('sf-edge')})()";
+        runOnUiThread(() -> { try { web.evaluateJavascript(js, null); } catch (Exception ignored) {} });
+    }
+    /** The page says whether the area under the clock bar / gesture bar is light, so the icons there stay readable. */
+    @SuppressWarnings("deprecation")
+    private void setBarIcons(boolean lightTop, boolean lightBottom) {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController c = getWindow().getInsetsController();
+                if (c == null) return;
+                int L1 = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS, L2 = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance((lightTop ? L1 : 0) | (lightBottom ? L2 : 0), L1 | L2);
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                int f = root.getSystemUiVisibility();
+                f = lightTop ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+                if (Build.VERSION.SDK_INT >= 26) f = lightBottom ? (f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                root.setSystemUiVisibility(f);
+            }
+        } catch (Exception ignored) {}
+    }
+
     class Bridge {
         @JavascriptInterface public boolean isApp() { return true; }
         @JavascriptInterface public boolean ttsReady() { return ttsOk; }
@@ -306,6 +363,8 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void ttsStop() { try { if (tts != null) tts.stop(); } catch (Exception ignored) {} }
         @JavascriptInterface public boolean canGoogle() { return true; }
+        @JavascriptInterface public void barStyle(boolean lightTop, boolean lightBottom) { runOnUiThread(() -> setBarIcons(lightTop, lightBottom)); }
+        @JavascriptInterface public void edgeAgain() { pushInsets(); }
         @JavascriptInterface public void googleSignIn() { runOnUiThread(() -> openOutside(Uri.parse(SITE + "/?appgoogle=1"))); }
         /** Google's own sign-in panel inside the app (no browser). Calls back sfGoogleNative(idToken) or sfGoogleNativeFail(why). */
         @JavascriptInterface public void googleNative(String clientId) { runOnUiThread(() -> nativeGoogle(clientId)); }

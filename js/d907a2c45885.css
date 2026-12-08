@@ -33,7 +33,7 @@ html body #page-quiz #kqMine .kq-card.new{min-height:60px!important;flex-directi
 html body #page-quiz #kqMine .kq-card.new *{color:#5b3cf0!important}
 /* ===== Quiz game on phone: question in the middle, easy answer list ===== */
 @media (max-width:700px){
-html body #kqGame .kq-stage{display:flex!important;flex-direction:column!important;min-height:0;height:calc(100% - 64px);gap:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+html body #kqGame .kq-stage{display:flex!important;flex-direction:column!important;min-height:0;height:calc(100% - 64px);gap:14px;padding-bottom:calc(14px + var(--sab,env(safe-area-inset-bottom)))}
 html body #kqGame .kq-mid{order:-1;display:flex!important;align-items:center;justify-content:space-between;margin:0!important;min-height:0!important;height:auto!important}
 html body #kqGame .kq-art{display:none!important}
 html body #kqGame .kq-timer{transform:scale(.8);transform-origin:left center}
