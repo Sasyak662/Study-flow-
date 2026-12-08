@@ -156,6 +156,7 @@
   window.sfChaptersFromText = chapters;
   window.sfScanRaw = function (file) { return read(file, function () {}).then(function (l) { return l.join('\n'); }); };
   window.sfPrep = prep;
+  window.sfUnsure = function (l) { return unsure(l); };
   window.sfScanImage = function (file) { return read(file, function () {}).then(fixAll); };
 
   // ---------- photo -> text, on the device ----------
@@ -344,6 +345,7 @@
         }
       }); });
       if (window.sfOcrDebug) window.sfOcrDebug.push({ won: runs[0].psm });
+      lastConf = runs[0].conf || 0;
       return base;
     });
   }
@@ -351,7 +353,37 @@
 
 
   // ---------- the sheet ----------
-  var sheet = null, cur = null;
+  var sheet = null, cur = null, lastConf = 100, src = 'phone', lastFile = null;
+  // Is the on-device reading good enough, or should the AI read the photo too?
+  function unsure(list) {
+    if (list.length < 3 || lastConf < 72) return true;
+    var bad = list.filter(function (c) { return quality(c) < 1; }).length;
+    return bad / list.length > 0.25;
+  }
+  // a smaller JPEG of the photo (max 1600px) for the AI
+  function small(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () { var s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.85).split(',')[1]); };
+      img.onerror = function () { URL.revokeObjectURL(u); no(new Error('img')); };
+      img.src = u;
+    });
+  }
+  // The AI reads the photo (counts as one AI question). Resolves to a list, or rejects with a message to show.
+  function aiRead(file) {
+    if (navigator.onLine === false) return Promise.reject(new Error('You’re offline, so the AI can’t check this photo.'));
+    return small(file).then(function (data) {
+      return fetch('/api/ai', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ purpose: 'chapscan', files: [{ mimeType: 'image/jpeg', data: data }] }) });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'The AI couldn’t read it right now.'); return j; }); })
+      .then(function (j) {
+        var o = {}; try { o = JSON.parse(String(j.text || '').replace(/^```(json)?|```$/g, '').trim()); } catch (e) {}
+        if (o.readable === false) throw new Error('The AI couldn’t find chapters in that photo either.');
+        var seen = {}, out = (Array.isArray(o.chapters) ? o.chapters : []).map(function (c) { return String(c || '').replace(/\s+/g, ' ').trim().slice(0, 70); })
+          .filter(function (c) { var k = c.toLowerCase(); if (!c || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 30);
+        if (!out.length) throw new Error('The AI couldn’t find chapters in that photo either.');
+        return out;
+      });
+  }
   function open(html) {
     if (!sheet) { sheet = document.createElement('div'); sheet.className = 'xs-wrap'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); document.body.appendChild(sheet); }
     sheet.innerHTML = '<div class="xs-card">' + html + '</div>'; sheet.classList.add('on');
@@ -364,21 +396,28 @@
     document.body.appendChild(i); i.click();
   }
   function scan(file) {
-    busy = true; loadDict(); loadCat();
-    open('<div class="xs-hero">📷</div><h3>Reading your photo…</h3><p>This happens on your device, so it’s free and private.</p><div class="xs-bar"><i style="width:4%"></i></div><small class="xs-pct">Getting ready</small>');
+    lastFile = file; busy = true; loadDict(); loadCat();
+    open('<div class="xs-hero">📷</div><h3>Reading your photo…</h3><p>Your phone reads it first, for free.</p><div class="xs-bar"><i style="width:4%"></i></div><small class="xs-pct">Getting ready</small>');
     read(file, function (p) { if (!sheet) return; var b = sheet.querySelector('.xs-bar i'), t = sheet.querySelector('.xs-pct'); if (b) b.style.width = Math.max(4, p) + '%'; if (t) t.textContent = p < 40 ? 'Getting ready' : 'Reading the chapters ' + p + '%'; })
-      .then(fixAll).then(review)
+      .then(fixAll).then(function (list) {
+        src = 'phone';
+        if (!unsure(list)) return review(list);
+        // the photo was hard to read: let the AI read it too, and use its list
+        open('<div class="xs-hero">✨</div><h3>Checking with AI…</h3><p>That photo was hard to read, so the AI is reading it to make sure every chapter is right.</p><div class="xs-bar"><i style="width:70%"></i></div>');
+        return aiRead(file).then(function (ai) { src = 'ai'; review(ai); }, function (er) { review(list, er.message); });
+      })
       .catch(function () { open('<div class="xs-hero">😕</div><h3>Couldn’t read that photo</h3><p>Check your internet the first time (the reader downloads once), then try again.</p><div class="xs-acts"><button type="button" class="xs-b" data-xs="cancel">Close</button><button type="button" class="xs-b p" data-xs="again">Try again</button></div>'); });
   }
-  function review(list) {
+  function review(list, note) {
     if (!list.length) {
-      open('<div class="xs-hero">🔍</div><h3>No chapters found</h3><p>Take the photo straight on, in good light, with only the contents page or portion list in it.</p><div class="xs-acts"><button type="button" class="xs-b" data-xs="cancel">Close</button><button type="button" class="xs-b p" data-xs="again">Take another photo</button></div>');
+      open('<div class="xs-hero">🔍</div><h3>No chapters found</h3><p>Take the photo straight on, in good light, with only the contents page or portion list in it.</p>' + (note ? '<p class="xs-note">' + esc(note) + '</p>' : '') + (src !== 'ai' && lastFile ? '<button type="button" class="xs-ai" data-xs="ai">✨ Read it with AI</button>' : '') + '<div class="xs-acts"><button type="button" class="xs-b" data-xs="cancel">Close</button><button type="button" class="xs-b p" data-xs="again">Take another photo</button></div>');
       return;
     }
     var have = (D().exCh && D().exCh[String(cur.subject).trim()] && D().exCh[String(cur.subject).trim()].list) || [];
-    open('<h3>We found ' + list.length + ' chapter' + (list.length === 1 ? '' : 's') + '</h3><p>Untick anything that isn’t a chapter. Tap a name to fix a spelling.</p><ul class="xs-list">' +
+    var tag = src === 'ai' ? '<span class="xs-tag">✨ Read by AI</span>' : '';
+    open('<h3>We found ' + list.length + ' chapter' + (list.length === 1 ? '' : 's') + tag + '</h3><p>Untick anything that isn’t a chapter. Tap a name to fix a spelling.</p>' + (note ? '<p class="xs-note">' + esc(note) + '</p>' : '') + '<ul class="xs-list">' +
       list.map(function (c) { var dup = have.indexOf(c) >= 0; return '<li><input type="checkbox"' + (dup ? ' disabled' : ' checked') + ' aria-label="Keep this chapter"><input type="text" maxlength="70" value="' + esc(c) + '"' + (dup ? ' disabled' : '') + '>' + (dup ? '<em>already added</em>' : '') + '</li>'; }).join('') +
-      '</ul><div class="xs-acts"><button type="button" class="xs-b" data-xs="again">Scan another photo</button><button type="button" class="xs-b p" data-xs="add">Add chapters</button></div><button type="button" class="xs-x" data-xs="cancel" aria-label="Close">✕</button>');
+      '</ul>' + (src !== 'ai' ? '<button type="button" class="xs-ai" data-xs="ai">✨ Not right? Read it with AI</button>' : '') + '<div class="xs-acts"><button type="button" class="xs-b" data-xs="again">Scan another photo</button><button type="button" class="xs-b p" data-xs="add">Add chapters</button></div><button type="button" class="xs-x" data-xs="cancel" aria-label="Close">✕</button>');
     count();
   }
   function count() { if (!sheet) return; var n = sheet.querySelectorAll('.xs-list li input[type=checkbox]:checked').length, b = sheet.querySelector('[data-xs="add"]'); if (b) { b.textContent = n ? 'Add ' + n + ' chapter' + (n === 1 ? '' : 's') : 'Add chapters'; b.disabled = !n; } }
@@ -396,6 +435,10 @@
     if (a === 'scan') { var card = t.closest('[data-id]'), e = card && examById(card.dataset.id); if (e) pick(e); }
     else if (a === 'again') { close(); pick(cur); }
     else if (a === 'add') add();
+    else if (a === 'ai' && lastFile && !t.disabled) {
+      t.disabled = true; t.textContent = '✨ The AI is reading your photo…';
+      aiRead(lastFile).then(function (ai) { src = 'ai'; review(ai); }, function (er) { t.disabled = false; t.textContent = '✨ Read it with AI'; var n = sheet.querySelector('.xs-note'); if (!n) { n = document.createElement('p'); n.className = 'xs-note'; t.parentNode.insertBefore(n, t); } n.textContent = er.message; });
+    }
     else if (a === 'cancel') close();
   });
   document.addEventListener('change', function (ev) { if (ev.target.closest && ev.target.closest('.xs-list')) count(); });
@@ -430,6 +473,8 @@
     '.xs-list input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#2F6BFF}.xs-list input[type=text]{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:15px;color:#0E1733;padding:8px 2px}.xs-list input[type=text]:focus{outline:2px solid #2F6BFF55;border-radius:8px}.xs-list em{font-style:normal;font-size:12px;color:#8A94B0;white-space:nowrap}.xs-list li:has(input[type=checkbox]:not(:checked)) input[type=text]{color:#9AA3BC;text-decoration:line-through}' +
     '.xs-acts{display:flex;gap:10px;position:sticky;bottom:-18px;background:#fff;padding-top:6px}.xs-b{flex:1;height:50px;border-radius:15px;border:1px solid #E1E6F0;background:#fff;color:#0E1733;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.xs-b.p{background:#2F6BFF;border-color:#2F6BFF;color:#fff}.xs-b:disabled{opacity:.5}' +
     '.xs-x{position:absolute;right:12px;top:12px;width:38px;height:38px;border-radius:12px;border:0;background:#F1F4FA;font-size:16px;cursor:pointer}' +
+    '.xs-tag{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 9px;border-radius:999px;background:#E8F0FF;color:#2F6BFF;font-size:12px;font-weight:700}.xs-note{background:#FFF6E0;color:#7A5200!important;border-radius:12px;padding:8px 12px;font-size:13.5px!important}' +
+    '.xs-ai{display:block;width:100%;margin:0 0 12px;height:46px;border-radius:14px;border:1px dashed #2F6BFF88;background:#F4F8FF;color:#2F6BFF;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer}.xs-ai:disabled{opacity:.7}' +
     '.xs-cam{flex:none;width:46px;border-radius:12px;border:1px solid #E1E6F0;background:#fff;font-size:18px;cursor:pointer;margin-right:8px}';
   document.head.appendChild(css);
 })();
