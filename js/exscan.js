@@ -19,10 +19,12 @@
     l = l.replace(/^\s*([0-9]{1,2}|[ivxlc]{1,5}|[a-h])\s*[.):\-–]\s*/i, '');      // "3." "iv)" "b)"
     l = l.replace(/^\s*[0-9]{1,2}\s+(?=[A-Za-z])/, '');                         // "3 Water"
     l = l.replace(/^[^A-Za-z(]+/, '').replace(/[\s,;:\-–.]+$/, '').trim();
+    for (var g = 0; g < 2; g++) l = l.replace(/\s+(?!(?:a|i|ii|iv|vi|of|in|to|on|or|an|as|at|by|is|it|up)\b)[A-Za-z]{1,2}$/i, '').replace(/[\s,;:\-–.]+$/, '');
     return l;
   }
   function chapters(text) {
-    var out = [], seen = {};
+    var out = [], seen = {}, mark = {};
+    var MARK = /^\s*((chapter|unit|lesson|ch\.?|topic)\s*\d+|\d{1,2}\s*[.):]?\s+[A-Za-z]|[ivx]{1,4}\s*[.)]\s*[A-Za-z])/i;
     String(text || '').split(/\n+/).forEach(function (raw) {
       if (/^\s*\d+\.\d+/.test(raw)) return;                                      // sub-sections like "3.2 ..."
       var l = clean(raw);
@@ -37,14 +39,84 @@
       if (SKIP.test(l) && (l.split(" ").length <= 3 || /^(how to use|about (this|the) book)/i.test(l))) return;
       if (/^[a-z]/.test(l) && l.split(' ').length > 6) return;                   // a broken sentence, not a heading
       if (l === l.toUpperCase() && l.length > 3) l = l.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }).replace(/\b(And|Of|The|In|On|To|For|A|An|With)\b/g, function (w) { return w.toLowerCase(); }).replace(/^\w/, function (c) { return c.toUpperCase(); });
-      var k = l.toLowerCase(); if (seen[k]) return; seen[k] = 1; out.push(l);
+      var k = l.toLowerCase(); if (seen[k]) return; seen[k] = 1; out.push(l); mark[l] = MARK.test(raw);
     });
+    // a numbered list with other text around it (a page of notes, a sticky note): keep only the numbered lines
+    var nm = out.filter(function (l) { return mark[l]; }).length;
+    if (nm >= 3 && nm >= out.length * 0.5) out = out.filter(function (l) { return mark[l]; });
     return out.slice(0, 30);
   }
+  // ---------- fix what the reader got wrong, using an English word list (+ school subject words) ----------
+  // "Metalsand Non-metals" -> "Metals and Non-metals", "Oceans and fsheries" -> "Oceans and fisheries".
+  var DICT = null, dictP = null, BYLEN = {};
+  function loadDict() {
+    if (dictP) return dictP;
+    dictP = fetch(OCR + 'words.txt').then(function (r) { return r.text(); }).then(function (t) {
+      DICT = new Map();
+      t.split('\n').forEach(function (line, tier) { line.split(' ').forEach(function (w) { if (w && !DICT.has(w)) { DICT.set(w, tier); (BYLEN[w.length] || (BYLEN[w.length] = [])).push(w); } }); });
+      ['a', 'i', 'an', 'as', 'at', 'by', 'in', 'is', 'it', 'of', 'on', 'or', 'to', 'up', 'we', 'vs'].forEach(function (w) { DICT.set(w, 0); });
+      return DICT;
+    }).catch(function () { DICT = null; dictP = null; return null; });
+    return dictP;
+  }
+  // letters the reader often mixes up cost less to swap
+  var LOOK = { rn: 'm', cl: 'd', vv: 'w', ii: 'u' }, CHEAP = 'il1|ec|oa|oe|uv|nh|nm|ce|hb|ft|tf|qo|qg|sz|ao|ri|ij|lt|ct';
+  function cost(a, b) { if (a === b) return 0; return CHEAP.indexOf(a + b) >= 0 || CHEAP.indexOf(b + a) >= 0 ? 0.5 : 1; }
+  function dist(a, b, max) {
+    var m = a.length, n = b.length; if (Math.abs(m - n) > max) return 99;
+    var prev = [], cur = [], i, j; for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) { cur = [i]; var lo = 99; for (j = 1; j <= n; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost(a[i - 1], b[j - 1])); if (cur[j] < lo) lo = cur[j]; } if (lo > max) return 99; prev = cur; }
+    return prev[n];
+  }
+  function known(w) { return DICT && DICT.has(w); }
+  function closest(w) {
+    var max = w.length >= 11 ? 3 : w.length >= 9 ? 2.5 : w.length >= 6 ? 2 : w.length >= 4 ? 1 : 0; if (!max) return null;
+    var best = null, bd = 99, bt = 99, L;
+    for (L = w.length - Math.floor(max); L <= w.length + Math.floor(max); L++) (BYLEN[L] || []).forEach(function (c) {
+      var d = dist(w, c, max); if (d > max) return; var t = DICT.get(c) + (c[0] === w[0] ? 0 : 2);
+      if (d < bd || (d === bd && t < bt)) { best = c; bd = d; bt = t; }
+    });
+    return best;
+  }
+  // split glued words: "carbonandits" -> carbon and its (fewest pieces, common words first)
+  function split(w) {
+    var n = w.length, best = [{ c: 0, p: [] }], i, j;
+    for (i = 1; i <= n; i++) { best[i] = null; for (j = Math.max(0, i - 20); j < i; j++) { if (!best[j]) continue; var piece = w.slice(j, i); if (!known(piece) || (piece.length < 3 && ['a', 'an', 'as', 'at', 'by', 'in', 'is', 'it', 'of', 'on', 'or', 'to'].indexOf(piece) < 0)) continue; var c = best[j].c + 1 + DICT.get(piece) * 0.05 - (/^(and|of|the|in|its|to|for|with|on|a|an)$/.test(piece) ? 0.3 : 0); if (!best[i] || c < best[i].c) best[i] = { c: c, p: best[j].p.concat(piece) }; } }
+    return best[n] && best[n].p.length <= 4 ? best[n].p : null;
+  }
+  function caseLike(src, w) { return /^[A-Z][a-z]/.test(src) || (/^[A-Z]+$/.test(src) && src.length > 1) || /^[A-Z]/.test(src) ? w.charAt(0).toUpperCase() + w.slice(1) : w; }
+  function fixWord(tok, first) {
+    var m = tok.match(/^([^A-Za-z]*)([A-Za-z][A-Za-z'’-]*[A-Za-z]|[A-Za-z])([^A-Za-z]*)$/); if (!m) return tok;
+    var core = m[2], lw = core.toLowerCase().replace(/[’']/g, "'");
+    for (var k in LOOK) if (!known(lw) && lw.indexOf(k) >= 0 && known(lw.split(k).join(LOOK[k]))) lw = lw.split(k).join(LOOK[k]);
+    var out = lw;
+    if (/-/.test(lw)) out = lw.split('-').map(function (p) { return known(p) ? p : (closest(p) || p); }).join('-');
+    else if (!known(lw) && !/'/.test(lw)) {
+      var sp = lw.length >= 6 ? split(lw) : null, tail = !sp && lw.match(/^([a-z]{4,})(and|of|the|in)$/);
+      out = sp ? sp.join(' ') : tail && closest(tail[1]) ? closest(tail[1]) + ' ' + tail[2] : (closest(lw) || lw);
+    }
+    var small = /^(a|an|and|as|at|by|for|in|into|is|its|of|on|or|the|to|with|from)$/.test(out);
+    var cased = first ? out.charAt(0).toUpperCase() + out.slice(1) : small ? out : caseLike(core, out);
+    if (/ /.test(out)) cased = out.split(' ').map(function (p, i) { return i === 0 ? (first ? p.charAt(0).toUpperCase() + p.slice(1) : caseLike(core, p)) : (/^(a|an|and|as|at|by|for|in|is|its|of|on|or|the|to|with)$/.test(p) ? p : (/^[A-Z]/.test(core) && !/^[A-Z][a-z]/.test(core) ? p.charAt(0).toUpperCase() + p.slice(1) : p)); }).join(' ');
+    return m[1] + cased + m[3];
+  }
+  var SMALL = /^(a|an|and|as|at|by|for|in|into|is|its|of|on|or|the|to|with|from)$/i;
+  function fixLine(l) {
+    if (!DICT) return l;
+    l = l.replace(/([a-z]{2,})([A-Z][a-z]{2,})/g, '$1 $2')            // "ElectricCurrent" -> "Electric Current"
+         .replace(/^(?![AI]\s)[A-Z]\s+(?=[A-Z])/, '');                 // stray letter left from a number: "S Oceans"
+    var caps = l === l.toUpperCase(), ws = l.split(/\s+/), big = ws.filter(function (w) { return !SMALL.test(w) && /^[A-Za-z]/.test(w); });
+    var title = !caps && big.length >= 2 && big.filter(function (w) { return /^[A-Z]/.test(w); }).length / big.length >= 0.6;
+    var out = ws.map(function (t, i) { return fixWord(caps ? t.charAt(0) + t.slice(1).toLowerCase() : t, i === 0); }).join(' ').replace(/\s+/g, ' ').trim();
+    if (title) out = out.split(' ').map(function (w, i) { return i && SMALL.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+    return out;
+  }
+  function fixAll(list) { return loadDict().then(function () { var seen = {}; return list.map(fixLine).filter(function (c) { var k = c.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); }); }
+  window.sfFixLine = function (l) { return loadDict().then(function () { return fixLine(l); }); };
   window.sfChaptersFromText = chapters;
   window.sfScanRaw = function (file) { return read(file, function () {}); };
   window.sfPrep = prep;
-  window.sfScanImage = function (file) { return read(file, function () {}).then(chapters); };
+  window.sfScanImage = function (file) { return read(file, function () {}).then(chapters).then(fixAll); };
 
   // ---------- photo -> text, on the device ----------
   // Clean the photo like a scanner would: right size, black text on white (adaptive threshold, so shadows and
@@ -221,10 +293,10 @@
     document.body.appendChild(i); i.click();
   }
   function scan(file) {
-    busy = true;
+    busy = true; loadDict();
     open('<div class="xs-hero">📷</div><h3>Reading your photo…</h3><p>This happens on your device, so it’s free and private.</p><div class="xs-bar"><i style="width:4%"></i></div><small class="xs-pct">Getting ready</small>');
     read(file, function (p) { if (!sheet) return; var b = sheet.querySelector('.xs-bar i'), t = sheet.querySelector('.xs-pct'); if (b) b.style.width = Math.max(4, p) + '%'; if (t) t.textContent = p < 40 ? 'Getting ready' : 'Reading the chapters ' + p + '%'; })
-      .then(function (text) { review(chapters(text)); })
+      .then(function (text) { return fixAll(chapters(text)); }).then(review)
       .catch(function () { open('<div class="xs-hero">😕</div><h3>Couldn’t read that photo</h3><p>Check your internet the first time (the reader downloads once), then try again.</p><div class="xs-acts"><button type="button" class="xs-b" data-xs="cancel">Close</button><button type="button" class="xs-b p" data-xs="again">Try again</button></div>'); });
   }
   function review(list) {
