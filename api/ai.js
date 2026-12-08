@@ -131,6 +131,9 @@ async function poolGet(req, res) {
   } catch (e) { return send(res, 200, { qs: [], total: 0 }); }
 }
 
+// Backup model when the main one fails. Google retired Gemini 2.5 Flash for new projects (it now answers 404),
+// so an old setting is replaced by the current Flash model.
+function backupModel() { const m = (process.env.GEMINI_FALLBACK_MODEL || '').trim(); return !m || /gemini-(1|2)\./.test(m) ? 'gemini-3.5-flash' : m; }
 module.exports = async function handler(req, res) {
   const T0 = Date.now(), left = () => 57000 - (Date.now() - T0);
   let key = process.env.GEMINI_API_KEY;
@@ -144,7 +147,7 @@ module.exports = async function handler(req, res) {
       try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }], generationConfig: { maxOutputTokens: 5 } }) });
         const j = await r.json().catch(() => ({})); return r.status + (r.ok ? '' : ' ' + String(j?.error?.status || '') + ' ' + String(j?.error?.message || '').slice(0, 120)); } catch (e) { return 'error ' + (e.name === 'AbortError' ? 'timeout' : e.message).slice(0, 80); } finally { clearTimeout(t); } };
     const plusKey = (process.env.GEMINI_API_KEY_PLUS || '').trim();
-    const FB = process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash';
+    const FB = backupModel();
     const [a1, a2, a3, a4] = await Promise.all([one(MODEL, key), one(FREE_MODEL, key), plusKey ? one(MODEL, plusKey) : Promise.resolve('not set'), one(FB, key)]);
     let recent = []; try { recent = await S.cmd('LRANGE', 'sf:aierr', 0, 9) || []; } catch (e) {}
     return send(res, 200, { main: MODEL + ': ' + a1, free: FREE_MODEL + ': ' + a2, plus: a3, backup: FB + ': ' + a4, recentErrors: recent });
@@ -473,7 +476,7 @@ module.exports = async function handler(req, res) {
       return { r, json };
     } finally { clearTimeout(timer); }
   }
-  const FALLBACK = process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash';
+  const FALLBACK = backupModel();
   try {
     let out = null, firstErr = null;
     const MAIN = planNow === 'plus' ? MODEL : FREE_MODEL;
