@@ -329,7 +329,9 @@
           last = bi;
         } else {
           var bw = b.split(/\s+/).filter(function (x) { return x.replace(/[^A-Za-z]/g, '').length >= 3; });
-          if (quality(b) >= 0.9 && (run.conf1[b.toLowerCase()] || 0) >= 75 && base.length >= 2 && !/\d/.test(b) && (bw.length >= 2 || (bw[0] || '').length >= 6)) { base.splice(last + 1, 0, b); last++; }
+          // With 3+ readings, a line only the one reading saw is usually noise: ask another reading to agree.
+          var seen = runs.length < 3 || runs.some(function (o) { return o !== run && o !== runs[0] && o.list.some(function (x) { return sim(x, b) >= 0.8; }); });
+          if (seen && quality(b) >= 0.9 && (run.conf1[b.toLowerCase()] || 0) >= 75 && base.length >= 2 && !/\d/.test(b) && (bw.length >= 2 || (bw[0] || '').length >= 6)) { base.splice(last + 1, 0, b); last++; }
         }
       }); });
       if (window.sfOcrDebug) window.sfOcrDebug.push({ won: runs[0].psm });
