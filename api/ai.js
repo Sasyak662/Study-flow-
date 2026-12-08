@@ -144,8 +144,10 @@ module.exports = async function handler(req, res) {
       try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }], generationConfig: { maxOutputTokens: 5 } }) });
         const j = await r.json().catch(() => ({})); return r.status + (r.ok ? '' : ' ' + String(j?.error?.status || '') + ' ' + String(j?.error?.message || '').slice(0, 120)); } catch (e) { return 'error ' + (e.name === 'AbortError' ? 'timeout' : e.message).slice(0, 80); } finally { clearTimeout(t); } };
     const plusKey = (process.env.GEMINI_API_KEY_PLUS || '').trim();
-    const [a1, a2, a3] = await Promise.all([one(MODEL, key), one(FREE_MODEL, key), plusKey ? one(MODEL, plusKey) : Promise.resolve('not set')]);
-    return send(res, 200, { main: MODEL + ': ' + a1, free: FREE_MODEL + ': ' + a2, plus: a3 });
+    const FB = process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash';
+    const [a1, a2, a3, a4] = await Promise.all([one(MODEL, key), one(FREE_MODEL, key), plusKey ? one(MODEL, plusKey) : Promise.resolve('not set'), one(FB, key)]);
+    let recent = []; try { recent = await S.cmd('LRANGE', 'sf:aierr', 0, 9) || []; } catch (e) {}
+    return send(res, 200, { main: MODEL + ': ' + a1, free: FREE_MODEL + ': ' + a2, plus: a3, backup: FB + ': ' + a4, recentErrors: recent });
   }
   if (req.method === 'GET') return send(res, 200, { ok: true, configured: Boolean(key), model: MODEL });
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'Method not allowed.' }); }
@@ -497,6 +499,8 @@ module.exports = async function handler(req, res) {
     if (!r.ok) {
       const msg = json?.error?.message || `AI service returned HTTP ${r.status}`;
       console.error('Gemini error', r.status, msg);
+      // keep the last few failures (no student data) so /api/ai?ping=1 can show what went wrong
+      try { await S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' ' + (body.purpose || 'chat') + ' ' + String(json?.modelVersion || '') + ' HTTP ' + r.status + ' ' + msg.slice(0, 140)); await S.cmd('LTRIM', 'sf:aierr', 0, 19); } catch (e) {}
       if (r.status === 429) return send(res, 429, { error: 'The AI is busy right now (quota reached). Please try again shortly.' });
       if (r.status === 400 && /API key/i.test(msg)) return send(res, 502, { error: 'The AI service is not set up correctly on the server yet.' });
       if (r.status === 401 || r.status === 403) return send(res, 502, { error: 'The AI service is not set up correctly on the server yet.' });
