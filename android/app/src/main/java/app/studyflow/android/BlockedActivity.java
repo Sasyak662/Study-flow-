@@ -16,6 +16,8 @@ public class BlockedActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         try { getWindow().setStatusBarColor(0xFF090C16); getWindow().setNavigationBarColor(0xFF090C16); } catch (Exception ignored) {}
+        // never shows as its own card in Recent apps
+        if (android.os.Build.VERSION.SDK_INT >= 33) try { setRecentsScreenshotEnabled(false); } catch (Exception ignored) {}
         String pkg = getIntent().getStringExtra("pkg");
         ui = new ShieldUi(this, pkg == null ? "" : pkg, new ShieldUi.Actions() {
             @Override public void stay() { goHome(); }
@@ -25,19 +27,19 @@ public class BlockedActivity extends Activity {
                             .setData(android.net.Uri.parse(MainActivity.SITE + "/?app=android&go=" + page))
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
                 } catch (Exception ignored) {}
-                finish();
+                finishAndRemoveTask();
             }
         });
         setContentView(ui.root);
     }
     private void goHome() {
         try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
-        finish();
+        finishAndRemoveTask();
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); String p = i.getStringExtra("pkg"); if (p != null) recreate(); }
     @Override protected void onResume() { super.onResume(); h.post(tick); WatchService.blockedScreenShowing(); }
     @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); }
     /** Swiping up to the home screen (or switching apps) closes the focus screen, like any normal app. */
-    @Override protected void onStop() { super.onStop(); WatchService.blockedScreenGone(); if (!isChangingConfigurations()) finish(); }
+    @Override protected void onStop() { super.onStop(); WatchService.blockedScreenGone(); if (!isChangingConfigurations()) finishAndRemoveTask(); }
     @Override public void onBackPressed() { goHome(); }
 }

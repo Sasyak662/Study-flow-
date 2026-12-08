@@ -171,7 +171,9 @@ public class WatchService extends Service {
         if (now >= graceUntil) ui.post(() -> { if (shield == null) showShield(fp, false); });
         if (now - floatTry < 2500) return;
         long[] v = vis.get(fp);
-        if (floatTries >= 4) { if (v != null && v[1] < floatStart) { vis.remove(fp); floatTries = 0; ui.post(this::hideShield); } return; }
+        // Only drop it as stale when nothing at all has come from it for 3 minutes: a floating window that is just
+        // being moved or resized sends nothing, and must stay covered.
+        if (floatTries >= 4) { if (v != null && v[1] < floatStart && now - v[1] > 180000) { vis.remove(fp); floatTries = 0; ui.post(this::hideShield); } return; }
         floatTry = now; floatTries++;
         android.util.Log.i("SXWatch", "FLOAT " + fp + " try " + floatTries);
         hushMedia();
@@ -293,10 +295,14 @@ public class WatchService extends Service {
     private android.view.View pill;
     private android.widget.TextView pillTime;
     private android.view.WindowManager.LayoutParams pillLp;
-    private boolean pillRight = false;
+    private boolean pillRight = false, pillSmall = false;
+    private long pillOpenAt = 0;
+    private android.view.View pillIc, pillLab;
     private void updatePill() {
         if (!Lock.active(this) || shieldUp || Lock.isPay(front) || island() || !Lock.hasOverlay(this) || front.isEmpty() || front.equals(getPackageName())) { hidePill(); return; }
         if (pill == null) showPill();
+        if (!pillSmall && System.currentTimeMillis() - pillOpenAt > 4000) setPillSmall(true);
+        if (pillTime != null && pillSmall) { long s = Math.max(0, (Lock.until(this) - System.currentTimeMillis()) / 1000); pillTime.setText(s >= 3600 ? (s / 3600) + "h" : ((s + 59) / 60) + "m"); return; }
         if (pillTime != null) { long s = Math.max(0, (Lock.until(this) - System.currentTimeMillis()) / 1000); pillTime.setText(s >= 3600 ? String.format(java.util.Locale.US, "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String.format(java.util.Locale.US, "%d:%02d", s / 60, s % 60)); }
     }
     private long islandAt = 0; private boolean islandOk = false;
@@ -316,6 +322,7 @@ public class WatchService extends Service {
         pillTime = text("", 0xFFFFFFFF, 19f, true); pillTime.setGravity(android.view.Gravity.START); col.addView(pillTime);
         android.widget.TextView lab = text("Focus left", 0xD9FFFFFF, 11.5f, false); lab.setGravity(android.view.Gravity.START); col.addView(lab);
         p.addView(col);
+        pillIc = ic; pillLab = lab; pillSmall = false; pillOpenAt = System.currentTimeMillis();
         pillLp = new android.view.WindowManager.LayoutParams(-2, -2,
                 Build.VERSION.SDK_INT >= 26 ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : android.view.WindowManager.LayoutParams.TYPE_PHONE,
                 android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
@@ -334,7 +341,7 @@ public class WatchService extends Service {
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
                     v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
-                    if (!moved[0]) { openApp("focuslock"); return true; }
+                    if (!moved[0]) { if (pillSmall) { setPillSmall(false); updatePill(); } else openApp("focuslock"); return true; }
                     boolean right = e.getRawX() > getResources().getDisplayMetrics().widthPixels / 2f;
                     Lock.p(this).edit().putInt("pillY", pillLp.y).apply();
                     if (right != pillRight) { pillRight = right; hidePill(); showPill(); }
@@ -352,10 +359,24 @@ public class WatchService extends Service {
         int max = getResources().getDisplayMetrics().heightPixels - dp(150);
         return Math.max(sb + dp(16), Math.min(max, y));
     }
+    /** Small: just "24m" in a slim tab on the edge, out of the way. Open: lock icon, time and "Focus left". */
+    private void setPillSmall(boolean small) {
+        if (pill == null || pillTime == null) return;
+        pillSmall = small; if (!small) pillOpenAt = System.currentTimeMillis();
+        try {
+            android.transition.TransitionManager.beginDelayedTransition((android.view.ViewGroup) pill);
+            if (pillIc != null) pillIc.setVisibility(small ? android.view.View.GONE : android.view.View.VISIBLE);
+            if (pillLab != null) pillLab.setVisibility(small ? android.view.View.GONE : android.view.View.VISIBLE);
+            pillTime.setTextSize(small ? 13f : 19f);
+            ((android.view.View) pillTime.getParent()).setPadding(small ? 0 : dp(10), 0, 0, 0);
+            pill.setPadding(small ? dp(8) : dp(10), small ? dp(6) : dp(8), small ? dp(9) : dp(14), small ? dp(6) : dp(8));
+            pill.setAlpha(small ? 0.88f : 1f);
+        } catch (Exception ignored) {}
+    }
     private float[] pillCorners() { float r = dp(22); return pillRight ? new float[]{r, r, 0, 0, 0, 0, r, r} : new float[]{0, 0, r, r, r, r, 0, 0}; }
     private void hidePill() {
         if (pill == null) return;
-        final android.view.View v = pill; pill = null; pillTime = null;
+        final android.view.View v = pill; pill = null; pillTime = null; pillIc = null; pillLab = null;
         try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(v); } catch (Exception ignored) {}
     }
 
