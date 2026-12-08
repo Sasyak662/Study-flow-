@@ -9,9 +9,10 @@
   function load(src) { return new Promise(function (ok, no) { if (window.Tesseract) return ok(); var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 
   // ---------- turn the text of a contents page / portion list into chapter names ----------
-  var SKIP = /^(how to use|about (this|the) book|exam(ination)? (tips|skills|practice)|practice (paper|test)s?|contents?|table of contents|index|page|pages|preface|foreword|introduction to the book|acknowledg|glossary|answers?|appendix|bibliography|references|syllabus|portion|chapter|unit|topic|sl\.?\s*no|s\.?\s*no|name of the chapter|chapters?\s*name|marks?|periods?|weightage|total|term\s*\d|paper\s*\d*$|exam(ination)?s?$)\b/i;
+  var SKIP = /^(foreword|rationali[sz]ation|s[il1]\.?\s*no|name of the (chapter|lesson|unit|topic)s?|chapters?\s*:?$|max(imum)?\.?\s*marks|how to use|about (this|the) book|exam(ination)? (tips|skills|practice)|practice (paper|test)s?|contents?|table of contents|index|page|pages|preface|foreword|introduction to the book|acknowledg|glossary|answers?|appendix|bibliography|references|syllabus|portion|chapter|unit|topic|sl\.?\s*no|s\.?\s*no|name of the chapter|chapters?\s*name|marks?|periods?|weightage|total|term\s*\d|paper\s*\d*$|exam(ination)?s?$)\b/i;
   function clean(l) {
     l = l.replace(/[|_~•●▪►«»"“”*]+/g, ' ').replace(/\s+/g, ' ').trim();
+    l = l.replace(/\bQur\b/g, 'Our').replace(/\b0f\b/g, 'of').replace(/\b0n\b/g, 'on');
     l = l.replace(/(\s*\.\s*){2,}.*$/, '');                                       // dotted leaders ". . . . 12"
     l = l.replace(/\s*[-–—:]?\s*(p\.?|pg\.?|page)?\s*\d{1,3}(\s*[-–]\s*\d{1,3})?\s*$/i, ''); // page number / range at the end
     l = l.replace(/^\s*(chapter|ch\.?|unit|lesson|topic|module|part|section|theme)\s*[-–:.]?\s*([0-9]{1,2}|[ivxlc]{1,5})\b\s*[-–:.)]?\s*/i, '');
@@ -28,6 +29,11 @@
       if (l.length < 3 || l.length > 70) return;
       var letters = (l.match(/[A-Za-z]/g) || []).length;
       if (letters < 3 || letters / l.length < 0.6) return;                       // mostly symbols / OCR noise
+      if (/\b(class|subject|grade|std|standard|section|date|time|duration|roll no|max(imum)? marks)\s*:/i.test(l)) return;   // "Class: X  Subject: Maths"
+      if (/^(foreword|preface|rationali[sz]ation|name of the (chapter|lesson|unit|topic)s?\b|s[il1]\.?\s*no\b|contents\b)/i.test(l)) return;
+      if (/\b(school|academy|vidyalaya|college|examination|assessment|semester|worksheet|syllabus|portion|session \d|half[- ]?yearly|annual exam|mid[- ]?term|unit test|periodic test|pre[- ]?board|term[- ]?end)/i.test(l) && !/^\s*(\d|[ivx]+[.)])/i.test(raw)) return;
+      var toks = l.split(/\s+/), good = toks.filter(function (t) { return t.replace(/[^A-Za-z]/g, '').length >= 4 && /[aeiouy]/i.test(t); }).length;
+      if (!good) return;                                                         // "Fe Tt Ee" - dotted leaders read as letters
       if (SKIP.test(l) && (l.split(" ").length <= 3 || /^(how to use|about (this|the) book)/i.test(l))) return;
       if (/^[a-z]/.test(l) && l.split(' ').length > 6) return;                   // a broken sentence, not a heading
       if (l === l.toUpperCase() && l.length > 3) l = l.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }).replace(/\b(And|Of|The|In|On|To|For|A|An|With)\b/g, function (w) { return w.toLowerCase(); }).replace(/^\w/, function (c) { return c.toUpperCase(); });
@@ -36,49 +42,170 @@
     return out.slice(0, 30);
   }
   window.sfChaptersFromText = chapters;
+  window.sfScanRaw = function (file) { return read(file, function () {}); };
+  window.sfPrep = prep;
+  window.sfScanImage = function (file) { return read(file, function () {}).then(chapters); };
 
   // ---------- photo -> text, on the device ----------
-  function shrink(file) {
+  // Clean the photo like a scanner would: right size, black text on white (adaptive threshold, so shadows and
+  // dim light don't matter), and table borders / underlines removed, because they confuse the reader.
+  function binar(x, W, H) {
+    var id = x.getImageData(0, 0, W, H), d = id.data, g = new Float32Array(W * H), i, j, y, xx;
+    for (i = 0, j = 0; i < d.length; i += 4, j++) g[j] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+    var I = new Float64Array((W + 1) * (H + 1));
+    for (y = 0; y < H; y++) { var row = 0; for (xx = 0; xx < W; xx++) { row += g[y * W + xx]; I[(y + 1) * (W + 1) + xx + 1] = I[y * (W + 1) + xx + 1] + row; } }
+    var r = Math.max(8, Math.round(Math.max(W, H) / 40)), b = new Uint8Array(W * H);
+    for (y = 0; y < H; y++) { var y1 = Math.max(0, y - r), y2 = Math.min(H - 1, y + r); for (xx = 0; xx < W; xx++) {
+      var x1 = Math.max(0, xx - r), x2 = Math.min(W - 1, xx + r), n = (x2 - x1 + 1) * (y2 - y1 + 1);
+      var sum = I[(y2 + 1) * (W + 1) + x2 + 1] - I[y1 * (W + 1) + x2 + 1] - I[(y2 + 1) * (W + 1) + x1] + I[y1 * (W + 1) + x1];
+      b[y * W + xx] = g[y * W + xx] * n < sum * (window.sfOcrT || 0.78) ? 1 : 0; } }
+    return { b: b, id: id };
+  }
+  // How tilted is the page? Try small angles and keep the one where the text lines line up best.
+  function skew(b, W, H) {
+    var st = Math.max(1, Math.round(W / 500)), pts = [], y, x;
+    for (y = 0; y < H; y += st) for (x = 0; x < W; x += st) if (b[y * W + x]) pts.push(x, y);
+    if (pts.length < 200) return 0;
+    var best = 0, bv = -1, a;
+    for (a = -8; a <= 8.01; a += 0.5) {
+      var t = a * Math.PI / 180, sn = Math.sin(t), cs = Math.cos(t), bins = {}, k;
+      for (k = 0; k < pts.length; k += 2) { var yy = Math.round((-pts[k] * sn + pts[k + 1] * cs) / st); bins[yy] = (bins[yy] || 0) + 1; }
+      var v = 0; for (k in bins) v += bins[k] * bins[k];
+      if (v > bv) { bv = v; best = a; }
+    }
+    return best;
+  }
+  function prep(file) {
     return new Promise(function (ok) {
       var img = new Image(), u = URL.createObjectURL(file);
       img.onload = function () {
-        var m = 2200, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, m / Math.max(w, h));
-        var c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
-        var x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.25)'; x.drawImage(img, 0, 0, c.width, c.height);
+        var w0 = img.naturalWidth, h0 = img.naturalHeight, s = Math.min(2600 / Math.max(w0, h0), Math.max(1, 1800 / w0), 2.5);
+        var W = Math.round(w0 * s), H = Math.round(h0 * s);
+        var c = document.createElement('canvas'); c.width = W; c.height = H;
+        var x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
+        x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, 0, 0, W, H);
+        try {
+          var r = binar(x, W, H), ang = skew(r.b, W, H);
+          if (Math.abs(ang) >= 0.5) {            // straighten the page, then clean it again
+            x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.save(); x.translate(W / 2, H / 2); x.rotate(-ang * Math.PI / 180); x.drawImage(img, -W / 2, -H / 2, W, H); x.restore();
+            r = binar(x, W, H);
+          }
+          var b = r.b, d = r.id.data, y, xx, k, run, i, j;
+          // remove long straight lines (table borders, underlines): a long, dense run of ink in one row/column,
+          // allowing small breaks and 1px of wobble. Text rows are never that dense for that long.
+          var G = Math.max(4, Math.round(W / 300)), wiped = new Uint8Array(W * H);
+          function wipeRows(L) {
+            for (y = 1; y < H - 1; y++) {
+              var st = -1, last = -1, cnt = 0;
+              for (xx = 0; xx <= W; xx++) {
+                var on = xx < W && (b[y * W + xx] || b[(y - 1) * W + xx] || b[(y + 1) * W + xx]);
+                if (on) { if (st < 0) st = xx; last = xx; cnt++; }
+                else if (st >= 0 && (xx - last > G || xx === W)) {
+                  if (last - st > L && cnt / (last - st + 1) > 0.7) for (k = st; k <= last; k++) { b[y * W + k] = 0; b[(y - 1) * W + k] = 0; b[(y + 1) * W + k] = 0; wiped[y * W + k] = wiped[(y - 1) * W + k] = wiped[(y + 1) * W + k] = 1; }
+                  st = -1; cnt = 0;
+                }
+              }
+            }
+          }
+          function wipeCols(L) {
+            for (xx = 1; xx < W - 1; xx++) {
+              var st = -1, last = -1, cnt = 0;
+              for (y = 0; y <= H; y++) {
+                var on = y < H && (b[y * W + xx] || b[y * W + xx - 1] || b[y * W + xx + 1]);
+                if (on) { if (st < 0) st = y; last = y; cnt++; }
+                else if (st >= 0 && (y - last > G || y === H)) {
+                  if (last - st > L && cnt / (last - st + 1) > 0.7) for (k = st; k <= last; k++) { b[k * W + xx] = 0; b[k * W + xx - 1] = 0; b[k * W + xx + 1] = 0; wiped[k * W + xx] = wiped[k * W + xx - 1] = wiped[k * W + xx + 1] = 1; }
+                  st = -1; cnt = 0;
+                }
+              }
+            }
+          }
+          wipeRows(Math.round(W * 0.1)); wipeCols(Math.round(H * 0.05));
+          // give the reader the (straightened) greyscale photo, with the removed lines painted white
+          if (window.sfOcrMode !== 'gray') { for (i = 0, j = 0; j < b.length; i += 4, j++) { var v = b[j] ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } } else for (i = 0, j = 0; j < b.length; i += 4, j++) { if (wiped[j]) { d[i] = d[i + 1] = d[i + 2] = 255; } else { var gv = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; d[i] = d[i + 1] = d[i + 2] = gv; } d[i + 3] = 255; }
+          x.putImageData(r.id, 0, 0);
+        } catch (e) {}
         URL.revokeObjectURL(u); ok(c);
       };
       img.onerror = function () { URL.revokeObjectURL(u); ok(file); };
       img.src = u;
     });
   }
-  function read(file, onPct) {
+  function getWorker(onPct) {
     return load(OCR + 'tesseract.min.js').then(function () {
       if (worker) return worker;
       return (worker = Tesseract.createWorker('eng', 1, {
         workerPath: OCR + 'worker.min.js', corePath: OCR + 'core', langPath: OCR + 'lang',
-        logger: function (m) { if (m && m.status === 'recognizing text') onPct(Math.round(40 + m.progress * 60)); else if (m && typeof m.progress === 'number') onPct(Math.round(m.progress * 40)); }
+        logger: function (m) { if (!m || typeof m.progress !== 'number') return; if (m.status === 'recognizing text') onPct(40 + m.progress * 60, 1); else onPct(m.progress * 40, 0); }
       }));
-    }).then(function (w) { return shrink(file).then(function (img) { return w.recognize(img); }); })
-      .then(function (r) {
-        // Rebuild each line from the words Tesseract is sure about, and stop at the dotted leader / page number,
-        // which it otherwise turns into junk letters ("Energy and the enVIFOMMENt ———").
-        var d = r && r.data; if (!d) return '';
-        var lines = d.lines || [];
-        if (!lines.length) return d.text || '';
-        return lines.map(function (ln) {
-          var ws = ln.words || [], out = [];
-          for (var i = 0; i < ws.length; i++) {
-            var w = String(ws[i].text || ''), cf = +ws[i].confidence || 0;
-            if (/[—–_.·…-]{2,}/.test(w) || /^[.·…]+$/.test(w)) break;               // dotted / dashed leader
-            if (out.length && /^\d{1,3}$/.test(w) && i >= ws.length - 2) break;       // page number at the end
-            if (/^[^A-Za-z0-9]+$/.test(w)) { if (out.length) break; continue; }       // lone dots / symbols
-            if (cf < 30 && out.length >= 2 && !/^[A-Za-z][a-z]+$/.test(w)) break;      // junk after the title
-            out.push(w);
-          }
-          return out.join(' ');
-        }).join('\n');
-      });
+    });
   }
+  // the photo, only resized and made grey (no cleaning) - the best input for some clean, printed pages
+  function plain(file) {
+    return new Promise(function (ok) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () { var s = Math.min(2200 / Math.max(img.naturalWidth, img.naturalHeight), 2); var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); var x = c.getContext('2d'); x.filter = 'grayscale(1)'; x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c); };
+      img.onerror = function () { URL.revokeObjectURL(u); ok(file); };
+      img.src = u;
+    });
+  }
+  // One reading: rebuild each line from the words Tesseract is sure about, and stop at the dotted leader / page
+  // number, which it otherwise turns into junk letters ("Energy and the enVIFOMMENt ———").
+  function pass(w, img, psm) {
+    return w.setParameters({ tessedit_pageseg_mode: String(psm) }).then(function () { return w.recognize(img); }).then(function (r) {
+      var d = r && r.data; if (!d) return { text: '', conf: 0 };
+      var lines = d.lines || [], cs = 0, cn = 0, rows = [];
+      var text = lines.map(function (ln) {
+        var ws = ln.words || [], out = [], ls = 0, lc = 0;
+        for (var i = 0; i < ws.length; i++) {
+          var w = String(ws[i].text || ''), cf = +ws[i].confidence || 0;
+          if (/[—–_.·…-]{2,}/.test(w) || /^[.·…]+$/.test(w)) break;               // dotted / dashed leader
+          if (out.length && /^\d{1,3}$/.test(w) && i >= ws.length - 2) break;       // page number at the end
+          if (/^[–—-]$/.test(w) && out.length && ws[i + 1] && /^[A-Za-z]/.test(ws[i + 1].text || '')) { out.push('–'); continue; } // "Light – Reflection"
+          if (/^[^A-Za-z0-9]+$/.test(w)) { if (out.length) break; continue; }       // lone dots / symbols
+          var bare = w.replace(/^[('"‘“]+|[)'"’”,;:.!?]+$/g, '');
+          if (cf < 30 && out.length >= 2 && !/^([A-Z][a-z]+|[a-z]+|[A-Z]+|[A-Z][a-z]*-[A-Za-z]+)$/.test(bare)) break; // junk after the title
+          out.push(w);
+          if (/[A-Za-z]{3,}/.test(w)) { cs += cf * w.length; cn += w.length; ls += cf * w.length; lc += w.length; }
+        }
+        var t = out.join(' ');
+        if (t) rows.push({ t: t, c: lc ? ls / lc : 0 });
+        return t;
+      }).join('\n');
+      if (!lines.length) { text = d.text || ''; rows = text.split('\n').map(function (t) { return { t: t, c: 60 }; }); }
+      return { text: text, conf: cn ? cs / cn : 0, rows: rows };
+    });
+  }
+  // Read the photo two ways (cleaned like a scan, and untouched) and keep the
+  // reading that gives the most, most confident chapters. Stops early when the first reading is already clear.
+  function read(file, onPct) {
+    var step = 0, steps = 2;
+    function pct(p, rec) { onPct(Math.round(rec ? 40 + (step + (p - 40) / 60) * 60 / steps : p)); }
+    return getWorker(pct).then(function (w) {
+      return Promise.all([prep(file), plain(file)]).then(function (im) {
+        var plan = [[im[0], 11], [im[1], 6]], best = null;
+        // score a reading: every line that becomes a chapter counts by how sure the reader was (cubed, so junk
+        // lines count for almost nothing); then keep only the lines it was reasonably sure about
+        function score(r) {
+          var sc = 0, keep = [];
+          r.rows.forEach(function (row) { if (chapters(row.t).length) { sc += Math.pow(row.c / 100, 3); if (row.c >= (window.sfKeep || 50)) keep.push(row.t); } });
+          r.text = keep.join('\n'); return sc;
+        }
+        function next(i) {
+          if (i >= plan.length) return best;
+          step = i;
+          return pass(w, plan[i][0], plan[i][1]).then(function (r) {
+            r.score = score(r); r.psm = plan[i][1] + (i === 1 ? 'p' : ''); if (window.sfOcrDebug) window.sfOcrDebug.push({ psm: plan[i][1], conf: Math.round(r.conf), score: +r.score.toFixed(2), ch: chapters(r.text) });
+            if (!best || r.score > best.score) best = r;
+            if (best.conf >= 90 && chapters(best.text).length >= 3) return best;
+            return next(i + 1);
+          });
+        }
+        return next(0);
+      });
+    }).then(function (r) { if (window.sfOcrDebug) window.sfOcrDebug.push({ won: r && r.psm }); return r ? r.text : ''; });
+  }
+
 
   // ---------- the sheet ----------
   var sheet = null, cur = null;
