@@ -40,6 +40,7 @@
       var tiny = toks.filter(function (t) { var a = t.replace(/[^A-Za-z]/g, ''); return a.length <= 2 && !/^(a|an|as|at|by|in|is|it|of|on|or|to|up|i|ii|iv|vi)$/i.test(a); }).length;
       if (toks.length >= 4 && tiny / toks.length >= 0.5) return;               // "Ss a Net C Effects Ee"
       if (/^name$/i.test(l)) return;
+      if (/^(note|nb|n\.b|important|instructions?|remarks?)\b\s*[:.-]/i.test(l) || (/^note\b/i.test(l) && l.split(' ').length > 3)) return; // a note under the list, not a chapter
       if (/\bpart\s*[-–“”"]?\s*(i{1,3}|iv|[1-4])$/i.test(l) && !/^\s*(\d|chapter|unit)/i.test(raw) && l.split(/\s+/).length <= 4) return; // book title "Accountancy – Part I"                                                         // "Fe Tt Ee" - dotted leaders read as letters
       if (SKIP.test(l) && (l.split(" ").length <= 3 || /^(how to use|about (this|the) book)/i.test(l))) return;
       if (/^[a-z]/.test(l) && l.split(' ').length > 6) return;                   // a broken sentence, not a heading
@@ -53,7 +54,8 @@
   }
   // ---------- fix what the reader got wrong, using an English word list (+ school subject words) ----------
   // "Metalsand Non-metals" -> "Metals and Non-metals", "Oceans and fsheries" -> "Oceans and fisheries".
-  var DICT = null, dictP = null, BYLEN = {};
+  var DICT = null, dictP = null, BYLEN = {}, SURE = {};   // SURE: words the reader was very sure of - never "fixed"
+  window.sfSure = function () { return SURE; };
   function loadDict() {
     if (dictP) return dictP;
     dictP = fetch(OCR + 'words.txt').then(function (r) { return r.text(); }).then(function (t) {
@@ -95,6 +97,7 @@
     var core = m[2], lw = core.toLowerCase().replace(/[’']/g, "'");
     for (var k in LOOK) if (!known(lw) && lw.indexOf(k) >= 0 && known(lw.split(k).join(LOOK[k]))) lw = lw.split(k).join(LOOK[k]);
     var out = lw;
+    if (SURE[lw] && !known(lw)) return tok;                                     // a real word we don't know (Charminar), read clearly
     if (/-/.test(lw)) out = lw.split('-').map(function (p) { return known(p) || /^(electro|non|self|co|re|anti|bio|sub|inter|multi|semi|micro|macro|photo|thermo|hydro|geo|socio|eco|pre|post|mid|over|under|counter|extra|ultra|tri|bi|mono|poly|neo|pseudo|quasi|trans)$/.test(p) ? p : (closest(p) || p); }).join('-');
     else if (!known(lw) && !/'/.test(lw)) {
       var sp = lw.length >= 6 ? split(lw) : null, tail = !sp && lw.match(/^([a-z]{4,})(and|of|the|in)$/);
@@ -171,7 +174,7 @@
     for (y = 0; y < H; y += st) for (x = 0; x < W; x += st) if (b[y * W + x]) pts.push(x, y);
     if (pts.length < 200) return 0;
     var best = 0, bv = -1, a;
-    for (a = -8; a <= 8.01; a += 0.5) {
+    for (a = -15; a <= 15.01; a += 0.5) {
       var t = a * Math.PI / 180, sn = Math.sin(t), cs = Math.cos(t), bins = {}, k;
       for (k = 0; k < pts.length; k += 2) { var yy = Math.round((-pts[k] * sn + pts[k + 1] * cs) / st); bins[yy] = (bins[yy] || 0) + 1; }
       var v = 0; for (k in bins) v += bins[k] * bins[k];
@@ -271,6 +274,7 @@
           var bare = w.replace(/^[('"‘“]+|[)'"’”,;:.!?]+$/g, '');
           if (cf < 30 && out.length >= 2 && !/^([A-Z][a-z]+|[a-z]+|[A-Z]+|[A-Z][a-z]*-[A-Za-z]+)$/.test(bare)) break; // junk after the title
           out.push(w);
+          if (cf >= 88 && /^[A-Za-z]{4,}$/.test(bare)) SURE[bare.toLowerCase()] = 1;
           if (/[A-Za-z]{3,}/.test(w)) { cs += cf * w.length; cn += w.length; ls += cf * w.length; lc += w.length; }
         }
         var t = out.join(' ');
@@ -289,12 +293,12 @@
   }
   function quality(name) {
     var ws = fixLine(name).split(/\s+/).map(function (w) { return w.replace(/[^A-Za-z]/g, '').toLowerCase(); }).filter(function (w) { return w.length >= 3; });
-    return ws.length ? ws.filter(known).length / ws.length : 0;
+    return ws.length ? ws.filter(function (w) { return known(w) || SURE[w]; }).length / ws.length : 0;
   }
   // Read the photo two ways (cleaned like a scan, and untouched). The surer reading is the base; the other one
   // then fills in chapters the base missed and replaces lines it read worse ("Our Enviro" -> "Our Environment").
   function read(file, onPct) {
-    var step = 0, steps = (window.sfPlan || 'ab').length;
+    var step = 0, steps = (window.sfPlan || 'ab').length; SURE = {};
     function pct(p, rec) { onPct(Math.round(rec ? 40 + (step + (p - 40) / 60) * 60 / steps : p)); }
     return getWorker(pct).then(function (w) {
       return Promise.all([prep(file), plain(file), loadDict()]).then(function (im) {
