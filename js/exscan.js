@@ -251,7 +251,7 @@
   function plain(file) {
     return new Promise(function (ok) {
       var img = new Image(), u = URL.createObjectURL(file);
-      img.onload = function () { var s = Math.min(2200 / Math.max(img.naturalWidth, img.naturalHeight), 2); var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); var x = c.getContext('2d'); x.filter = 'grayscale(1)'; x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c); };
+      img.onload = function () { var s = Math.min(2600 / Math.max(img.naturalWidth, img.naturalHeight), Math.max(1, 1800 / img.naturalWidth), 4); var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1)'; x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c); };
       img.onerror = function () { URL.revokeObjectURL(u); ok(file); };
       img.src = u;
     });
