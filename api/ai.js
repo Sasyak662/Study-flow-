@@ -482,7 +482,9 @@ module.exports = async function handler(req, res) {
     const MAIN = planNow === 'plus' ? MODEL : FREE_MODEL;
     const primary = paper ? PAPER_MODEL : (lesson ? MODEL : MAIN);
     // the free model gets a short time limit: if it is busy, the main model answers straight away
-    try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : (primary === FREE_MODEL && FREE_MODEL !== MODEL ? 12000 : 26000), true); } catch (e) { firstErr = e; }
+    const note = m => S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' ' + (body.purpose || 'chat') + ' ' + m).then(() => S.cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
+    try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : (primary === FREE_MODEL && FREE_MODEL !== MODEL ? 12000 : 26000), true); } catch (e) { firstErr = e; note(primary + ' ' + (e.name === 'AbortError' ? 'took too long' : e.message).slice(0, 100)); }
+    if (out && !out.r.ok) note(primary + ' HTTP ' + out.r.status + ' ' + String(out.json?.error?.message || '').slice(0, 120));
     // If the stronger exam-paper model fails, the normal model takes over before the backup.
     if (paper && primary !== MODEL && (!out || !out.r.ok)) { try { const o2 = await callModel(MODEL, 22000, true); if (o2.r.ok) { out = o2; firstErr = null; } else if (!out) out = o2; } catch (e) {} }
     const emptyOk = o => o && o.r.ok && !((o.json?.candidates?.[0]?.content?.parts || []).some(p => typeof p.text === 'string' && p.text.trim()));
