@@ -12,6 +12,7 @@
   var SKIP = /^(foreword|rationali[sz]ation|s[il1]\.?\s*no|name of the (chapter|lesson|unit|topic)s?|chapters?\s*:?$|max(imum)?\.?\s*marks|how to use|about (this|the) book|exam(ination)? (tips|skills|practice)|practice (paper|test)s?|contents?|table of contents|index|page|pages|preface|foreword|introduction to the book|acknowledg|glossary|answers?|appendix|bibliography|references|syllabus|portion|chapter|unit|topic|sl\.?\s*no|s\.?\s*no|name of the chapter|chapters?\s*name|marks?|periods?|weightage|total|term\s*\d|paper\s*\d*$|exam(ination)?s?$)\b/i;
   function clean(l) {
     l = l.replace(/[|_~•●▪►«»"“”*]+/g, ' ').replace(/\s+/g, ' ').trim();
+    l = l.replace(/(\w)\s+[“”"]\s+(\w)/g, '$1 – $2');
     l = l.replace(/\bQur\b/g, 'Our').replace(/\b0f\b/g, 'of').replace(/\b0n\b/g, 'on');
     l = l.replace(/(\s*\.\s*){2,}.*$/, '');                                       // dotted leaders ". . . . 12"
     l = l.replace(/\s*[-–—:]?\s*(p\.?|pg\.?|page)?\s*\d{1,3}(\s*[-–]\s*\d{1,3})?\s*$/i, ''); // page number / range at the end
@@ -35,7 +36,11 @@
       if (/^(foreword|preface|rationali[sz]ation|name of the (chapter|lesson|unit|topic)s?\b|s[il1]\.?\s*no\b|contents\b)/i.test(l)) return;
       if (/\b(school|academy|vidyalaya|college|examination|assessment|semester|worksheet|syllabus|portion|session \d|half[- ]?yearly|annual exam|mid[- ]?term|unit test|periodic test|pre[- ]?board|term[- ]?end)/i.test(l) && !/^\s*(\d|[ivx]+[.)])/i.test(raw)) return;
       var toks = l.split(/\s+/), good = toks.filter(function (t) { return t.replace(/[^A-Za-z]/g, '').length >= 4 && /[aeiouy]/i.test(t); }).length;
-      if (!good) return;                                                         // "Fe Tt Ee" - dotted leaders read as letters
+      if (!good) return;
+      var tiny = toks.filter(function (t) { var a = t.replace(/[^A-Za-z]/g, ''); return a.length <= 2 && !/^(a|an|as|at|by|in|is|it|of|on|or|to|up|i|ii|iv|vi)$/i.test(a); }).length;
+      if (toks.length >= 4 && tiny / toks.length >= 0.5) return;               // "Ss a Net C Effects Ee"
+      if (/^name$/i.test(l)) return;
+      if (/\bpart\s*[-–“”"]?\s*(i{1,3}|iv|[1-4])$/i.test(l) && !/^\s*(\d|chapter|unit)/i.test(raw) && l.split(/\s+/).length <= 4) return; // book title "Accountancy – Part I"                                                         // "Fe Tt Ee" - dotted leaders read as letters
       if (SKIP.test(l) && (l.split(" ").length <= 3 || /^(how to use|about (this|the) book)/i.test(l))) return;
       if (/^[a-z]/.test(l) && l.split(' ').length > 6) return;                   // a broken sentence, not a heading
       if (l === l.toUpperCase() && l.length > 3) l = l.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }).replace(/\b(And|Of|The|In|On|To|For|A|An|With)\b/g, function (w) { return w.toLowerCase(); }).replace(/^\w/, function (c) { return c.toUpperCase(); });
@@ -90,7 +95,7 @@
     var core = m[2], lw = core.toLowerCase().replace(/[’']/g, "'");
     for (var k in LOOK) if (!known(lw) && lw.indexOf(k) >= 0 && known(lw.split(k).join(LOOK[k]))) lw = lw.split(k).join(LOOK[k]);
     var out = lw;
-    if (/-/.test(lw)) out = lw.split('-').map(function (p) { return known(p) ? p : (closest(p) || p); }).join('-');
+    if (/-/.test(lw)) out = lw.split('-').map(function (p) { return known(p) || /^(electro|non|self|co|re|anti|bio|sub|inter|multi|semi|micro|macro|photo|thermo|hydro|geo|socio|eco|pre|post|mid|over|under|counter|extra|ultra|tri|bi|mono|poly|neo|pseudo|quasi|trans)$/.test(p) ? p : (closest(p) || p); }).join('-');
     else if (!known(lw) && !/'/.test(lw)) {
       var sp = lw.length >= 6 ? split(lw) : null, tail = !sp && lw.match(/^([a-z]{4,})(and|of|the|in)$/);
       out = sp ? sp.join(' ') : tail && closest(tail[1]) ? closest(tail[1]) + ' ' + tail[2] : (closest(lw) || lw);
@@ -111,12 +116,39 @@
     if (title) out = out.split(' ').map(function (w, i) { return i && SMALL.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
     return out;
   }
-  function fixAll(list) { return loadDict().then(function () { var seen = {}; return list.map(fixLine).filter(function (c) { var k = c.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); }); }
+  // Known chapter names (NCERT / CBSE, Cambridge, IB and every Book Store unit). A badly read line that is very
+  // close to a real chapter name becomes that name: "Cath on and its Compounds" -> "Carbon and its Compounds".
+  var CAT = null, catP = null;
+  function loadCat() {
+    if (catP) return catP;
+    catP = fetch(OCR + 'chapters.txt').then(function (r) { return r.text(); }).then(function (t) {
+      CAT = t.split('\n').filter(Boolean).map(function (n) { return { n: n, k: n.toLowerCase().replace(/[^a-z]/g, '') }; });
+    }).catch(function () { CAT = null; catP = null; });
+    return catP;
+  }
+  function snap(c) {
+    if (!CAT) return c;
+    var k = c.toLowerCase().replace(/[^a-z]/g, ''); if (k.length < 4) return c;
+    var best = null, bs = 0;
+    for (var i = 0; i < CAT.length; i++) {
+      var e = CAT[i]; if (Math.abs(e.k.length - k.length) > k.length * 0.35) continue;
+      if (e.k === k) return e.n.length === c.length ? c : e.n;
+      var max = Math.floor(Math.max(k.length, e.k.length) * 0.25), d = dist(k, e.k, max); if (d > max) continue;
+      var v = 1 - d / Math.max(k.length, e.k.length); if (v > bs) { bs = v; best = e.n; }
+    }
+    // a line cut off at the end ("Our Environ"): the one chapter that starts with it
+    if (!best && k.length >= 8) { var pre = CAT.filter(function (e) { return e.k.indexOf(k) === 0 && e.k.length <= k.length * 1.8; }); if (pre.length === 1) { var cw = c.toLowerCase().match(/[a-z]+/g) || [], ew = pre[0].n.toLowerCase().match(/[a-z]+/g) || [], lw = cw[cw.length - 1], ec = ew[cw.length - 1]; if (lw && ec && ec !== lw && ec.indexOf(lw) === 0) return pre[0].n; } }
+    if (!best) return c;
+    var unsure = quality(c) < 1;
+    if (bs >= (k.length < 8 ? 0.9 : 0.86) || (unsure && bs >= 0.78 && k.length >= 8)) return best;
+    return c;
+  }
+  function fixAll(list) { return Promise.all([loadDict(), loadCat()]).then(function () { var seen = {}; return list.map(fixLine).map(snap).filter(function (c) { var k = c.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); }); }
   window.sfFixLine = function (l) { return loadDict().then(function () { return fixLine(l); }); };
   window.sfChaptersFromText = chapters;
-  window.sfScanRaw = function (file) { return read(file, function () {}); };
+  window.sfScanRaw = function (file) { return read(file, function () {}).then(function (l) { return l.join('\n'); }); };
   window.sfPrep = prep;
-  window.sfScanImage = function (file) { return read(file, function () {}).then(chapters).then(fixAll); };
+  window.sfScanImage = function (file) { return read(file, function () {}).then(fixAll); };
 
   // ---------- photo -> text, on the device ----------
   // Clean the photo like a scanner would: right size, black text on white (adaptive threshold, so shadows and
@@ -151,7 +183,7 @@
     return new Promise(function (ok) {
       var img = new Image(), u = URL.createObjectURL(file);
       img.onload = function () {
-        var w0 = img.naturalWidth, h0 = img.naturalHeight, s = Math.min(2600 / Math.max(w0, h0), Math.max(1, 1800 / w0), 2.5);
+        var w0 = img.naturalWidth, h0 = img.naturalHeight, s = Math.min(2600 / Math.max(w0, h0), Math.max(1, 1800 / w0), 4);
         var W = Math.round(w0 * s), H = Math.round(h0 * s);
         var c = document.createElement('canvas'); c.width = W; c.height = H;
         var x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
@@ -233,7 +265,8 @@
           var w = String(ws[i].text || ''), cf = +ws[i].confidence || 0;
           if (/[—–_.·…-]{2,}/.test(w) || /^[.·…]+$/.test(w)) break;               // dotted / dashed leader
           if (out.length && /^\d{1,3}$/.test(w) && i >= ws.length - 2) break;       // page number at the end
-          if (/^[–—-]$/.test(w) && out.length && ws[i + 1] && /^[A-Za-z]/.test(ws[i + 1].text || '')) { out.push('–'); continue; } // "Light – Reflection"
+          if (/^[–—-]$/.test(w) && out.length && ws[i + 1] && /^([A-Za-z]|\|$)/.test(ws[i + 1].text || '')) { out.push('–'); continue; }
+          if (/^[|]$/.test(w) && out.length && /^(–|part|book|unit|volume|vol\.?)$/i.test(out[out.length - 1])) { out.push('I'); continue; } // Roman I read as | // "Light – Reflection"
           if (/^[^A-Za-z0-9]+$/.test(w)) { if (out.length) break; continue; }       // lone dots / symbols
           var bare = w.replace(/^[('"‘“]+|[)'"’”,;:.!?]+$/g, '');
           if (cf < 30 && out.length >= 2 && !/^([A-Z][a-z]+|[a-z]+|[A-Z]+|[A-Z][a-z]*-[A-Za-z]+)$/.test(bare)) break; // junk after the title
@@ -250,33 +283,59 @@
   }
   // Read the photo two ways (cleaned like a scan, and untouched) and keep the
   // reading that gives the most, most confident chapters. Stops early when the first reading is already clear.
+  function sim(a, b) {
+    a = a.toLowerCase().replace(/[^a-z]/g, ''); b = b.toLowerCase().replace(/[^a-z]/g, '');
+    if (!a || !b) return 0; var d = dist(a, b, Math.max(a.length, b.length)); return 1 - d / Math.max(a.length, b.length);
+  }
+  function quality(name) {
+    var ws = fixLine(name).split(/\s+/).map(function (w) { return w.replace(/[^A-Za-z]/g, '').toLowerCase(); }).filter(function (w) { return w.length >= 3; });
+    return ws.length ? ws.filter(known).length / ws.length : 0;
+  }
+  // Read the photo two ways (cleaned like a scan, and untouched). The surer reading is the base; the other one
+  // then fills in chapters the base missed and replaces lines it read worse ("Our Enviro" -> "Our Environment").
   function read(file, onPct) {
     var step = 0, steps = 2;
     function pct(p, rec) { onPct(Math.round(rec ? 40 + (step + (p - 40) / 60) * 60 / steps : p)); }
     return getWorker(pct).then(function (w) {
-      return Promise.all([prep(file), plain(file)]).then(function (im) {
-        var plan = [[im[0], 11], [im[1], 6]], best = null;
-        // score a reading: every line that becomes a chapter counts by how sure the reader was (cubed, so junk
-        // lines count for almost nothing); then keep only the lines it was reasonably sure about
+      return Promise.all([prep(file), plain(file), loadDict()]).then(function (im) {
+        var plan = [[im[0], 11], [im[1], 6]], runs = [];
         function score(r) {
-          var sc = 0, keep = [];
-          r.rows.forEach(function (row) { if (chapters(row.t).length) { sc += Math.pow(row.c / 100, 3); if (row.c >= (window.sfKeep || 50)) keep.push(row.t); } });
-          r.text = keep.join('\n'); return sc;
+          var sc = 0, keep = [], conf = {};
+          r.rows.forEach(function (row) { var nm = chapters(row.t)[0]; if (nm) { sc += Math.pow(row.c / 100, 3); if (row.c >= 50) { keep.push(row.t); conf[nm.toLowerCase()] = row.c; } } });
+          r.list = chapters(keep.join('\n')); r.conf1 = conf; return sc;
         }
         function next(i) {
-          if (i >= plan.length) return best;
+          if (i >= plan.length) return runs;
           step = i;
           return pass(w, plan[i][0], plan[i][1]).then(function (r) {
-            r.score = score(r); r.psm = plan[i][1] + (i === 1 ? 'p' : ''); if (window.sfOcrDebug) window.sfOcrDebug.push({ psm: plan[i][1], conf: Math.round(r.conf), score: +r.score.toFixed(2), ch: chapters(r.text) });
-            if (!best || r.score > best.score) best = r;
-            if (best.conf >= 90 && chapters(best.text).length >= 3) return best;
+            r.score = score(r); r.psm = plan[i][1] + (i === 1 ? 'p' : ''); runs.push(r);
+            if (window.sfOcrDebug) window.sfOcrDebug.push({ psm: plan[i][1], conf: Math.round(r.conf), score: +r.score.toFixed(2), ch: r.list });
             return next(i + 1);
           });
         }
         return next(0);
       });
-    }).then(function (r) { if (window.sfOcrDebug) window.sfOcrDebug.push({ won: r && r.psm }); return r ? r.text : ''; });
+    }).then(function (runs) {
+      if (!runs || !runs.length) return [];
+      runs.sort(function (x, y) { return y.score - x.score; });
+      var base = runs[0].list.slice(), other = runs[1] ? runs[1].list : [], last = -1;
+      if (DICT) other.forEach(function (b) {
+        var bi = -1, bs = 0; base.forEach(function (a, i) { var v = sim(a, b); if (v > bs) { bs = v; bi = i; } });
+        var wc = function (x) { return x.split(/\s+/).length; };
+        if (bs >= 0.6) {
+          var qa = quality(base[bi]), qb = quality(b);
+          if (bs >= 0.7 && qb > qa + 0.01 && !/\d/.test(b) && wc(b) <= wc(base[bi]) + 1) base[bi] = b;
+          last = bi;
+        } else {
+          var bw = b.split(/\s+/).filter(function (x) { return x.replace(/[^A-Za-z]/g, '').length >= 3; });
+          if (quality(b) >= 0.9 && (runs[1].conf1[b.toLowerCase()] || 0) >= 75 && base.length >= 2 && !/\d/.test(b) && (bw.length >= 2 || (bw[0] || '').length >= 6)) { base.splice(last + 1, 0, b); last++; }
+        }
+      });
+      if (window.sfOcrDebug) window.sfOcrDebug.push({ won: runs[0].psm });
+      return base;
+    });
   }
+
 
 
   // ---------- the sheet ----------
@@ -293,10 +352,10 @@
     document.body.appendChild(i); i.click();
   }
   function scan(file) {
-    busy = true; loadDict();
+    busy = true; loadDict(); loadCat();
     open('<div class="xs-hero">📷</div><h3>Reading your photo…</h3><p>This happens on your device, so it’s free and private.</p><div class="xs-bar"><i style="width:4%"></i></div><small class="xs-pct">Getting ready</small>');
     read(file, function (p) { if (!sheet) return; var b = sheet.querySelector('.xs-bar i'), t = sheet.querySelector('.xs-pct'); if (b) b.style.width = Math.max(4, p) + '%'; if (t) t.textContent = p < 40 ? 'Getting ready' : 'Reading the chapters ' + p + '%'; })
-      .then(function (text) { return fixAll(chapters(text)); }).then(review)
+      .then(fixAll).then(review)
       .catch(function () { open('<div class="xs-hero">😕</div><h3>Couldn’t read that photo</h3><p>Check your internet the first time (the reader downloads once), then try again.</p><div class="xs-acts"><button type="button" class="xs-b" data-xs="cancel">Close</button><button type="button" class="xs-b p" data-xs="again">Try again</button></div>'); });
   }
   function review(list) {
