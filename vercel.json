@@ -19,6 +19,9 @@
       "regions": [
         "bom1"
       ]
+    },
+    "api/quizbank.js": {
+      "maxDuration": 60
     }
   },
   "headers": [

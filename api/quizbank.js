@@ -123,7 +123,7 @@ async function party(req, res, b) {
 
 /* ===== Exam countdown: chapter list per syllabus + subject =====
    Made by AI once, then shared by every student with the same syllabus, subject and year. */
-const chKey = (syl, subject, grade) => 'ch:' + crypto.createHash('sha1').update([norm(syl), norm(subject), norm(grade)].join('|')).digest('hex');
+const chKey = (syl, subject, grade) => 'ch2:' + crypto.createHash('sha1').update([norm(syl), norm(subject), norm(grade)].join('|')).digest('hex');
 function cleanChapters(list) {
   const seen = new Set();
   return (Array.isArray(list) ? list : []).map(x => clip(typeof x === 'string' ? x : (x && (x.name || x.title)), 70).replace(/^(chapter|unit|topic)\s*\d+[:.\-–]?\s*/i, '').replace(/^\d+[.)]\s*/, ''))
@@ -135,7 +135,7 @@ async function chapters(req, res, b) {
   const key = chKey(syl, subject, grade);
   const saved = await getJSON(key);
   if (saved && Array.isArray(saved.chapters) && saved.chapters.length >= 3) { cmd('INCR', 'ch:hits').catch(() => {}); return send(res, 200, { chapters: saved.chapters, shared: true }); }
-  // Not saved yet: make it once with the low-cost model. Limits stop anyone from using this as a free AI.
+  // Not saved yet: make it once. Limits stop anyone from using this as a free AI.
   const email = readSession(req);
   const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
   const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
@@ -146,28 +146,42 @@ async function chapters(req, res, b) {
   if (g > Number(process.env.CHAPTERS_DAILY_CAP || 3000)) return send(res, 429, { error: 'Chapter lists are busy right now. Add the chapters yourself, or try again later.' });
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return send(res, 503, { error: 'Chapter lists are not set up.' });
-  const model = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
-  const prompt = 'List the chapters (main syllabus topics) a student studies for this exam, in the usual teaching order.\n' +
+  // Look the chapters up on the web (Google Search) like the quiz syllabus check, with the main model, so the
+  // list matches the official, current syllabus instead of a guess. Saved once and shared, so this runs rarely.
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const fallback = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
+  const prompt = 'Find the OFFICIAL, CURRENT (latest edition) syllabus for exactly this exam and list its chapters (main syllabus topics) in the usual teaching order.\n' +
     'Exam board / syllabus: ' + (syl || 'not given') + '\nYear / class: ' + (grade || 'not given') + '\nSubject: ' + subject + '\n\n' +
+    'First work out the full subject name: subject names are often short forms (for example EVM or EVS = Environmental Management or Environmental Studies, GP = Global Perspectives, ICT = Information and Communication Technology); pick the one this board really offers for this year. ' +
+    'Use web search to check the board\'s official syllabus document (or the official textbook contents for this class) and copy its chapter / topic names. Only include chapters that are really in this subject for this year of this board. ' +
     'Rules: 6 to 25 chapters. Short names only (2 to 6 words), like a textbook contents page. No numbers, no descriptions. ' +
     'If the subject is not a real school subject, reply []. Reply with ONLY a JSON array of strings.';
-  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 25000);
+  async function ask(m, search, ms) {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const payload = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 2000 } };
+      if (search) payload.tools = [{ google_search: {} }];
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal, body: JSON.stringify(payload)
+      });
+      const j = await r.json().catch(() => ({}));
+      const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
+      let list = []; try { const mm = text.match(/\[[\s\S]*\]/); list = cleanChapters(JSON.parse(mm ? mm[0] : text)); } catch (e) {}
+      return { ok: r.ok, list };
+    } catch (e) { return { ok: false, list: [] }; } finally { clearTimeout(timer); }
+  }
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal,
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 700 } })
-    });
-    const j = await r.json().catch(() => ({}));
-    const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
-    let list = []; try { const m = text.match(/\[[\s\S]*\]/); list = cleanChapters(JSON.parse(m ? m[0] : text)); } catch (e) {}
-    if (!r.ok || list.length < 3) { if (!r.ok) cmd('DECR', rk).catch(() => {}); return send(res, 502, { error: 'Could not get the chapter list. Try again, or add the chapters yourself.' }); }
+    let got = await ask(model, true, 40000);
+    if (got.list.length < 3) got = await ask(fallback, true, 15000);
+    const list = got.list;
+    if (list.length < 3) { cmd('DECR', rk).catch(() => {}); return send(res, 502, { error: 'Could not get the chapter list. Try again, or add the chapters yourself.' }); }
     await cmd('SET', key, JSON.stringify({ subject, syllabus: syl, grade, chapters: list, at: Date.now() }));
     cmd('INCR', 'ch:count').catch(() => {});
-    return send(res, 200, { chapters: list, shared: false });
+    return send(res, 200, { chapters: list, shared: false, searched: true });
   } catch (e) {
     cmd('DECR', rk).catch(() => {});
     return send(res, 502, { error: 'Could not get the chapter list. Try again, or add the chapters yourself.' });
-  } finally { clearTimeout(timer); }
+  }
 }
 
 module.exports = async (req, res) => {
