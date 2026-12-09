@@ -122,13 +122,15 @@ public class WatchService extends Service {
             ev.getNextEvent(e);
             int ty = e.getEventType();
             if ((ty == 1 || ty == 2 || ty == 23) && e.getPackageName() != null) vis.put(e.getPackageName(), new long[]{ty, e.getTimeStamp()});
+            if ((ty == 1 || ty == 2 || ty == 23) && e.getPackageName() != null && (Lock.isBlocked(this, e.getPackageName()) || e.getPackageName().equals(front)))
+                Lock.log(this, "ev " + e.getPackageName() + " " + (ty == 1 ? "resumed" : ty == 2 ? "paused" : "stopped"));
             if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND && e.getTimeStamp() >= newest) {
                 events++;
                 front = e.getPackageName() == null ? "" : e.getPackageName();
                 newest = e.getTimeStamp(); frontAt = newest;
             }
         }
-        if (newest > since) android.util.Log.i("SXWatch", "front=" + front + " t=" + newest + " lag=" + (now - newest));
+        if (newest > since) Lock.log(this, "front=" + front + " t=" + newest + " lag=" + (now - newest));
         since = Math.max(since, newest);
         boolean bad = !front.isEmpty() && !front.equals(getPackageName()) && Lock.isBlocked(this, front);
         // a payment / bank app is in front: nothing of ours may be on screen, or it refuses to work
@@ -145,7 +147,7 @@ public class WatchService extends Service {
             long[] fv = vis.get(front), bv = vis.get(fp);
             boolean frontGone = front.isEmpty() || (fv != null && fv[0] == 23 && bv != null);
             if (frontGone) {
-                android.util.Log.i("SXWatch", "pop-up went full screen: " + fp);
+                Lock.log(this, "pop-up went full screen: " + fp);
                 front = fp; frontAt = now; fp = null; floatPkg = null; bad = true;
                 ui.post(this::hideFloatBanner);
             }
@@ -157,7 +159,7 @@ public class WatchService extends Service {
         if (now < graceUntil) return;
         if (now - lastShow < 1200) return;
         lastShow = now; if (!shieldUp) blocks++;
-        android.util.Log.i("SXWatch", "BLOCK " + front);
+        Lock.log(this, "BLOCK " + front);
         String blockedPkg = front;
         vis.remove(blockedPkg);
         // 1) cover the blocked app at once (works even when Android refuses to switch screens)

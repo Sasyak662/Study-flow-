@@ -525,6 +525,16 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public boolean lockStrict() { return Lock.strict(MainActivity.this); }
+        /** Copies the Focus Lock report and opens the share sheet, so it can be pasted or sent. */
+        @JavascriptInterface public void shareLockReport() {
+            if (!trusted()) return;
+            runOnUiThread(() -> {
+                String r = Lock.report(MainActivity.this);
+                try { ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Focus Lock report", r)); } catch (Exception ignored) {}
+                android.widget.Toast.makeText(MainActivity.this, "Report copied \u2014 paste it in your chat", android.widget.Toast.LENGTH_LONG).show();
+                try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r), "Send Focus Lock report")); } catch (Exception ignored) {}
+            });
+        }
         /** Strict mode's floating-window cover (Accessibility) is switched on right now */
         @JavascriptInterface public boolean strictCoverOn() { return Lock.serviceEnabled(MainActivity.this); }
         @JavascriptInterface public void pauseBlock(int minutes) {

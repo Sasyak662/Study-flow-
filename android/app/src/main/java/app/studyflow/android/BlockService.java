@@ -76,6 +76,7 @@ public class BlockService extends AccessibilityService {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         connAt = System.currentTimeMillis();
         me = this;
+        Lock.log(this, "strict: Accessibility on");
         ui.postDelayed(this::tick, 1000);
     }
 
@@ -104,7 +105,7 @@ public class BlockService extends AccessibilityService {
         off = true;
         removeAll();
         me = null;
-        android.util.Log.i("SXStrict", "switching Accessibility off");
+        Lock.log(this, "strict: switching Accessibility off");
         try { disableSelf(); } catch (Exception ignored) {}
     }
 
@@ -132,6 +133,7 @@ public class BlockService extends AccessibilityService {
                 place(w.getId(), b, pkg, pip);
             }
         } catch (Exception ignored) {}
+        if (cov != null ? !cov.equals(coveredPkg) : coveredPkg != null) Lock.log(this, "strict: cover " + cov);
         coveredPkg = cov;
         for (Integer id : new HashSet<>(covers.keySet())) if (!keep.contains(id)) remove(id);
     }

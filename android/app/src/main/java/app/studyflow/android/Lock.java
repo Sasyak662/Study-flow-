@@ -41,6 +41,7 @@ public final class Lock {
         int m = Math.max(1, Math.min(600, minutes));
         long end = System.currentTimeMillis() + m * 60_000L;
         p(c).edit().putLong("until", end).apply();
+        log(c, "lock start " + m + " min");
         showLockNotification(c, end);
         WatchService.start(c);
     }
@@ -150,6 +151,7 @@ public final class Lock {
 
     static void stop(Context c) {
         if (strict(c)) return;
+        log(c, "lock stop");
         p(c).edit().putLong("until", 0L).putStringSet("sess", new HashSet<String>()).putBoolean("strict", false).apply();
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(NOTIF_LOCK);
@@ -248,5 +250,32 @@ public final class Lock {
         Notification.Builder b = builder(c, CH_NUDGE).setContentTitle(title).setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body));
         try { nm.notify((int) (System.currentTimeMillis() % 100000) + 10, b.build()); } catch (SecurityException ignored) {}
+    }
+
+    // ---- Focus Lock report: a short diary of what Focus Lock saw and did, so problems can be sent and fixed.
+    private static final java.util.ArrayDeque<String> LOG = new java.util.ArrayDeque<>();
+    static synchronized void log(Context c, String msg) {
+        String line = new java.text.SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(new java.util.Date()) + " " + msg;
+        android.util.Log.i("SXLock", msg);
+        if (LOG.isEmpty()) {
+            try { java.io.File f = new java.io.File(c.getFilesDir(), "lock.log"); if (f.exists()) for (String l : new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8").split("\n")) if (!l.isEmpty()) LOG.add(l); } catch (Exception ignored) {}
+        }
+        LOG.add(line);
+        while (LOG.size() > 400) LOG.removeFirst();
+        try { java.io.FileWriter w = new java.io.FileWriter(new java.io.File(c.getFilesDir(), "lock.log"), true); w.write(line + "\n"); w.close();
+              java.io.File f = new java.io.File(c.getFilesDir(), "lock.log"); if (f.length() > 60000) { java.io.FileWriter o = new java.io.FileWriter(f, false); for (String l : LOG) o.write(l + "\n"); o.close(); } } catch (Exception ignored) {}
+    }
+    static synchronized String report(Context c) {
+        StringBuilder b = new StringBuilder("StudyStarx Focus Lock report\n");
+        try { b.append("app build ").append(c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName).append('\n'); } catch (Exception ignored) {}
+        b.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" Android ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\n");
+        b.append("lock active=").append(active(c)).append(" strict=").append(strict(c)).append(" paused=").append(pausedUntil(c) > 0)
+         .append(" minsLeft=").append(Math.max(0, (until(c) - System.currentTimeMillis()) / 60000)).append('\n');
+        b.append("blocked=").append(blocked(c)).append(" session=").append(session(c)).append('\n');
+        b.append("usage=").append(hasUsage(c)).append(" overlay=").append(hasOverlay(c)).append(" accessibility=").append(serviceEnabled(c)).append(" battery=").append(batteryOk(c)).append('\n');
+        b.append("watcher running=").append(WatchService.me != null).append("\n--- last events ---\n");
+        if (LOG.isEmpty()) log(c, "report opened");
+        for (String l : LOG) b.append(l).append('\n');
+        return b.toString();
     }
 }
