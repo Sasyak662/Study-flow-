@@ -516,6 +516,10 @@ public class MainActivity extends Activity {
                 return out.toString();
             } catch (Exception e) { return "[]"; }
         }
+        /** "Leave the app": go to the home screen, the timer keeps running at the top. */
+        @JavascriptInterface public void leaveApp() { runOnUiThread(() -> moveTaskToBack(true)); }
+        /** Floating timer on/off (Focus settings). */
+        @JavascriptInterface public void setPill(boolean on) { if (!trusted()) return; Lock.p(MainActivity.this).edit().putBoolean("pillOff", !on).apply(); }
         @JavascriptInterface public String limits() { return Lock.limits(MainActivity.this); }
         @JavascriptInterface public void setLimits(String json) { if (!trusted()) return; Lock.setLimits(MainActivity.this, json); }
         @JavascriptInterface public String schedules() { return Lock.schedules(MainActivity.this); }

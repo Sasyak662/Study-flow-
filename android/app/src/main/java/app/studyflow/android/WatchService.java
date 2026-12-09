@@ -415,7 +415,7 @@ public class WatchService extends Service {
     private long pillOpenAt = 0;
     private android.view.View pillIc, pillLab;
     private void updatePill() {
-        if (!Lock.active(this) || shieldUp || Lock.isPay(front) || island() || !Lock.hasOverlay(this) || front.isEmpty() || front.equals(getPackageName())) { hidePill(); return; }
+        if (!Lock.active(this) || Lock.p(this).getBoolean("pillOff", false) || shieldUp || Lock.isPay(front) || island() || !Lock.hasOverlay(this) || front.isEmpty() || front.equals(getPackageName())) { hidePill(); return; }
         if (pill == null) showPill();
         if (!pillSmall && System.currentTimeMillis() - pillOpenAt > 4000) setPillSmall(true);
         if (pillTime != null && pillSmall) { long s = Math.max(0, (Lock.until(this) - System.currentTimeMillis()) / 1000); pillTime.setText(s >= 3600 ? (s / 3600) + "h" : ((s + 59) / 60) + "m"); return; }
