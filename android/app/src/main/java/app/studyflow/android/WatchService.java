@@ -57,7 +57,7 @@ public class WatchService extends Service {
             startActivities(new Intent[]{ main, blk });
         } catch (Exception ignored) {}
     }
-    static void blockedScreenShowing() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield != null && w.floatPkg == null) w.hideShield(); w.shieldUp = true; }); }
+    static void blockedScreenShowing() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield != null) w.hideShield(); w.shieldUp = true; }); }
     static void blockedScreenGone() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield == null) w.shieldUp = false; }); }
     /** Once the blocked app has been sent to the background, stop it so nothing keeps playing. */
     private void closeLater(String pkg) {
@@ -69,7 +69,7 @@ public class WatchService extends Service {
     static volatile int events = 0, blocks = 0;
     private final Runnable loop = new Runnable() {
         @Override public void run() {
-            if (!Lock.active(WatchService.this)) { ui.post(() -> { hideShield(); hidePill(); }); stopSelf(); return; }
+            if (!Lock.active(WatchService.this)) { ui.post(() -> { hideShield(); hidePill(); hideFloatBanner(); }); stopSelf(); return; }
             lastPoll = System.currentTimeMillis();
             try { check(); } catch (Exception ignored) {}
             if (lastPoll - lastTick > 900) { lastTick = lastPoll; ui.post(() -> { try { tickShield(); updatePill(); } catch (Exception ignored) {} }); }
@@ -132,18 +132,20 @@ public class WatchService extends Service {
         since = Math.max(since, newest);
         boolean bad = !front.isEmpty() && !front.equals(getPackageName()) && Lock.isBlocked(this, front);
         // a payment / bank app is in front: nothing of ours may be on screen, or it refuses to work
-        if (Lock.isPay(front)) { if (shieldUp || shield != null || pill != null) ui.post(() -> { hideShield(); hidePill(); }); return; }
+        if (Lock.isPay(front)) { if (shieldUp || shield != null || pill != null || floatBanner != null) ui.post(() -> { hideShield(); hidePill(); hideFloatBanner(); }); return; }
         // once the blocked app is gone, the focus screen clears itself after a few seconds
         String fp = bad ? null : floatingBlocked(now);
         floatPkg = fp;
         if (fp != null) { coverFloating(fp, now); return; }
-        floatTries = 0;
+        if (now - floatTry > 60000) floatTries = 0; floatStart = 0;   // at most 2 pull-backs a minute, so a pop-up can never make the app bounce
+        if (floatBanner != null) ui.post(this::hideFloatBanner);
         if (!bad) { if (shieldUp && (Lock.pausedUntil(this) > 0 || (!front.isEmpty() && (frontAt > lastShow + 1200 || now - lastShow > 6000)))) ui.post(() -> hideShield()); return; }
         if (now < graceUntil) return;
         if (now - lastShow < 1200) return;
         lastShow = now; if (!shieldUp) blocks++;
         android.util.Log.i("SXWatch", "BLOCK " + front);
         String blockedPkg = front;
+        vis.remove(blockedPkg);
         // 1) cover the blocked app at once (works even when Android refuses to switch screens)
         ui.post(() -> { if (shield != null) { goHome(); openBlocked(blockedPkg); } else showShield(blockedPkg); });
         hushMedia();
@@ -163,26 +165,59 @@ public class WatchService extends Service {
         for (java.util.Map.Entry<String, long[]> en : vis.entrySet()) {
             String p = en.getKey(); long[] v = en.getValue();
             if (p.equals(front) || p.equals(getPackageName())) continue;
-            boolean visible = v[0] == 1 || (v[0] == 2 && now - v[1] > 1500);
+            // only an app Android reports as running on screen (resumed) counts; a leftover "paused" record from an
+            // app we already sent away must never keep the block going
+            boolean visible = v[0] == 1;
             if (visible && Lock.isBlocked(this, p)) return p;
         }
         return null;
     }
-    /** Keep the full cover on top of the floating window (covers draw above every app window), and bring the
-     *  blocked app to full screen so the normal block sends it away. If nothing at all comes back from it after a
-     *  few tries, the "still visible" record was stale and is dropped. */
+    /** A blocked app in a floating / pop-up window. Its sound is kept paused, a small banner says it is blocked,
+     *  and now and then it is brought to full screen so the normal block sends it away. Nothing here ever covers
+     *  the whole screen, so the phone can never get stuck: you can always close the pop-up or open other apps. */
+    private long floatHush = 0;
     private void coverFloating(String fp, long now) {
-        if (floatTries == 0) floatStart = now;
-        if (now >= graceUntil) ui.post(() -> { if (shield == null) showShield(fp, false); });
-        if (now - floatTry < 2500) return;
+        if (floatTries == 0 && floatStart == 0) floatStart = now;
+        if (shield != null) ui.post(this::hideShield);
+        if (now - floatHush > 2000) { floatHush = now; hushMedia(); }
         long[] v = vis.get(fp);
-        // Only drop it as stale when nothing at all has come from it for 3 minutes: a floating window that is just
-        // being moved or resized sends nothing, and must stay covered.
-        if (floatTries >= 4) { if (v != null && v[1] < floatStart && now - v[1] > 180000) { vis.remove(fp); floatTries = 0; ui.post(this::hideShield); } return; }
+        // it is no longer on screen: forget it
+        if (v != null && v[0] != 1) { vis.remove(fp); floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
+        ui.post(() -> showFloatBanner(fp));
+        if (now < graceUntil) return;
+        // at most 2 tries per pop-up (8 s apart): after that only the banner and the paused sound remain
+        if (floatTries >= 2 || now - floatTry < 8000) return;
         floatTry = now; floatTries++;
         android.util.Log.i("SXWatch", "FLOAT " + fp + " try " + floatTries);
-        hushMedia();
         try { Intent li = getPackageManager().getLaunchIntentForPackage(fp); if (li != null) startActivity(li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
+    }
+    private android.view.View floatBanner;
+    private String floatBannerPkg;
+    private void showFloatBanner(String pkg) {
+        if (!Lock.hasOverlay(this)) return;
+        if (floatBanner != null && pkg.equals(floatBannerPkg)) return;
+        hideFloatBanner();
+        android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+        if (wm == null) return;
+        String name = pkg;
+        try { name = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0))); } catch (Exception ignored) {}
+        android.widget.TextView t = new android.widget.TextView(this);
+        t.setText("\uD83D\uDD12  " + name + " is blocked during your focus session \u2014 close its pop-up window");
+        t.setTextColor(0xFFFFFFFF); t.setTextSize(13.5f); t.setPadding(dp(16), dp(10), dp(16), dp(10));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xF01B2A55); bg.setCornerRadius(dp(18)); t.setBackground(bg);
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-2, -2,
+                Build.VERSION.SDK_INT >= 26 ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : android.view.WindowManager.LayoutParams.TYPE_PHONE,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        lp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
+        lp.y = dp(48);
+        try { wm.addView(t, lp); floatBanner = t; floatBannerPkg = pkg; } catch (Exception ignored) { floatBanner = null; }
+    }
+    private void hideFloatBanner() {
+        if (floatBanner == null) return;
+        final android.view.View v = floatBanner; floatBanner = null; floatBannerPkg = null;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(v); } catch (Exception ignored) {}
     }
 
     /** Android releases the newest "app opened" event only when another event follows it; reporting our own
@@ -416,6 +451,6 @@ public class WatchService extends Service {
         } catch (Exception e) { gone.run(); }
     }
 
-    @Override public void onDestroy() { releaseMedia(); running = false; me = null; if (h != null) h.removeCallbacks(loop); if (th != null) th.quitSafely(); hideShield(); hidePill(); super.onDestroy(); }
+    @Override public void onDestroy() { releaseMedia(); running = false; me = null; if (h != null) h.removeCallbacks(loop); if (th != null) th.quitSafely(); hideShield(); hidePill(); hideFloatBanner(); super.onDestroy(); }
     @Override public IBinder onBind(Intent i) { return null; }
 }
