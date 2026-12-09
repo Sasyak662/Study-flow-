@@ -3,6 +3,7 @@
    Focus Lock controls, so blocking works exactly as before. */
 (function(){
 if(!/StudyFlowAndroid/.test(navigator.userAgent)&&!/[?&]fsdemo/.test(location.search))return;
+if(window.SFNative&&SFNative.allApps)return; /* newer app: the new Focus Lock (focus.html) is used instead */
 var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function D(){try{return data}catch(e){return window.data||{}}}
