@@ -641,7 +641,7 @@ html,body{height:100%;margin:0;padding:0!important;overflow:hidden;background:#0
   <div class="ov run" id="run" hidden>
     <span class="lab">Focusing on</span><h2 id="runS">Maths</h2>
     <div class="aura-wrap run9"><div class="aura"></div><div class="aura a2"></div><div class="core9 still"><b class="rt">45:00</b><span class="lbl2" id="leavesL">Stay with it</span></div></div><div class="runT" hidden><b class="rt">45:00</b><small id="leavesL">Growing…</small></div>
-    <div class="pills"><span class="chip"><svg class="i"><use href="#i-block"/></svg><span id="stopped">3</span> apps stopped</span><button class="chip" data-sheet="sound"><svg class="i"><use href="#i-rain"/></svg><span id="runSnd">Rain</span></button></div>
+    <div class="pills"><span class="chip"><svg class="i"><use href="#i-block"/></svg><span id="stopped">3</span> <span id="stoppedW">apps</span> stopped</span><button class="chip" data-sheet="sound"><svg class="i"><use href="#i-rain"/></svg><span id="runSnd">Rain</span></button></div>
     <div class="ctrl"><button id="pauseB">Pause 5 min</button><button id="leave">Leave the app</button></div>
     <button class="btn ghost" id="endB" style="margin-top:6px">End session</button>
   </div>
@@ -768,8 +768,8 @@ function lockInfo(){return N&&N.lockInfo?J(N.lockInfo(),{}):{}}
 function syncRun(){info=lockInfo();var on=info.until>Date.now();$('#run').hidden=!on;clearInterval(timer);if(on){var R=L('fl-run',{});$('#runS').textContent=R.subj||ST.subj;$('#pauseB').classList.toggle('lock',!!info.strict);$('#endB').hidden=!!info.strict;$('#pauseB').textContent=info.pause>Date.now()?'Back to focus':'Pause 5 min';tick();timer=setInterval(tick,1000);sound(R.snd||ST.snd)}else sound('Off')}
 function tick(){if(!info||!(info.until>Date.now())){clearInterval(timer);var R=L('fl-run',null);if(R&&R.end&&Date.now()>=R.end-1500)finish(true);else $('#run').hidden=true;return}
  var R=L('fl-run',{}),tot=(R.mins||ST.mins)*60,left=(info.until-Date.now())/1000,f=1-left/tot;$$('#run .rt').forEach(function(b){b.textContent=fmt(left)});
- document.querySelectorAll('.aura').forEach(function(e){e.style.setProperty('--p',f)});var l=document.getElementById('leavesL');if(l)l.textContent=f<.25?'Stay with it':f<.5?'You’re in the zone':f<.75?'Halfway hero':'Almost there';
- var p=perms();$('#stopped').textContent=Math.max(0,(p.blocks||0)-(R.b0||0));$('#runSnd').textContent=R.snd||ST.snd}
+ document.querySelectorAll('.aura').forEach(function(e){e.style.setProperty('--p',f)});var l=document.getElementById('leavesL');if(l)l.textContent=info.pause>Date.now()?'Break · '+fmt((info.pause-Date.now())/1000)+' left':f<.25?'Stay with it':f<.5?'You’re in the zone':f<.75?'Halfway hero':'Almost there';if(info.pause<=Date.now()&&$('#pauseB').textContent!=='Pause 5 min'&&!info.strict)$('#pauseB').textContent='Pause 5 min';
+ var p=perms();var ns=Math.max(0,(p.blocks||0)-(R.b0||0));$('#stopped').textContent=ns;$('#stoppedW').textContent=ns===1?'app':'apps';$('#runSnd').textContent=R.snd||ST.snd}
 function start(){var n=nextPerm();if(N&&n){show('setup');renderPerm();return}
  if(!N){toast('Focus Lock works in the StudyStarx Android app');return}
  var bl=blockedApps();if(!bl.length&&!ST.homeb){sheet(SH.apps());toast('Choose at least one app to block');return}
