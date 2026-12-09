@@ -138,6 +138,18 @@ public class WatchService extends Service {
         floatPkg = fp;
         // the blocked app is "in front" only because its pop-up window was tapped: treat it as a pop-up, not full screen
         if (bad && BlockService.floating(front)) { fp = front; floatPkg = fp; bad = false; }
+        // a pop-up that was made full screen (maximised) gives no "opened" event, so it looks like a pop-up still.
+        // If the app we think is in front has gone off screen (stopped) since then, the blocked app is all that is
+        // showing: block it like any full-screen app.
+        if (fp != null && !BlockService.floating(fp)) {
+            long[] fv = vis.get(front), bv = vis.get(fp);
+            boolean frontGone = front.isEmpty() || (fv != null && fv[0] == 23 && bv != null);
+            if (frontGone) {
+                android.util.Log.i("SXWatch", "pop-up went full screen: " + fp);
+                front = fp; frontAt = now; fp = null; floatPkg = null; bad = true;
+                ui.post(this::hideFloatBanner);
+            }
+        }
         if (fp != null) { coverFloating(fp, now); return; }
         if (now - floatTry > 60000) floatTries = 0; floatStart = 0;   // at most 2 pull-backs a minute, so a pop-up can never make the app bounce
         if (floatBanner != null) ui.post(this::hideFloatBanner);
