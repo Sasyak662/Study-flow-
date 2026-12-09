@@ -66,11 +66,7 @@
         <activity
             android:name=".BlockedActivity"
             android:exported="false"
-            android:excludeFromRecents="true"
-            android:autoRemoveFromRecents="true"
-            android:noHistory="true"
-            android:launchMode="singleTask"
-            android:taskAffinity="app.studyflow.blocked"
+            android:launchMode="singleTop"
             android:theme="@style/BlockedTheme" />
         <service
             android:name=".BlockService"

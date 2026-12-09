@@ -48,8 +48,13 @@ public class WatchService extends Service {
      *  this screen is showing; if the phone refuses to open it, the overlay simply stays. */
     void openBlocked(String pkg) {
         try {
-            startActivity(new Intent(this, BlockedActivity.class).putExtra("pkg", pkg)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            // opened inside StudyStarx's own window (its normal card in Recent apps), not as a separate hidden window
+            // that flashes in Recent apps and then vanishes
+            Intent main = new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            Intent blk = new Intent(this, BlockedActivity.class).putExtra("pkg", pkg)
+                    .addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivities(new Intent[]{ main, blk });
         } catch (Exception ignored) {}
     }
     static void blockedScreenShowing() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield != null && w.floatPkg == null) w.hideShield(); w.shieldUp = true; }); }

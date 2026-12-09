@@ -208,6 +208,10 @@ public final class Lock {
         // camera (OnePlus Live Alerts, Samsung Now Bar, Pixel status chip) - like Spotify or a timer.
         if (Build.VERSION.SDK_INT >= 36) {
             android.os.Bundle x = new android.os.Bundle(); x.putBoolean("android.requestPromotedOngoing", true); b.addExtras(x);
+            // the short text in the status-bar chip, e.g. "24m" (Android 16 setShortCriticalText)
+            long mins = Math.max(1, (end - System.currentTimeMillis() + 59999) / 60000);
+            try { b.getClass().getMethod("setShortCriticalText", String.class).invoke(b, mins + "m"); } catch (Throwable ignored) {}
+            try { b.getClass().getMethod("setRequestPromotedOngoing", boolean.class).invoke(b, true); } catch (Throwable ignored) {}
         }
         return b;
     }
