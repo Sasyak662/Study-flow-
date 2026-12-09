@@ -810,7 +810,7 @@ function win(timeUp){gameOver=true;clearInterval(spawnT);$$('#sky .fs').forEach(
  setTimeout(function(){$('#catch').style.opacity=0;$('#bigstar').hidden=false;var b=$('#bigstar').getBoundingClientRect(),pr=$('#ph').getBoundingClientRect();burstAt(b.left-pr.left+85,b.top-pr.top+85);burstAt(b.left-pr.left+85,b.top-pr.top+85)},500);setTimeout(function(){$('#offer').hidden=false},1500)}
 /* ---- clicks ---- */
 document.addEventListener('click',function(e){var t=e.target,b;
- if(t.closest('[data-back]')){try{P0.go('home')}catch(er){history.back()}return}
+ if(t.closest('[data-back]')){try{P0.go('dashboard')}catch(er){history.back()}return}
  if((b=t.closest('[data-j]'))){var j=b.dataset.j;if(j==='run'){start();return}show(j);return}
  if((b=t.closest('[data-sheet]'))){sheet(SH[b.dataset.sheet]());return}
  if(t.closest('[data-close]')||t===$('#dim')){closeSheet();renderFocus();return}
