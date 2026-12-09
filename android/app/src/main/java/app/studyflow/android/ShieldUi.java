@@ -104,7 +104,7 @@ final class ShieldUi {
     /** "4:56 left in your focus session" */
     void tick(Context ctx) {
         long left = Lock.until(ctx) - System.currentTimeMillis();
-        if (left <= 0) { timer.setText("Session finished — well done!"); return; }
+        if (left <= 0) { String why = Lock.ruleText(ctx); timer.setText(why != null ? why : "Session finished — well done!"); return; }
         long s = left / 1000;
         timer.setText(s >= 3600 ? String.format(java.util.Locale.US, "%d:%02d:%02d left in your focus session", s / 3600, s % 3600 / 60, s % 60)
                 : String.format(java.util.Locale.US, "%d:%02d left in your focus session", s / 60, s % 60));

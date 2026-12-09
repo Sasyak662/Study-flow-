@@ -72,7 +72,109 @@ public final class Lock {
         } catch (Exception ignored) {}
         return new String[][]{{"I\u2019m lost", "Learn a topic from zero", "lost"}, {"Quick quiz \u00B7 5 questions", "Test yourself", "quiz"}, {"Flashcards", "Review in 2 minutes", "flashcards"}};
     }
-    static boolean isBlocked(Context c, String pkg) { if (pausedUntil(c) > 0 || isPay(pkg)) return false; return blocked(c).contains(pkg) || session(c).contains(pkg); }
+    static boolean isBlocked(Context c, String pkg) {
+        if (pkg == null || isPay(pkg) || pkg.equals(c.getPackageName())) return false;
+        if (active(c) && pausedUntil(c) == 0 && (blocked(c).contains(pkg) || session(c).contains(pkg))) return true;
+        if (scheduleBlocks(c, pkg) != null) return true;
+        return overLimit(c, pkg);
+    }
+
+    // ---- Schedules: blocking turns on by itself at set times. [{"n":"School hours","s":480,"e":870,"d":[1,2,3,4,5],"apps":["com..."],"all":false}]
+    //      s/e are minutes after midnight (e < s means it runs past midnight); d uses 1 = Monday ... 7 = Sunday.
+    static void setSchedules(Context c, String json) { p(c).edit().putString("sched", json == null ? "[]" : json).apply(); WatchService.start(c); }
+    static String schedules(Context c) { return p(c).getString("sched", "[]"); }
+    /** The name of the schedule that blocks this app right now, or null. Pass null as pkg for "is any schedule on". */
+    static String scheduleBlocks(Context c, String pkg) {
+        try {
+            JSONArray a = new JSONArray(schedules(c));
+            if (a.length() == 0) return null;
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            int now = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE);
+            int dow = ((cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7) + 1;          // Monday = 1
+            int yday = dow == 1 ? 7 : dow - 1;
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject o = a.getJSONObject(i);
+                if (o.optBoolean("off", false)) continue;
+                int st = o.optInt("s", 0), en = o.optInt("e", 0);
+                JSONArray d = o.optJSONArray("d"); Set<Integer> days = new HashSet<>();
+                if (d != null) for (int k = 0; k < d.length(); k++) days.add(d.optInt(k));
+                boolean on = st <= en ? (days.contains(dow) && now >= st && now < en)
+                                      : ((days.contains(dow) && now >= st) || (days.contains(yday) && now < en));
+                if (!on) continue;
+                if (pkg == null) return o.optString("n", "Schedule");
+                if (o.optBoolean("all", false)) { if (!isEssential(c, pkg)) return o.optString("n", "Schedule"); continue; }
+                JSONArray ap = o.optJSONArray("apps");
+                if (ap != null) for (int k = 0; k < ap.length(); k++) if (pkg.equals(ap.optString(k))) return o.optString("n", "Schedule");
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+    /** Apps a "block everything" schedule never blocks: phone, messages, clock, settings, the home screen, payments. */
+    static boolean isEssential(Context c, String pkg) {
+        String p = pkg.toLowerCase(Locale.ROOT);
+        if (isPay(pkg) || p.contains("dialer") || p.contains("telecom") || p.contains(".phone") || p.contains("contacts") || p.contains("mms") || p.contains("messag")
+                || p.contains("deskclock") || p.contains("clock") || p.contains("settings") || p.contains("launcher") || p.contains("systemui") || p.contains("inputmethod") || p.contains("keyboard")) return true;
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            for (ResolveInfo r : c.getPackageManager().queryIntentActivities(home, 0)) if (pkg.equals(r.activityInfo.packageName)) return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    // ---- Daily limits: {"com.instagram.android":30} = 30 minutes a day, then blocked until midnight.
+    static void setLimits(Context c, String json) { p(c).edit().putString("limits", json == null ? "{}" : json).apply(); usedAt = 0; WatchService.start(c); }
+    static String limits(Context c) { return p(c).getString("limits", "{}"); }
+    private static java.util.Map<String, Long> used = new java.util.HashMap<>();
+    private static long usedAt = 0;
+    /** Minutes each app was used today (since midnight). Cached for 20 s. */
+    static synchronized java.util.Map<String, Long> usedToday(Context c) {
+        long now = System.currentTimeMillis();
+        if (now - usedAt < 20000) return used;
+        usedAt = now;
+        java.util.Map<String, Long> out = new java.util.HashMap<>();
+        try {
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0); cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0);
+            android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+            // add up foreground time from the open/close events (more exact than the daily buckets)
+            android.app.usage.UsageEvents ev = um.queryEvents(cal.getTimeInMillis(), now);
+            android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
+            java.util.Map<String, Long> openAt = new java.util.HashMap<>();
+            java.util.Map<String, Long> ms = new java.util.HashMap<>();
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e);
+                String k = e.getPackageName(); if (k == null) continue;
+                if (e.getEventType() == 1) openAt.put(k, e.getTimeStamp());
+                else if ((e.getEventType() == 2 || e.getEventType() == 23) && openAt.containsKey(k)) { ms.put(k, (ms.containsKey(k) ? ms.get(k) : 0L) + e.getTimeStamp() - openAt.remove(k)); }
+            }
+            for (java.util.Map.Entry<String, Long> en : openAt.entrySet()) ms.put(en.getKey(), (ms.containsKey(en.getKey()) ? ms.get(en.getKey()) : 0L) + now - en.getValue());
+            for (java.util.Map.Entry<String, Long> en : ms.entrySet()) out.put(en.getKey(), en.getValue() / 60000L);
+        } catch (Exception ignored) {}
+        used = out;
+        return out;
+    }
+    static boolean overLimit(Context c, String pkg) {
+        try {
+            org.json.JSONObject l = new org.json.JSONObject(limits(c));
+            if (!l.has(pkg)) return false;
+            int lim = l.optInt(pkg, 0);
+            if (lim <= 0) return false;
+            Long u = usedToday(c).get(pkg);
+            return u != null && u >= lim;
+        } catch (Exception e) { return false; }
+    }
+    /** Why an app is blocked when no focus session is running, e.g. "School hours is on until 2:30 PM". */
+    static String ruleText(Context c) {
+        String n = scheduleBlocks(c, null);
+        if (n != null) return n + " is on \u2014 blocking turns off by itself";
+        if (hasRules(c)) return "Daily limit reached \u2014 opens again tomorrow";
+        return null;
+    }
+    static boolean hasRules(Context c) {
+        try { return new JSONArray(schedules(c)).length() > 0 || new org.json.JSONObject(limits(c)).length() > 0; } catch (Exception e) { return false; }
+    }
+    /** The watcher must run: a lock, a schedule or a daily limit is set. */
+    static boolean needWatch(Context c) { return active(c) || hasRules(c); }
 
     /** Payment, UPI, bank, ID, trading and other sensitive apps are never blocked or covered: they refuse to work while another app draws over
      *  them (PhonePe, GPay, Paytm and bank apps treat that as a fraud risk). */
@@ -155,7 +257,7 @@ public final class Lock {
         p(c).edit().putLong("until", 0L).putStringSet("sess", new HashSet<String>()).putBoolean("strict", false).apply();
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(NOTIF_LOCK);
-        WatchService.stop(c);
+        if (hasRules(c)) WatchService.start(c); else WatchService.stop(c);
     }
 
     /** "Usage access": lets the app see which app is open (needed for blocking without Accessibility). */
@@ -213,6 +315,13 @@ public final class Lock {
 
     static Notification.Builder lockNotification(Context c, long end) {
         Set<String> all = blocked(c); all.addAll(session(c)); int n = all.size();
+        if (end <= System.currentTimeMillis()) {
+            // no session running: the watcher only keeps schedules and daily limits working
+            String sn = scheduleBlocks(c, null);
+            return builder(c, CH_FOCUS).setContentTitle(sn != null ? sn + " is on" : "Daily limits are on")
+                    .setContentText(sn != null ? "Blocking turns off by itself at the end of the schedule" : "Apps you set a limit for close once their time is used up")
+                    .setOngoing(true).setAutoCancel(false);
+        }
         Notification.Builder b = builder(c, CH_FOCUS)
                 .setContentTitle("Focus lock is on")
                 .setContentText(n == 0 ? "No apps chosen yet — open StudyStarx to pick apps to block." : n + (n == 1 ? " app" : " apps") + " blocked until your session ends")

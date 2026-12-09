@@ -472,6 +472,56 @@ public class MainActivity extends Activity {
                 return out.toString();
             } catch (Exception e) { return "[]"; }
         }
+        /** Every app with a home-screen icon: [{"pkg":"..","label":"YouTube","on":true}] (on = always blocked in focus). */
+        @JavascriptInterface public String allApps() {
+            try {
+                PackageManager pm = getPackageManager();
+                java.util.Set<String> on = Lock.blocked(MainActivity.this);
+                java.util.TreeMap<String, String> byName = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+                for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+                    String pkg = r.activityInfo.packageName;
+                    if (pkg.equals(getPackageName()) || Lock.isPay(pkg)) continue;
+                    byName.put(String.valueOf(r.loadLabel(pm)) + "\u0000" + pkg, pkg);
+                }
+                org.json.JSONArray out = new org.json.JSONArray();
+                for (java.util.Map.Entry<String, String> en : byName.entrySet()) {
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("pkg", en.getValue()); o.put("label", en.getKey().split("\u0000")[0]); o.put("on", on.contains(en.getValue()));
+                    out.put(o);
+                }
+                return out.toString();
+            } catch (Exception e) { return "[]"; }
+        }
+        /** The apps blocked in every focus session: ["com.google.android.youtube",...] */
+        @JavascriptInterface public void setBlockedPkgs(String json) {
+            if (!trusted()) return;
+            try { org.json.JSONArray a = new org.json.JSONArray(json); java.util.Set<String> s = new java.util.HashSet<>(); for (int i = 0; i < a.length(); i++) s.add(a.getString(i)); Lock.setBlocked(MainActivity.this, s); } catch (Exception ignored) {}
+        }
+        /** Minutes each app was used today: [{"pkg":"..","label":"..","mins":42}], most used first. */
+        @JavascriptInterface public String usageToday() {
+            try {
+                PackageManager pm = getPackageManager();
+                java.util.List<java.util.Map.Entry<String, Long>> l = new java.util.ArrayList<>(Lock.usedToday(MainActivity.this).entrySet());
+                java.util.Collections.sort(l, (x, y) -> Long.compare(y.getValue(), x.getValue()));
+                java.util.Set<String> launch = new java.util.HashSet<>();
+                for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) launch.add(r.activityInfo.packageName);
+                org.json.JSONArray out = new org.json.JSONArray();
+                for (java.util.Map.Entry<String, Long> en : l) {
+                    if (!launch.contains(en.getKey()) || en.getKey().equals(getPackageName()) || en.getValue() < 1) continue;
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    String label = en.getKey(); try { label = pm.getApplicationLabel(pm.getApplicationInfo(en.getKey(), 0)).toString(); } catch (Exception ignored) {}
+                    o.put("pkg", en.getKey()); o.put("label", label); o.put("mins", en.getValue()); out.put(o);
+                    if (out.length() >= 20) break;
+                }
+                return out.toString();
+            } catch (Exception e) { return "[]"; }
+        }
+        @JavascriptInterface public String limits() { return Lock.limits(MainActivity.this); }
+        @JavascriptInterface public void setLimits(String json) { if (!trusted()) return; Lock.setLimits(MainActivity.this, json); }
+        @JavascriptInterface public String schedules() { return Lock.schedules(MainActivity.this); }
+        @JavascriptInterface public void setSchedules(String json) { if (!trusted()) return; Lock.setSchedules(MainActivity.this, json); }
+        /** Name of the schedule running right now ("" if none). */
+        @JavascriptInterface public String scheduleNow() { String n = Lock.scheduleBlocks(MainActivity.this, null); return n == null ? "" : n; }
         @JavascriptInterface public void setStudyTips(String json) { if (!trusted()) return; Lock.setTips(MainActivity.this, json); }
         @JavascriptInterface public int blockedCount() { return Lock.blocked(MainActivity.this).size(); }
         @JavascriptInterface public void openBlocker() {

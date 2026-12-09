@@ -69,11 +69,12 @@ public class WatchService extends Service {
     static volatile int events = 0, blocks = 0;
     private final Runnable loop = new Runnable() {
         @Override public void run() {
-            if (!Lock.active(WatchService.this)) { ui.post(() -> { hideShield(); hidePill(); hideFloatBanner(); }); stopSelf(); return; }
+            if (!Lock.needWatch(WatchService.this)) { ui.post(() -> { hideShield(); hidePill(); hideFloatBanner(); }); stopSelf(); return; }
             lastPoll = System.currentTimeMillis();
             try { check(); } catch (Exception ignored) {}
             if (lastPoll - lastTick > 900) { lastTick = lastPoll; ui.post(() -> { try { tickShield(); updatePill(); } catch (Exception ignored) {} }); }
-            h.postDelayed(this, screenOn() ? 60 : 3000);
+            // only schedules / daily limits (no lock running): check less often to save battery
+            h.postDelayed(this, !screenOn() ? 3000 : Lock.active(WatchService.this) || Lock.scheduleBlocks(WatchService.this, null) != null ? 60 : 400);
         }
     };
 
@@ -498,6 +499,7 @@ public class WatchService extends Service {
     private void tickShield() {
         if (shield == null || shieldTimer == null) return;
         long s = Math.max(0, (Lock.until(this) - System.currentTimeMillis()) / 1000);
+        if (s == 0 && Lock.ruleText(this) != null) { shieldTimer.setText(Lock.ruleText(this)); return; }
         shieldTimer.setText(String.format(java.util.Locale.US, "%d:%02d left in your focus session", s / 60, s % 60));
     }
 
