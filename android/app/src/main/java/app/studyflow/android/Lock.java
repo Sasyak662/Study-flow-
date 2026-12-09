@@ -73,7 +73,7 @@ public final class Lock {
     }
     static boolean isBlocked(Context c, String pkg) { if (pausedUntil(c) > 0 || isPay(pkg)) return false; return blocked(c).contains(pkg) || session(c).contains(pkg); }
 
-    /** Payment, UPI and bank apps are never blocked or covered: they refuse to work while another app draws over
+    /** Payment, UPI, bank, ID, trading and other sensitive apps are never blocked or covered: they refuse to work while another app draws over
      *  them (PhonePe, GPay, Paytm and bank apps treat that as a fraud risk). */
     private static final Set<String> PAY = new HashSet<>(java.util.Arrays.asList(
             "com.phonepe.app", "com.google.android.apps.nbu.paisa.user", "net.one97.paytm", "in.org.npci.upiapp",
@@ -82,12 +82,25 @@ public final class Lock {
             "com.sbi.lotusintouch", "com.sbi.SBIFreedomPlus", "com.snapwork.hdfc", "com.msf.kbank.mobile", "com.axis.mobile",
             "com.bankofbaroda.mconnect", "com.infrasofttech.indianBank", "com.fss.pnbpsp", "com.canarabank.mobility",
             "com.unionbankofindia.vyom", "com.idbibank.abhay_card", "com.yesbank", "com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge",
-            "com.samsung.android.spay", "com.samsung.android.samsungpay.gear", "com.google.android.apps.walletnfcrel"));
+            "com.samsung.android.spay", "com.samsung.android.samsungpay.gear", "com.google.android.apps.walletnfcrel",
+            // ID, government, trading, investing, lending, insurance and sign-in apps also refuse Accessibility
+            "in.gov.uidai.mAadhaarPlus", "com.digilocker.android", "in.gov.umang.negd.g2c", "com.nic.mparivahan",
+            "com.nextbillion.groww", "com.zerodha.kite3", "com.zerodha.coin", "in.upstox.pro", "com.msf.angelmobile",
+            "com.dhan.live", "com.fivepaisa.trade", "in.indwealth", "com.naviapp", "com.sliceit.app", "money.jupiter",
+            "com.epifi.paisa", "com.policybazaar", "com.jio.myjio", "com.jio.jiofinance", "com.samsung.android.samsungpass",
+            "com.google.android.apps.authenticator2", "com.azure.authenticator", "com.icicidirect.markets", "com.hdfcsky",
+            "com.mstock.app", "com.paytmmoney", "com.phonepe.app.share", "com.bajajfinserv.app", "com.kreditbee.android",
+            "com.lic.customer", "com.licindia.app"));
     static boolean isPay(String pkg) {
         if (pkg == null || pkg.isEmpty()) return false;
         if (PAY.contains(pkg)) return true;
         String p = pkg.toLowerCase(java.util.Locale.ROOT);
-        return p.contains("bank") || p.contains(".upi") || p.contains("upiapp") || p.contains("phonepe") || p.contains("paytm") || p.contains("wallet") || p.contains(".pay.") || p.endsWith(".pay") || p.contains("payments");
+        if (p.startsWith("in.gov.") || p.startsWith("gov.in.") || p.contains(".gov.in")) return true;
+        String[] k = {"bank", ".upi", "upiapp", "phonepe", "paytm", "wallet", ".pay.", "payments", "aadhaar", "uidai", "digilocker",
+                "trade", "trading", "invest", "broking", "securities", "finance", "finserv", "fintech", "insurance", "loan", "credit",
+                "lending", "mutualfund", "authenticator", "zerodha", "upstox", "groww", "sbi", "hdfc", "icici", "axis", "kotak"};
+        for (String w : k) if (p.contains(w)) return true;
+        return p.endsWith(".pay");
     }
     static boolean strict(Context c) { return active(c) && p(c).getBoolean("strict", false); }
 
