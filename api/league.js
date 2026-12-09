@@ -59,6 +59,29 @@ module.exports = async (req, res) => {
       }
       return send(res, 200, { ok: true });
     }
+    // Study room: friends who are in a focus session right now. One key per student, removed by itself when the
+    // session ends (so the database is barely used: 1 write when a session starts, 2 reads when the room is opened).
+    const fxKey = e => 'lg:fx:' + e;
+    if (b.action === 'focus') {
+      const mins = Math.max(1, Math.min(600, Math.floor(Number(b.mins) || 0)));
+      const subj = String(b.subj || '').replace(/[<>\n\r]/g, '').slice(0, 24);
+      await cmd('SET', fxKey(email), JSON.stringify({ until: Date.now() + mins * 60e3, subj }), 'EX', String(mins * 60));
+      return send(res, 200, { ok: true });
+    }
+    if (b.action === 'unfocus') { await cmd('DEL', fxKey(email)); return send(res, 200, { ok: true }); }
+    if (b.action === 'room') {
+      const fr = ((await cmd('SMEMBERS', frKey(email))) || []).filter(x => x !== email).slice(0, MAX_FRIENDS);
+      if (!fr.length) return send(res, 200, { now: [], friends: 0 });
+      const vals = await cmd('MGET', ...fr.map(fxKey).concat(fr.map(meKey)));
+      const now = [];
+      fr.forEach((e, i) => {
+        let fx = null, mm = {};
+        try { fx = JSON.parse(vals[i]); } catch (er) {}
+        try { mm = JSON.parse(vals[fr.length + i]) || {}; } catch (er) {}
+        if (fx && fx.until > Date.now()) now.push({ name: mm.name || 'Student', subj: fx.subj || '', until: fx.until });
+      });
+      return send(res, 200, { now, friends: fr.length });
+    }
     const m = await me(email, b.name);
     if (b.action === 'add') {
       const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);

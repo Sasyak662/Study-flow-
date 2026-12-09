@@ -4,6 +4,7 @@
 //   {action:'verify', plink}                    -> {plan, plusUntil, ...}
 //   {action:'offer'}                            -> {offer, prices, regular, fresh, canPlay}
 //   {action:'claim', pct:300|500|800}           -> stores the welcome-game result (rupees off yearly) once per account
+//   {action:'focusreward'}                      -> Focus Lock reward: 50% off the first month for 24 hours, once per account
 // Welcome offer: the Find the Star game result (₹300/₹500/₹800 off the regular yearly price) lasts 48 hours
 // from the moment it is claimed. After that the regular price applies. The price is decided here, never by the app.
 // Needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and the Redis/KV env vars.
@@ -38,7 +39,16 @@ function offerOf(u) {
   const endsAt = (+o.at || 0) + OFFER_MS;
   return { pct, endsAt, active: Date.now() < endsAt };
 }
+// Focus Lock welcome reward (after a student's first 45-minute focus): half price on the first month, for 24 hours.
+const FOCUS_MS = 24 * 3600e3;
+function focusOf(u) {
+  const f = u && u.focusOffer;
+  if (!f || !f.at) return null;
+  const endsAt = +f.at + FOCUS_MS;
+  return { endsAt, active: Date.now() < endsAt && !f.used, price: Math.round(REG.monthly / 2), regular: REG.monthly };
+}
 function priceOf(u, plan) {
+  if (plan === 'monthly') { const f = focusOf(u); if (f && f.active) return f.price; }
   if (!REG[plan]) return PLANS[plan] ? PLANS[plan].amount : 0;
   const o = offerOf(u);
   return o && o.active ? OFFER[o.pct][plan] : REG[plan];
@@ -48,6 +58,8 @@ function offerInfo(u) {
     offer: offerOf(u),
     prices: { monthly: priceOf(u, 'monthly'), quarterly: priceOf(u, 'quarterly'), annual: priceOf(u, 'annual') },
     regular: REG,
+    focus: focusOf(u),
+    canFocusReward: !u.focusOffer,
     fresh: Date.now() - (+u.created || 0) < 3 * 864e5,
     canPlay: !u.offer
   };
@@ -75,6 +87,11 @@ module.exports = async function handler(req, res) {
       const pct = Number(body.pct);
       if (!OFFER[pct]) return S.send(res, 400, { error: 'Unknown offer.' });
       if (!u.offer) { u.offer = { pct, at: Date.now() }; await S.setJSON(key, u); }
+      return S.send(res, 200, offerInfo(u));
+    }
+
+    if (body.action === 'focusreward') {
+      if (!u.focusOffer) { u.focusOffer = { at: Date.now() }; await S.setJSON(key, u); }
       return S.send(res, 200, offerInfo(u));
     }
 
@@ -111,6 +128,8 @@ module.exports = async function handler(req, res) {
         if (plan.credits) await S.cmd('INCRBY', S.creditKey(email), plan.credits);
         else u.plusUntil = Math.max(Date.now(), u.plusUntil || 0) + plan.days * 864e5;
         u.plusHistory = (u.plusHistory || []).concat({ plink, plan: j.notes.plus, at: Date.now() }).slice(-24);
+        // the half-price first month can only be used once
+        if (j.notes.plus === 'monthly' && u.focusOffer && !u.focusOffer.used && Number(j.notes.amt) <= Math.round(REG.monthly / 2)) u.focusOffer.used = Date.now();
         await S.setJSON(key, u);
         await S.grantYear(u, email);
       }
