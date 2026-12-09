@@ -63,16 +63,25 @@ public class GuideActivity extends Activity {
         screen.setPadding(dp(12), dp(12), dp(12), dp(12));
         screen.addView(tv(title(), 0xFF1A1C22, 15, true));
         String[] names = "acc".equals(which) ? new String[]{"Installed apps", "StudyStarx Focus Lock", "Select to Speak"} : new String[]{"YouTube", "StudyStarx", "WhatsApp"};
-        int[] cols = {0xFFFF0033, 0xFF2459E0, 0xFF25A55F};
+        int[] cols = {0xFF8A8F9E, 0xFF2459E0, 0xFF8A8F9E};
         for (int i = 0; i < 3; i++) {
             LinearLayout r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setBackground(round(0xFFFFFFFF, 10));
             r.setPadding(dp(10), dp(9), dp(10), dp(9));
-            View ic = new View(this); ic.setBackground(round(cols[i], 6));
+            // only StudyStarx (and, for Accessibility, the "Installed apps" row you tap first) is named: other apps are
+            // plain grey bars, so nobody thinks they should switch something else on
+            boolean real = i == 1 || ("acc".equals(which) && i == 0);
+            View ic = new View(this); ic.setBackground(round(real ? cols[i] : 0xFFD9DCE4, 6));
             r.addView(ic, new LinearLayout.LayoutParams(dp(20), dp(20)));
-            TextView n = tv(names[i], 0xFF1A1C22, 13, false); n.setPadding(dp(10), 0, 0, 0);
-            r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+            if (real) {
+                TextView n = tv(names[i], 0xFF1A1C22, 13, i == 1); n.setPadding(dp(10), 0, 0, 0);
+                r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+            } else {
+                View bar = new View(this); bar.setBackground(round(0xFFE3E6EC, 6));
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(10), 1f); bp.leftMargin = dp(10); bp.rightMargin = dp(40);
+                r.addView(bar, bp);
+            }
             if (i == 1) {
                 FrameLayout sw = new FrameLayout(this);
                 track = new View(this); track.setBackground(round(0xFFC9CDD8, 99));
@@ -81,7 +90,7 @@ public class GuideActivity extends Activity {
                 FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER_VERTICAL); kp.leftMargin = dp(2);
                 sw.addView(knob, kp);
                 r.addView(sw, new LinearLayout.LayoutParams(dp(34), dp(20)));
-            } else r.addView(tv("Off", 0xFF8A8F9E, 12, false));
+            } else if ("acc".equals(which) && i == 0) r.addView(tv("\u203A", 0xFF8A8F9E, 16, false));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8);
             screen.addView(r, lp);
         }
