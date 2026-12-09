@@ -152,6 +152,16 @@ public class WatchService extends Service {
                 ui.post(this::hideFloatBanner);
             }
         }
+        // A blocked app that is "paused" but not "stopped" is still on screen, just behind a pop-up from another app
+        // (Android's "Allow notifications?" box, a share sheet, an account picker...). That pop-up is "in front", so
+        // without this the blocked app could be used right behind it. Block it like a full-screen app.
+        if (!bad && fp == null) {
+            String behind = pausedBlocked(now);
+            if (behind != null) {
+                Lock.log(this, "blocked app on screen behind a pop-up: " + behind + " (front " + front + ")");
+                front = behind; frontAt = now; bad = true;
+            }
+        }
         if (fp != null) { coverFloating(fp, now); return; }
         if (now - floatTry > 60000) floatTries = 0; floatStart = 0;   // at most 2 pull-backs a minute, so a pop-up can never make the app bounce
         if (floatBanner != null) ui.post(this::hideFloatBanner);
@@ -185,6 +195,15 @@ public class WatchService extends Service {
             // app we already sent away must never keep the block going
             boolean visible = v[0] == 1;
             if (visible && Lock.isBlocked(this, p)) return p;
+        }
+        return null;
+    }
+    private String pausedBlocked(long now) {
+        for (java.util.Map.Entry<String, long[]> en : vis.entrySet()) {
+            String p = en.getKey(); long[] v = en.getValue();
+            if (p.equals(getPackageName())) continue;
+            // paused for over 1.5 s without being stopped: still showing (leaving an app pauses and stops it within a moment)
+            if (v[0] == 2 && now - v[1] > 1500 && now - v[1] < 10 * 60_000L && Lock.isBlocked(this, p)) return p;
         }
         return null;
     }
