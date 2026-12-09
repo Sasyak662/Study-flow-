@@ -430,7 +430,7 @@ module.exports = async function handler(req, res) {
   // Google-search double-check is switched off for everyone (it is the most expensive add-on); only the one-off syllabus look-up may search
   if (!syl) { body.search = false; if (payload.tools && payload.tools[0] && payload.tools[0].google_search) { if (body.codeExecution) payload.tools = [{ code_execution: {} }]; else delete payload.tools; } }
   // Monthly money cap for FREE users (Plus users pay, so they are not stopped). Spend is tracked in paise.
-  const BUDGET_PAISE = Number(process.env.AI_FREE_MONTHLY_INR || 5000) * 100;
+  const BUDGET_PAISE = Number(process.env.AI_FREE_MONTHLY_INR || 10000) * 100;
   const monthKey = 'sf:spend:' + (planNow === 'plus' ? 'plus' : 'free') + ':' + new Date(Date.now() + 19800000).toISOString().slice(0, 7);
   if (S.configured() && planNow !== 'plus') {
     try {
