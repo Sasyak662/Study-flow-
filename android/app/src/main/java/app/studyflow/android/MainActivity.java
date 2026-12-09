@@ -525,6 +525,8 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public boolean lockStrict() { return Lock.strict(MainActivity.this); }
+        /** Strict mode's floating-window cover (Accessibility) is switched on right now */
+        @JavascriptInterface public boolean strictCoverOn() { return Lock.serviceEnabled(MainActivity.this); }
         @JavascriptInterface public void pauseBlock(int minutes) {
             if (!trusted()) return;
             Activity a = MainActivity.this;

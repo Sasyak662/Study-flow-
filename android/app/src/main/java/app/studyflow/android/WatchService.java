@@ -183,6 +183,8 @@ public class WatchService extends Service {
         long[] v = vis.get(fp);
         // it is no longer on screen: forget it
         if (v != null && v[0] != 1) { vis.remove(fp); floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
+        // strict mode already has a "Blocked" cover laid over this window: no banner, no pulling it to full screen
+        if (BlockService.covering(fp)) { floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
         ui.post(() -> showFloatBanner(fp));
         if (now < graceUntil) return;
         // at most 2 tries per pop-up (8 s apart): after that only the banner and the paused sound remain

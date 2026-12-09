@@ -1,100 +1,182 @@
 package app.studyflow.android;
 
 import android.accessibilityservice.AccessibilityService;
-import android.content.Intent;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
-import java.util.List;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
-/** Watches which app comes to the front. During a focus lock, blocked apps are covered and sent away at once,
- *  and a blocked app's floating picture-in-picture video is paused and closed. */
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Strict mode helper. Only during a strict focus session: a blocked app in a floating (pop-up), split-screen or
+ *  picture-in-picture window gets a "Blocked" cover laid exactly over it, and the cover follows the window when it
+ *  is moved or resized. The window's edges and top bar stay free, so it can still be dragged, resized or closed.
+ *
+ *  Payment and bank apps (PhonePe, GPay, Paytm, banks) refuse to work while Accessibility is on for an app from
+ *  outside the Play Store, so the moment one opens, this switches itself off (normal Focus Lock keeps running).
+ *  It also switches itself off when the session ends. Android only lets the person switch it back on. */
 public class BlockService extends AccessibilityService {
-    /** Retired: payment apps (PhonePe, GPay, banks) refuse to open while an app from outside the Play Store has
-     *  Accessibility switched on. Focus Lock works without it (WatchService), so it switches itself straight off. */
+    static volatile BlockService me;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Map<Integer, View> covers = new HashMap<>();
+    private final Map<Integer, Rect> coverAt = new HashMap<>();
+    private WindowManager wm;
+    private boolean off = false;
+
+    /** true while a cover is on a blocked floating window (WatchService then leaves that window alone) */
+    static boolean covering(String pkg) {
+        BlockService s = me;
+        return s != null && !s.off && pkg != null && pkg.equals(s.coveredPkg);
+    }
+    private volatile String coveredPkg = null;
+
     @Override protected void onServiceConnected() {
         super.onServiceConnected();
+        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        connAt = System.currentTimeMillis();
+        me = this;
+        ui.postDelayed(this::tick, 1000);
+    }
+
+    /** every few seconds: session over, or not strict any more -> switch off; else refresh the covers */
+    private void tick() {
+        if (off) return;
+        // not in a strict session: switch off (a 2-minute grace lets it be switched on just before a session starts)
+        if (!Lock.strict(this)) { if (Lock.active(this) || System.currentTimeMillis() - connAt > 120_000) { turnOff(); return; } }
+        else scan();
+        ui.postDelayed(this::tick, 3000);
+    }
+    private long connAt = 0;
+
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (off || e == null) return;
+        CharSequence p = e.getPackageName();
+        // a payment / bank app: get out of its way at once
+        if (p != null && Lock.isPay(p.toString())) { turnOff(); return; }
+        if (!Lock.strict(this)) return;
+        int t = e.getEventType();
+        if (t == AccessibilityEvent.TYPE_WINDOWS_CHANGED || t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) scan();
+    }
+
+    private void turnOff() {
+        if (off) return;
+        off = true;
+        removeAll();
+        me = null;
+        android.util.Log.i("SXStrict", "switching Accessibility off");
         try { disableSelf(); } catch (Exception ignored) {}
     }
 
-    private long lastBlock = 0, lastPip = 0;
-    private final Handler ui = new Handler(Looper.getMainLooper());
-
-    @Override
-    public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (e == null) return;
-        if (!Lock.active(this)) return;
-        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOWS_CHANGED) { closePip(); return; }
-        if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
-        CharSequence pkgCs = e.getPackageName();
-        if (pkgCs == null) return;
-        String pkg = pkgCs.toString();
-        if (pkg.equals(getPackageName())) return;
-        if (!Lock.isBlocked(this, pkg)) return;
-        long now = System.currentTimeMillis();
-        if (now - lastBlock < 300) return;
-        lastBlock = now;
-        // cover it at once with the focus screen, then send it away WITHOUT a "Home press"
-        // (a Home press makes video apps pop into a floating window that keeps playing)
-        boolean shown = WatchService.blockNow(pkg);
-        if (!shown) {
-            Intent i = new Intent(this, BlockedActivity.class)
-                    .putExtra("pkg", pkg)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
-            try { startActivity(i); } catch (Exception ignored) {}
-        }
-        ui.postDelayed(this::closePip, 600);
-        ui.postDelayed(this::closePip, 1500);
-    }
-
-    /** Find a floating video from a blocked app: pause it, then tap it and press the system "Close" button. */
-    private void closePip() {
-        if (Build.VERSION.SDK_INT < 26) return;
-        long now = System.currentTimeMillis();
-        if (now - lastPip < 400) return;
+    /** Look at every window on screen and keep one cover on each blocked app window that is not full screen. */
+    private void scan() {
+        if (Build.VERSION.SDK_INT < 24 || wm == null) return;
+        Set<Integer> keep = new HashSet<>();
+        String cov = null;
         try {
             List<AccessibilityWindowInfo> ws = getWindows();
-            if (ws == null) return;
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            Rect full = new Rect(); boolean gotFull = false;
+            try {
+                if (Build.VERSION.SDK_INT >= 30) { full.set(wm.getCurrentWindowMetrics().getBounds()); gotFull = true; }
+            } catch (Exception ignored) {}
+            if (!gotFull) full.set(0, 0, dm.widthPixels, dm.heightPixels);
             for (AccessibilityWindowInfo w : ws) {
-                if (!w.isInPictureInPictureMode()) continue;
                 AccessibilityNodeInfo r = w.getRoot();
                 String pkg = r != null && r.getPackageName() != null ? r.getPackageName().toString() : "";
-                if (!pkg.isEmpty() && !Lock.isBlocked(this, pkg)) continue;
-                lastPip = now;
-                WatchService.pauseMedia(this);
-                if (r != null) r.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                ui.postDelayed(this::pressClose, 350);
-                ui.postDelayed(this::pressClose, 800);
-                return;
+                if (Lock.isPay(pkg)) { turnOff(); return; }
+                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                if (pkg.isEmpty() || pkg.equals(getPackageName()) || !Lock.isBlocked(this, pkg)) continue;
+                Rect b = new Rect(); w.getBoundsInScreen(b);
+                if (b.width() < dp(60) || b.height() < dp(60)) continue;
+                boolean pip = Build.VERSION.SDK_INT >= 26 && w.isInPictureInPictureMode();
+                boolean fullScreen = b.width() >= full.width() * 0.97f && b.height() >= full.height() * 0.9f;
+                if (fullScreen && !pip) continue;   // a full-screen blocked app is handled by the normal Focus Lock
+                keep.add(w.getId());
+                cov = pkg;
+                place(w.getId(), b, pkg, pip);
             }
         } catch (Exception ignored) {}
+        coveredPkg = cov;
+        for (Integer id : new HashSet<>(covers.keySet())) if (!keep.contains(id)) remove(id);
     }
 
-    private void pressClose() {
+    private void place(int id, Rect b, String pkg, boolean pip) {
+        // leave the edges and the top bar free, so the window can still be moved, resized or closed
+        int side = pip ? 0 : dp(10), top = pip ? 0 : dp(34), bottom = pip ? 0 : dp(10);
+        Rect r = new Rect(b.left + side, b.top + top, b.right - side, b.bottom - bottom);
+        if (r.width() < dp(40) || r.height() < dp(40)) r.set(b);
+        View v = covers.get(id);
+        Rect old = coverAt.get(id);
+        if (v != null && r.equals(old)) return;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(r.width(), r.height(),
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = r.left; lp.y = r.top;
         try {
-            for (AccessibilityWindowInfo w : getWindows()) {
-                AccessibilityNodeInfo r = w.getRoot();
-                if (r == null) continue;
-                AccessibilityNodeInfo b = find(r, 0);
-                if (b != null) { b.performAction(AccessibilityNodeInfo.ACTION_CLICK); return; }
-            }
-        } catch (Exception ignored) {}
+            if (v == null) { v = makeCover(pkg, r); wm.addView(v, lp); covers.put(id, v); }
+            else wm.updateViewLayout(v, lp);
+            coverAt.put(id, r);
+        } catch (Exception e) { covers.remove(id); coverAt.remove(id); }
     }
 
-    private AccessibilityNodeInfo find(AccessibilityNodeInfo n, int depth) {
-        if (n == null || depth > 12) return null;
-        CharSequence d = n.getContentDescription(), t = n.getText();
-        String s = ((d == null ? "" : d) + " " + (t == null ? "" : t)).trim().toLowerCase();
-        CharSequence pk = n.getPackageName();
-        boolean sys = pk != null && pk.toString().contains("systemui");
-        if (sys && n.isClickable() && (s.equals("close") || s.startsWith("close ") || s.contains("dismiss") || s.equals("close pip"))) return n;
-        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo c = find(n.getChild(i), depth + 1); if (c != null) return c; }
-        return null;
+    private View makeCover(String pkg, Rect r) {
+        String name = pkg;
+        try { name = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0))); } catch (Exception ignored) {}
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(12), dp(12), dp(12), dp(12));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF14204A, 0xFF0C1124});
+        bg.setCornerRadius(dp(14));
+        box.setBackground(bg);
+        box.setClickable(true);   // taps land here, not on the blocked app underneath
+        box.setOnTouchListener((vv, ev) -> true);
+        boolean small = r.height() < dp(160);
+        TextView lock = new TextView(this);
+        lock.setText("🔒"); lock.setTextSize(small ? 22 : 34); lock.setGravity(Gravity.CENTER);
+        box.addView(lock);
+        TextView t = new TextView(this);
+        t.setText(name + " is blocked");
+        t.setTextColor(0xFFFFFFFF); t.setTextSize(small ? 13 : 17); t.setGravity(Gravity.CENTER);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setPadding(0, dp(6), 0, 0);
+        box.addView(t);
+        if (!small) {
+            TextView s = new TextView(this);
+            s.setText("Strict focus session — back to studying!");
+            s.setTextColor(0xFFB8C4E6); s.setTextSize(13); s.setGravity(Gravity.CENTER);
+            s.setPadding(0, dp(4), 0, 0);
+            box.addView(s);
+        }
+        return box;
     }
 
-    @Override
-    public void onInterrupt() {}
+    private void remove(int id) {
+        View v = covers.remove(id); coverAt.remove(id);
+        if (v != null) try { wm.removeView(v); } catch (Exception ignored) {}
+    }
+    private void removeAll() { for (Integer id : new HashSet<>(covers.keySet())) remove(id); coveredPkg = null; }
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    @Override public void onInterrupt() {}
+    @Override public void onDestroy() { removeAll(); if (me == this) me = null; super.onDestroy(); }
+    @Override public boolean onUnbind(android.content.Intent i) { removeAll(); if (me == this) me = null; return super.onUnbind(i); }
 }
