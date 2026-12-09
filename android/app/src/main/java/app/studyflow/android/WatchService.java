@@ -122,8 +122,13 @@ public class WatchService extends Service {
             ev.getNextEvent(e);
             int ty = e.getEventType();
             if ((ty == 1 || ty == 2 || ty == 23) && e.getPackageName() != null) vis.put(e.getPackageName(), new long[]{ty, e.getTimeStamp()});
-            if ((ty == 1 || ty == 2 || ty == 23) && e.getPackageName() != null && (Lock.isBlocked(this, e.getPackageName()) || e.getPackageName().equals(front)))
+            if ((ty == 1 || ty == 2 || ty == 23) && e.getPackageName() != null && e.getTimeStamp() > loggedTo
+                    && (Lock.isBlocked(this, e.getPackageName()) || e.getPackageName().equals(front))) {
+                loggedTo = e.getTimeStamp();
                 Lock.log(this, "ev " + e.getPackageName() + " " + (ty == 1 ? "resumed" : ty == 2 ? "paused" : "stopped"));
+            }
+            // the pop-up was closed or sent away: it is not a pop-up any more
+            if (ty == 23 && e.getPackageName() != null && e.getPackageName().equals(popupPkg) && e.getTimeStamp() > popupSince) { Lock.log(this, "pop-up gone: " + popupPkg); popupPkg = null; }
             if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND && e.getTimeStamp() >= newest) {
                 events++;
                 front = e.getPackageName() == null ? "" : e.getPackageName();
@@ -133,10 +138,28 @@ public class WatchService extends Service {
         if (newest > since) Lock.log(this, "front=" + front + " t=" + newest + " lag=" + (now - newest));
         since = Math.max(since, newest);
         boolean bad = !front.isEmpty() && !front.equals(getPackageName()) && Lock.isBlocked(this, front);
+        // A blocked app we sent Home that is still showing (not stopped) 2 s later is in a pop-up window: going Home
+        // does not close pop-ups. From then on, tapping it must not bring up the full block screen again (the pop-up
+        // floats on top of it, which looked glitchy); it gets the quiet treatment below instead.
+        if (popupPkg == null && lastBlockedPkg != null && now - lastShow > 2000 && now - lastShow < 15000) {
+            long[] v = vis.get(lastBlockedPkg);
+            // ...and only while another app is in front: if the blocked app came back to the front itself (a slow app
+            // finishing its start-up), it is full screen and the normal block handles it
+            if (v != null && (v[0] == 1 || v[0] == 2) && v[1] > lastShow + 300 && !front.equals(lastBlockedPkg) && somethingElseShowing(lastBlockedPkg)) {
+                popupPkg = lastBlockedPkg; popupSince = now; Lock.log(this, "pop-up window: " + popupPkg);
+                ui.post(this::hideShield);
+            }
+            lastBlockedPkg = popupPkg == null && now - lastShow > 6000 ? null : lastBlockedPkg;
+        }
+        if (bad && front.equals(popupPkg)) {
+            // still a pop-up only while something else is also on screen; if nothing else is, it was made full screen
+            if (somethingElseShowing(popupPkg)) bad = false;
+            else { Lock.log(this, "pop-up went full screen: " + popupPkg); popupPkg = null; }
+        }
         // a payment / bank app is in front: nothing of ours may be on screen, or it refuses to work
         if (Lock.isPay(front)) { if (shieldUp || shield != null || pill != null || floatBanner != null) ui.post(() -> { hideShield(); hidePill(); hideFloatBanner(); }); return; }
         // once the blocked app is gone, the focus screen clears itself after a few seconds
-        String fp = bad ? null : floatingBlocked(now);
+        String fp = bad ? null : (popupPkg != null && Lock.isBlocked(this, popupPkg) ? popupPkg : floatingBlocked(now));
         floatPkg = fp;
         // the blocked app is "in front" only because its pop-up window was tapped: treat it as a pop-up, not full screen
         if (bad && BlockService.floating(front)) { fp = front; floatPkg = fp; bad = false; }
@@ -155,8 +178,9 @@ public class WatchService extends Service {
         // A blocked app that is "paused" but not "stopped" is still on screen, just behind a pop-up from another app
         // (Android's "Allow notifications?" box, a share sheet, an account picker...). That pop-up is "in front", so
         // without this the blocked app could be used right behind it. Block it like a full-screen app.
-        if (!bad && fp == null) {
+        if (!bad && fp == null && dialogHost(front) && now - behindAt > 8000) {
             String behind = pausedBlocked(now);
+            if (behind != null) behindAt = now;
             if (behind != null) {
                 Lock.log(this, "blocked app on screen behind a pop-up: " + behind + " (front " + front + ")");
                 front = behind; frontAt = now; bad = true;
@@ -171,6 +195,7 @@ public class WatchService extends Service {
         lastShow = now; if (!shieldUp) blocks++;
         Lock.log(this, "BLOCK " + front);
         String blockedPkg = front;
+        lastBlockedPkg = blockedPkg;
         vis.remove(blockedPkg);
         // 1) cover the blocked app at once (works even when Android refuses to switch screens)
         ui.post(() -> { if (shield != null) { goHome(); openBlocked(blockedPkg); } else showShield(blockedPkg); });
@@ -197,6 +222,23 @@ public class WatchService extends Service {
             if (visible && Lock.isBlocked(this, p)) return p;
         }
         return null;
+    }
+    private long behindAt = 0, loggedTo = 0, popupSince = 0;
+    private volatile String popupPkg = null, lastBlockedPkg = null;
+    private boolean somethingElseShowing(String p) {
+        for (java.util.Map.Entry<String, long[]> en : vis.entrySet()) {
+            String k = en.getKey(); long[] v = en.getValue();
+            if (k.equals(p) || k.equals(getPackageName()) || k.contains("systemui")) continue;
+            if ((v[0] == 1 || v[0] == 2) && System.currentTimeMillis() - v[1] < 30 * 60_000L) return true;
+        }
+        return false;
+    }
+    /** Apps that only ever show a small box over another app (permission prompts, share sheets, account pickers).
+     *  Only when one of these is "in front" can a paused blocked app still be on screen behind it. */
+    private static boolean dialogHost(String p) {
+        if (p == null || p.isEmpty()) return false;
+        return p.contains("permissioncontroller") || p.contains("intentresolver") || p.equals("android") || p.equals("com.google.android.gms")
+                || p.contains("packageinstaller") || p.equals("com.android.chooser") || p.equals("com.samsung.android.app.sharelive");
     }
     private String pausedBlocked(long now) {
         for (java.util.Map.Entry<String, long[]> en : vis.entrySet()) {

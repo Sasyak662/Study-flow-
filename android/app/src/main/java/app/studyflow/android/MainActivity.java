@@ -525,6 +525,8 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public boolean lockStrict() { return Lock.strict(MainActivity.this); }
+        /** The Focus Lock report as text, to show on screen. */
+        @JavascriptInterface public String lockReportText() { if (!trusted()) return ""; return Lock.report(MainActivity.this); }
         /** Copies the Focus Lock report and opens the share sheet, so it can be pasted or sent. */
         @JavascriptInterface public void shareLockReport() {
             if (!trusted()) return;
