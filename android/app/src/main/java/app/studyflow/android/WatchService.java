@@ -136,6 +136,8 @@ public class WatchService extends Service {
         // once the blocked app is gone, the focus screen clears itself after a few seconds
         String fp = bad ? null : floatingBlocked(now);
         floatPkg = fp;
+        // the blocked app is "in front" only because its pop-up window was tapped: treat it as a pop-up, not full screen
+        if (bad && BlockService.floating(front)) { fp = front; floatPkg = fp; bad = false; }
         if (fp != null) { coverFloating(fp, now); return; }
         if (now - floatTry > 60000) floatTries = 0; floatStart = 0;   // at most 2 pull-backs a minute, so a pop-up can never make the app bounce
         if (floatBanner != null) ui.post(this::hideFloatBanner);
@@ -186,12 +188,8 @@ public class WatchService extends Service {
         // strict mode already has a "Blocked" cover laid over this window: no banner, no pulling it to full screen
         if (BlockService.covering(fp)) { floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
         ui.post(() -> showFloatBanner(fp));
-        if (now < graceUntil) return;
-        // at most 2 tries per pop-up (8 s apart): after that only the banner and the paused sound remain
-        if (floatTries >= 2 || now - floatTry < 8000) return;
-        floatTry = now; floatTries++;
-        android.util.Log.i("SXWatch", "FLOAT " + fp + " try " + floatTries);
-        try { Intent li = getPackageManager().getLaunchIntentForPackage(fp); if (li != null) startActivity(li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
+        // Never pull the pop-up to full screen (that made it "zoom in" and fight with the person): the banner and the
+        // paused sound stay, and Strict mode lays a "Blocked" cover exactly over the window.
     }
     private android.view.View floatBanner;
     private String floatBannerPkg;

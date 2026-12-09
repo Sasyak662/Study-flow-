@@ -45,6 +45,32 @@ public class BlockService extends AccessibilityService {
     }
     private volatile String coveredPkg = null;
 
+    /** Is this app on screen only in a pop-up / split-screen / picture-in-picture window right now? (Strict mode only) */
+    static boolean floating(String pkg) {
+        BlockService s = me;
+        if (s == null || s.off || pkg == null || Build.VERSION.SDK_INT < 24) return false;
+        if (pkg.equals(s.coveredPkg)) return true;
+        try {
+            Rect full = s.screen();
+            for (AccessibilityWindowInfo w : s.getWindows()) {
+                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r == null || r.getPackageName() == null || !pkg.equals(r.getPackageName().toString())) continue;
+                Rect b = new Rect(); w.getBoundsInScreen(b);
+                return isSmall(b, full) || (Build.VERSION.SDK_INT >= 26 && w.isInPictureInPictureMode());
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+    static boolean isSmall(Rect b, Rect full) { return !(b.width() >= full.width() * 0.97f && b.height() >= full.height() * 0.9f); }
+    private Rect screen() {
+        Rect full = new Rect();
+        try { if (Build.VERSION.SDK_INT >= 30 && wm != null) { full.set(wm.getCurrentWindowMetrics().getBounds()); return full; } } catch (Exception ignored) {}
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        full.set(0, 0, dm.widthPixels, dm.heightPixels);
+        return full;
+    }
+
     @Override protected void onServiceConnected() {
         super.onServiceConnected();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -89,12 +115,7 @@ public class BlockService extends AccessibilityService {
         String cov = null;
         try {
             List<AccessibilityWindowInfo> ws = getWindows();
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            Rect full = new Rect(); boolean gotFull = false;
-            try {
-                if (Build.VERSION.SDK_INT >= 30) { full.set(wm.getCurrentWindowMetrics().getBounds()); gotFull = true; }
-            } catch (Exception ignored) {}
-            if (!gotFull) full.set(0, 0, dm.widthPixels, dm.heightPixels);
+            Rect full = screen();
             for (AccessibilityWindowInfo w : ws) {
                 AccessibilityNodeInfo r = w.getRoot();
                 String pkg = r != null && r.getPackageName() != null ? r.getPackageName().toString() : "";
@@ -104,7 +125,7 @@ public class BlockService extends AccessibilityService {
                 Rect b = new Rect(); w.getBoundsInScreen(b);
                 if (b.width() < dp(60) || b.height() < dp(60)) continue;
                 boolean pip = Build.VERSION.SDK_INT >= 26 && w.isInPictureInPictureMode();
-                boolean fullScreen = b.width() >= full.width() * 0.97f && b.height() >= full.height() * 0.9f;
+                boolean fullScreen = !isSmall(b, full);
                 if (fullScreen && !pip) continue;   // a full-screen blocked app is handled by the normal Focus Lock
                 keep.add(w.getId());
                 cov = pkg;
