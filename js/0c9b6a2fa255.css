@@ -18,3 +18,6 @@ html body #kqHome.kqz>#sfDQ,html body #kqHome.kqz>.kq-sec,html body #kqHome.kqz>
 #sfMineMore{display:block;width:100%;margin:10px 0 18px;height:46px;border-radius:14px;border:1.5px solid #cfdaf3;background:#fff;color:#1546d2;font:800 14px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
 /* smoother scrolling: no live blur behind the quiz maker card */
 #page-quiz .kq-ai{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* laptop speed: no live blur behind small chips and bars (each one is redrawn on every scroll frame) */
+@media (min-width:900px){.pl-chip,.fx-today,.fx-pm,.fx-stop,.sxh-chips button,#page-upload.upz .up-chips>*,.pp-bar,.kq-res{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
