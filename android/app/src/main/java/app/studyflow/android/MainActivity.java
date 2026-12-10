@@ -472,6 +472,19 @@ public class MainActivity extends Activity {
                 return out.toString();
             } catch (Exception e) { return "[]"; }
         }
+        /** An app's real icon as a small PNG "data:" picture (48 dp), for the app lists on the Focus Lock page. */
+        @JavascriptInterface public String appIcon(String pkg) {
+            try {
+                android.graphics.drawable.Drawable d = getPackageManager().getApplicationIcon(pkg);
+                int px = Math.round(48 * getResources().getDisplayMetrics().density);
+                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas cv = new android.graphics.Canvas(b);
+                d.setBounds(0, 0, px, px); d.draw(cv);
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+                return "data:image/png;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
         /** Every app with a home-screen icon: [{"pkg":"..","label":"YouTube","on":true}] (on = always blocked in focus). */
         @JavascriptInterface public String allApps() {
             try {

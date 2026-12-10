@@ -263,12 +263,19 @@ public class WatchService extends Service {
         if (v != null && v[0] != 1) { vis.remove(fp); floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
         // strict mode already has a "Blocked" cover laid over this window: no banner, no pulling it to full screen
         if (BlockService.covering(fp)) { floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
+        // the cover was lifted for a few seconds so the pop-up can be closed, moved or resized
+        if (now < peekUntil) { ui.post(this::hideFloatBanner); return; }
+        // never let a cover hang on forever from an old "on screen" record: after 3 minutes it needs fresh news from the app
+        if (floatBanner != null && now - coverSince > 180_000 && v != null && v[1] < coverSince) { vis.remove(fp); ui.post(this::hideFloatBanner); return; }
         ui.post(() -> showFloatBanner(fp));
-        // Never pull the pop-up to full screen (that made it "zoom in" and fight with the person): the banner and the
-        // paused sound stay, and Strict mode lays a "Blocked" cover exactly over the window.
     }
+    private long peekUntil = 0, coverSince = 0;
     private android.view.View floatBanner;
     private String floatBannerPkg;
+    /** A blocked app in a pop-up (floating) or split-screen window. Android does not tell an app where another app's
+     *  pop-up is, so the whole screen gets a "blocked" cover (pop-ups float above everything else, only covers go
+     *  higher). A button lifts the cover for 6 seconds, so the pop-up can be closed, moved or resized; if it is still
+     *  open after that, the cover comes back. The phone's Home / Back / Recent apps keep working, payment apps clear it. */
     private void showFloatBanner(String pkg) {
         if (!Lock.hasOverlay(this)) return;
         if (floatBanner != null && pkg.equals(floatBannerPkg)) return;
@@ -277,18 +284,40 @@ public class WatchService extends Service {
         if (wm == null) return;
         String name = pkg;
         try { name = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0))); } catch (Exception ignored) {}
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER);
+        box.setPadding(dp(32), dp(32), dp(32), dp(32));
+        box.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xF20C1636, 0xF2050A1A}));
+        box.setClickable(true);
+        android.widget.TextView lock = new android.widget.TextView(this);
+        lock.setText("\uD83D\uDD12"); lock.setTextSize(44); lock.setGravity(android.view.Gravity.CENTER);
+        box.addView(lock);
         android.widget.TextView t = new android.widget.TextView(this);
-        t.setText("\uD83D\uDD12  " + name + " is blocked during your focus session \u2014 close its pop-up window");
-        t.setTextColor(0xFFFFFFFF); t.setTextSize(13.5f); t.setPadding(dp(16), dp(10), dp(16), dp(10));
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xF01B2A55); bg.setCornerRadius(dp(18)); t.setBackground(bg);
-        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-2, -2,
+        t.setText(name + " is blocked during focus");
+        t.setTextColor(0xFFFFFFFF); t.setTextSize(22); t.setGravity(android.view.Gravity.CENTER);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setPadding(0, dp(14), 0, 0);
+        box.addView(t);
+        android.widget.TextView s2 = new android.widget.TextView(this);
+        s2.setText("It\u2019s open in a pop-up window. Close it to get your screen back.");
+        s2.setTextColor(0xFFB8C4E6); s2.setTextSize(15); s2.setGravity(android.view.Gravity.CENTER); s2.setPadding(0, dp(8), 0, dp(26));
+        box.addView(s2);
+        android.widget.TextView b = new android.widget.TextView(this);
+        b.setText("Close or move the pop-up");
+        b.setTextColor(0xFF0C1636); b.setTextSize(16); b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        b.setGravity(android.view.Gravity.CENTER); b.setPadding(dp(26), dp(14), dp(26), dp(14));
+        android.graphics.drawable.GradientDrawable bb = new android.graphics.drawable.GradientDrawable(); bb.setColor(0xFFFFFFFF); bb.setCornerRadius(dp(26)); b.setBackground(bb);
+        b.setOnClickListener(vv -> { peekUntil = System.currentTimeMillis() + 6000; Lock.log(this, "pop-up cover lifted for 6 s: " + pkg); hideFloatBanner(); hushMedia(); });
+        box.addView(b);
+        android.widget.TextView s3 = new android.widget.TextView(this);
+        s3.setText("You get 6 seconds to close, move or resize it.");
+        s3.setTextColor(0xFF8794BA); s3.setTextSize(13); s3.setGravity(android.view.Gravity.CENTER); s3.setPadding(0, dp(10), 0, 0);
+        box.addView(s3);
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-1, -1,
                 Build.VERSION.SDK_INT >= 26 ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : android.view.WindowManager.LayoutParams.TYPE_PHONE,
-                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 android.graphics.PixelFormat.TRANSLUCENT);
-        lp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
-        lp.y = dp(48);
-        try { wm.addView(t, lp); floatBanner = t; floatBannerPkg = pkg; } catch (Exception ignored) { floatBanner = null; }
+        try { wm.addView(box, lp); floatBanner = box; floatBannerPkg = pkg; coverSince = System.currentTimeMillis(); Lock.log(this, "pop-up cover: " + pkg); } catch (Exception ignored) { floatBanner = null; }
     }
     private void hideFloatBanner() {
         if (floatBanner == null) return;
