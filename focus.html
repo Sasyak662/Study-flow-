@@ -579,8 +579,8 @@ html,body{height:100%;margin:0;padding:0!important;overflow:hidden;background:#0
   <!-- SETUP -->
   <section class="scr setup" id="s-setup" hidden>
     <div class="body">
-      <div class="prog" id="prog"><i></i><i></i><i></i></div>
-      <div class="hero2"><span class="orb"><svg class="i"><use href="#i-lock"/></svg></span><div><h1 style="font-size:23px;margin:0">Set up Focus Lock</h1><span style="color:var(--mut);font-size:14px">Three switches. About a minute.</span></div></div>
+      <div class="prog" id="prog"><i></i><i></i><i></i><i class="p4"></i></div>
+      <div class="hero2"><span class="orb"><svg class="i"><use href="#i-lock"/></svg></span><div><h1 style="font-size:23px;margin:0">Set up Focus Lock</h1><span style="color:var(--mut);font-size:14px"><span id="permN">Three</span> switches. About a minute.</span></div></div>
       <div id="pl" style="display:grid;gap:8px"></div>
       <div style="display:flex;gap:10px;color:var(--mut);font-size:12.5px;line-height:1.5;margin:4px 2px"><svg class="i"><use href="#i-shield"/></svg><span>We only check which app is open. Nothing leaves your phone.</span></div>
     </div>
@@ -757,11 +757,13 @@ function renderStats(){var t=new Date(),wk=[],tot=0;for(var k=6;k>=0;k--){var d=
  api('/api/league',{}).then(function(j){var rows=(j&&j.rows)||[];lg.innerHTML=rows.slice(0,8).map(function(r,i){return '<div class="lg'+(r.me?' me':'')+'"><span class="rk">'+(i+1)+'</span><span class="faces"><i style="background:'+colOf(r.name)+'">'+esc((r.name||'?')[0])+'</i></span><b>'+(r.me?'You':esc(r.name))+'</b><em>'+r.pts+' pts</em></div>'}).join('')||'<div class="lg"><b>Add friends in the league to compete</b></div>'})}
 /* ---- setup (real permissions) ---- */
 var PERM=[['usage','Usage access','Lets StudyStarx see which app is open'],['overlay','Display over other apps','Shows the blocked screen and timer'],['battery','Keep it running','Stops your phone switching Focus Lock off']];
+/* newer app (build 54+): one more switch, once, so a blocked app's pop-up window gets a cover that moves and resizes with it */
+if(N&&N.appIcon)PERM.push(['acc','Cover pop-up windows','Blocked apps stay blocked in pop-up windows. Switch it on once.']);
 function perms(){return N&&N.permState?J(N.permState(),{}):{}}
 function nextPerm(){var p=perms();for(var i=0;i<PERM.length;i++)if(!p[PERM[i][0]])return PERM[i];return null}
 var missed={},asked=null;
-function renderPerm(){var p=perms(),n=nextPerm();$('#pl').innerHTML=PERM.map(function(x,i){var d=p[x[0]],now=n&&n[0]===x[0],w=missed[x[0]]&&!d;return '<div class="pi'+(d?' done':'')+(now?' now':'')+'"><span class="st">'+(d?ico('i-check'):(i+1))+'</span><div><b>'+x[1]+'</b><span'+(w?' class="warn"':'')+'>'+(w?'Still off. Tap below and we’ll show you again.':d?'On':x[2])+'</span></div></div>'}).join('');
- $$('#prog i').forEach(function(x,i){x.classList.toggle('on',!!p[PERM[i][0]])});$('#permGo').textContent=n?'Turn on '+n[1].toLowerCase():'Start focus'}
+function renderPerm(){var p=perms(),n=nextPerm();$('#pl').innerHTML=PERM.map(function(x,i){var d=p[x[0]],now=n&&n[0]===x[0],w=missed[x[0]]&&!d;return '<div class="pi'+(d?' done':'')+(now?' now':'')+'"><span class="st">'+(d?ico('i-check'):(i+1))+'</span><div><b>'+x[1]+'</b><span'+(w?' class="warn"':'')+'>'+(w?(x[0]==='acc'?'Still off. If it said “Restricted setting”: tap below, then ⋮ (top right) → Allow restricted settings, then try again.':'Still off. Tap below and we’ll show you again.'):d?'On':x[2])+'</span></div></div>'}).join('');
+ $$('#prog i').forEach(function(x,i){if(!PERM[i]){x.style.display='none';return}x.classList.toggle('on',!!p[PERM[i][0]])});var pn=$('#permN');if(pn)pn.textContent=PERM.length===4?'Four':'Three';$('#permGo').textContent=n?'Turn on '+n[1].toLowerCase():'Start focus'}
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;APPS=null;if(!$('#s-setup').hidden){if(asked){var p=perms();if(!p[asked])missed[asked]=1;else toast(PERM.filter(function(x){return x[0]===asked})[0][1]+' is on');asked=null}renderPerm();if(!nextPerm()){show('focus');toast('All set. Start your first session.')}}else if(!$('#s-limits').hidden)renderLims();syncRun()});
 /* ---- session ---- */
 var timer=null,info=null,startBlocks=0;
@@ -837,7 +839,7 @@ document.addEventListener('click',function(e){var t=e.target,b;
   ST[k]=!ST[k];save();if(k==='float'&&N&&N.setPill)N.setPill(!!ST.float);b.classList.toggle('on',!!ST[k]);b.setAttribute('aria-checked',!!ST[k]);return}
  if(t.closest('.add')){if(t.closest('#s-limits')){sheet(SH.limit());return}if(!isPlus()){needPlus('Focus Lock schedules');return}sheet(SH.sched(null));return}
  if(t.closest('[data-go=start]')||t.closest('#permGo')&&!nextPerm()){start();return}
- if(t.closest('#permGo')){var n=nextPerm();asked=n[0];N&&N.openPerm&&N.openPerm(n[0]);return}
+ if(t.closest('#permGo')){var n=nextPerm();asked=n[0];N&&N.openPerm&&N.openPerm(n[0]==='acc'&&missed.acc&&!missed.accInfo&&(missed.accInfo=1)?'appinfo':n[0]);return}
  if(t.closest('#pauseB')){if(info&&info.strict){toast('Strict mode is on. Keep going!');return}if(info&&info.pause>Date.now()){N.endPause&&N.endPause();toast('Back to focus')}else{N.pauseBlock&&N.pauseBlock(5);toast('5-minute break. Blocking comes back by itself.')}setTimeout(syncRun,300);return}
  if(t.closest('#leave')){N&&N.leaveApp?N.leaveApp():toast('Press Home — the timer stays at the top');return}
  if(t.closest('#endB')){if(info&&info.strict)return;ask('End this session?','Your focus time so far is saved.','End session',function(){N.stopBlock&&N.stopBlock();finish(false)});return}

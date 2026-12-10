@@ -263,6 +263,8 @@ public class WatchService extends Service {
         if (v != null && v[0] != 1) { vis.remove(fp); floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
         // strict mode already has a "Blocked" cover laid over this window: no banner, no pulling it to full screen
         if (BlockService.covering(fp)) { floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
+        // the pop-up cover is switched on: it lays its cover exactly over the window (it can still be moved/resized)
+        if (BlockService.me != null && Lock.serviceEnabled(this)) { ui.post(this::hideFloatBanner); return; }
         // the cover was lifted for a few seconds so the pop-up can be closed, moved or resized
         if (now < peekUntil) { ui.post(this::hideFloatBanner); return; }
         // never let a cover hang on forever from an old "on screen" record: after 3 minutes it needs fresh news from the app
