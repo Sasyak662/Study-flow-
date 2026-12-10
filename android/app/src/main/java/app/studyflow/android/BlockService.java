@@ -23,12 +23,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Pop-up cover. During any focus session (and while a daily limit or schedule is blocking an app): a blocked app in a floating (pop-up), split-screen or
+/** Strict mode helper. Only during a strict focus session: a blocked app in a floating (pop-up), split-screen or
  *  picture-in-picture window gets a "Blocked" cover laid exactly over it, and the cover follows the window when it
  *  is moved or resized. The window's edges and top bar stay free, so it can still be dragged, resized or closed.
  *
- *  It is switched on once and stays on (it never switches itself off, so nobody has to switch it on again). Outside a
- *  session it does nothing. Payment, bank and other sensitive apps are never covered or touched. */
+ *  Payment and bank apps (PhonePe, GPay, Paytm, banks) refuse to work while Accessibility is on for an app from
+ *  outside the Play Store, so the moment one opens, this switches itself off (normal Focus Lock keeps running).
+ *  It also switches itself off when the session ends. Android only lets the person switch it back on. */
 public class BlockService extends AccessibilityService {
     static volatile BlockService me;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -44,7 +45,7 @@ public class BlockService extends AccessibilityService {
     }
     private volatile String coveredPkg = null;
 
-    /** Is this app on screen only in a pop-up / split-screen / picture-in-picture window right now? */
+    /** Is this app on screen only in a pop-up / split-screen / picture-in-picture window right now? (Strict mode only) */
     static boolean floating(String pkg) {
         BlockService s = me;
         if (s == null || s.off || pkg == null || Build.VERSION.SDK_INT < 24) return false;
@@ -79,22 +80,22 @@ public class BlockService extends AccessibilityService {
         ui.postDelayed(this::tick, 1000);
     }
 
-    /** every few seconds: refresh the covers (none outside a session) */
+    /** every few seconds: session over, or not strict any more -> switch off; else refresh the covers */
     private void tick() {
         if (off) return;
-        if (on()) scan(); else if (!covers.isEmpty()) removeAll();
+        // not in a strict session: switch off (a 2-minute grace lets it be switched on just before a session starts)
+        if (!Lock.strict(this)) { if (Lock.active(this) || System.currentTimeMillis() - connAt > 120_000) { turnOff(); return; } }
+        else scan();
         ui.postDelayed(this::tick, 3000);
     }
-    /** something can be blocked right now: a focus session, or a daily limit / schedule */
-    private boolean on() { return Lock.active(this) || Lock.hasRules(this); }
     private long connAt = 0;
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (off || e == null) return;
         CharSequence p = e.getPackageName();
-        // a payment / bank app: get out of its way at once (nothing of ours on screen)
-        if (p != null && Lock.isPay(p.toString())) { removeAll(); return; }
-        if (!on()) { if (!covers.isEmpty()) removeAll(); return; }
+        // a payment / bank app: get out of its way at once
+        if (p != null && Lock.isPay(p.toString())) { turnOff(); return; }
+        if (!Lock.strict(this)) return;
         int t = e.getEventType();
         if (t == AccessibilityEvent.TYPE_WINDOWS_CHANGED || t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) scan();
     }
@@ -119,7 +120,7 @@ public class BlockService extends AccessibilityService {
             for (AccessibilityWindowInfo w : ws) {
                 AccessibilityNodeInfo r = w.getRoot();
                 String pkg = r != null && r.getPackageName() != null ? r.getPackageName().toString() : "";
-                if (Lock.isPay(pkg) && w.isActive()) { removeAll(); return; }
+                if (Lock.isPay(pkg)) { turnOff(); return; }
                 if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
                 if (pkg.isEmpty() || pkg.equals(getPackageName()) || !Lock.isBlocked(this, pkg)) continue;
                 Rect b = new Rect(); w.getBoundsInScreen(b);
@@ -182,7 +183,7 @@ public class BlockService extends AccessibilityService {
         box.addView(t);
         if (!small) {
             TextView s = new TextView(this);
-            s.setText("Focus session — back to studying!");
+            s.setText("Strict focus session — back to studying!");
             s.setTextColor(0xFFB8C4E6); s.setTextSize(13); s.setGravity(Gravity.CENTER);
             s.setPadding(0, dp(4), 0, 0);
             box.addView(s);

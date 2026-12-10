@@ -758,7 +758,7 @@ function renderStats(){var t=new Date(),wk=[],tot=0;for(var k=6;k>=0;k--){var d=
 /* ---- setup (real permissions) ---- */
 var PERM=[['usage','Usage access','Lets StudyStarx see which app is open'],['overlay','Display over other apps','Shows the blocked screen and timer'],['battery','Keep it running','Stops your phone switching Focus Lock off']];
 /* newer app (build 54+): one more switch, once, so a blocked app's pop-up window gets a cover that moves and resizes with it */
-if(N&&N.appIcon)PERM.push(['acc','Cover pop-up windows','Blocked apps stay blocked in pop-up windows. Switch it on once.']);
+
 function perms(){return N&&N.permState?J(N.permState(),{}):{}}
 function nextPerm(){var p=perms();for(var i=0;i<PERM.length;i++)if(!p[PERM[i][0]])return PERM[i];return null}
 var missed={},asked=null;

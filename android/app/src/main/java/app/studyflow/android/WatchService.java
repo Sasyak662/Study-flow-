@@ -257,19 +257,14 @@ public class WatchService extends Service {
     private void coverFloating(String fp, long now) {
         if (floatTries == 0 && floatStart == 0) floatStart = now;
         if (shield != null) ui.post(this::hideShield);
-        if (now - floatHush > 2000) { floatHush = now; hushMedia(); }
         long[] v = vis.get(fp);
         // it is no longer on screen: forget it
         if (v != null && v[0] != 1) { vis.remove(fp); floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
         // strict mode already has a "Blocked" cover laid over this window: no banner, no pulling it to full screen
         if (BlockService.covering(fp)) { floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
-        // the pop-up cover is switched on: it lays its cover exactly over the window (it can still be moved/resized)
-        if (BlockService.me != null && Lock.serviceEnabled(this)) { ui.post(this::hideFloatBanner); return; }
-        // the cover was lifted for a few seconds so the pop-up can be closed, moved or resized
-        if (now < peekUntil) { ui.post(this::hideFloatBanner); return; }
-        // never let a cover hang on forever from an old "on screen" record: after 3 minutes it needs fresh news from the app
-        if (floatBanner != null && now - coverSince > 180_000 && v != null && v[1] < coverSince) { vis.remove(fp); ui.post(this::hideFloatBanner); return; }
-        ui.post(() -> showFloatBanner(fp));
+        // Otherwise a pop-up (floating) window of a blocked app is left to work: only full screen is blocked
+        // (a pop-up made full screen is caught above and blocked like any app).
+        ui.post(this::hideFloatBanner);
     }
     private long peekUntil = 0, coverSince = 0;
     private android.view.View floatBanner;
