@@ -199,6 +199,33 @@ module.exports = async (req, res) => {
     // ---------- Quiz party: play a quiz live with friends (room code, no AI used) ----------
     if (String(b.action || '').startsWith('party_')) return party(req, res, b);
     if (b.action === 'chapters') return chapters(req, res, b);
+    // ---------- Share a quiz: a short link anyone can open and play (kept 6 months) ----------
+    if (b.action === 'share_put') {
+      const email = readSession(req);
+      if (!email) return send(res, 401, { error: 'Sign in to share quizzes.' });
+      const questions = cleanQuiz(b.quiz);
+      if (questions.length < 3) return send(res, 400, { error: 'This quiz is too short to share.' });
+      const body = JSON.stringify({ title: clip(b.quiz && b.quiz.title, 120) || 'Quiz', subject: clip(b.quiz && b.quiz.subject, 60), by: clip(b.by, 40), questions, at: Date.now() });
+      const sig = crypto.createHash('sha1').update(email + '|' + body.replace(/"at":\d+/, '')).digest('hex').slice(0, 12);
+      const known = await cmd('GET', 'qs:sig:' + sig);
+      if (known) { cmd('EXPIRE', 'qs:' + known, 15552000).catch(() => {}); return send(res, 200, { id: known }); }
+      const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      let id = '';
+      for (let t = 0; t < 5; t++) {
+        id = Array.from(crypto.randomBytes(6), x => ABC[x % ABC.length]).join('');
+        const ok = await cmd('SET', 'qs:' + id, body, 'EX', 15552000, 'NX');
+        if (ok) break; id = '';
+      }
+      if (!id) return send(res, 500, { error: 'Could not make a link. Try again.' });
+      cmd('SET', 'qs:sig:' + sig, id, 'EX', 15552000).catch(() => {});
+      return send(res, 200, { id });
+    }
+    if (b.action === 'share_get') {
+      const id = String(b.id || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      const q = id ? await getJSON('qs:' + id) : null;
+      if (!q) return send(res, 404, { error: 'This quiz link has expired or is wrong.' });
+      return send(res, 200, { quiz: q });
+    }
     const topic = clip(b.topic, 120), subject = clip(b.subject, 60), diff = diffOf(b.difficulty), level = clip(b.level, 40);
     if (!norm(topic)) return send(res, 400, { error: 'Type a topic.' });
     const key = keyFor(topic, subject, diff, level);
