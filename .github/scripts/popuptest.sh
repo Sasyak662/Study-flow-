@@ -41,9 +41,16 @@ adb shell input keyevent KEYCODE_HOME; sleep 2
 # a not-blocked app full screen in front (Settings), then Chrome in a pop-up window on top of it
 adb shell am start -n com.android.settings/.Settings; sleep 3
 adb logcat -c
-adb shell am start --windowingMode 5 -a android.intent.action.VIEW -d "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" com.android.chrome; sleep 10
+adb shell am start --windowingMode 5 -a android.intent.action.VIEW -d "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" com.android.chrome; sleep 10
+T=$(adb shell am stack list 2>/dev/null | tr -d '\r' | grep -i chrome | grep -oE "taskId=[0-9]+" | head -1 | cut -d= -f2)
+[ -z "$T" ] && T=$(adb shell dumpsys activity activities | tr -d '\r' | grep -E "Task\{.*com.android.chrome" | grep -oE "#[0-9]+" | head -1 | tr -d '#')
+SZ=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1); W=${SZ%x*}; H=${SZ#*x}
+echo "screen $SZ chrome task $T" | tee shots/result.txt
+adb shell am task resize $T $((W/8)) $((H/2)) $((W*7/8)) $((H*7/8)) || adb shell cmd activity task resize $T $((W/8)) $((H/2)) $((W*7/8)) $((H*7/8))
+sleep 3
+adb shell dumpsys activity services app.studyflow.android | grep -E "ServiceRecord" | tee -a shots/result.txt
 adb exec-out screencap -p > shots/1-popup-opened.png
-adb shell dumpsys activity activities | grep -E "windowingMode=5|mode=freeform" | head -5 | tee shots/result.txt
+adb shell dumpsys activity activities | grep -E "windowingMode=5|mode=freeform" | head -3 | tee -a shots/result.txt
 # press play in the pop-up a few times (centre of the Chrome window), check the media state after each
 B=$(adb shell dumpsys window windows | tr -d '\r' | grep -A40 "com.android.chrome" | grep -oE "mFrame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1)
 echo "chrome frame: $B" | tee -a shots/result.txt
@@ -52,10 +59,10 @@ if [ -n "$4" ]; then CX=$(( ($1 + $3) / 2 )); CY=$(( ($2 + $4) / 2 )); else CX=5
 adb shell dumpsys window windows | tr -d '\r' | grep -E "Window #.*chrome|mFrame|isVisible|mHasSurface" | grep -A3 chrome | head -12 | tee -a shots/result.txt
 for k in 1 2 3; do
   adb shell input tap ${CX:-540} ${CY:-900}; sleep 0.4
-  adb shell dumpsys media_session | grep -E "package=|state=PlaybackState" | head -8 | tee -a shots/result.txt
+  adb shell dumpsys media_session | grep -A3 "package=com.android.chrome" | grep -E "state=PlaybackState" | cut -c1-90 | head -2 | tee -a shots/result.txt
   sleep 3
   echo "--- 3 s after play tap $k ---" | tee -a shots/result.txt
-  adb shell dumpsys media_session | grep -E "package=|state=PlaybackState" | head -8 | tee -a shots/result.txt
+  adb shell dumpsys media_session | grep -A3 "package=com.android.chrome" | grep -E "state=PlaybackState" | cut -c1-90 | head -2 | tee -a shots/result.txt
   adb exec-out screencap -p > shots/2-after-play-$k.png
 done
 echo "=== chrome window still open? ===" | tee -a shots/result.txt
@@ -64,5 +71,5 @@ adb shell dumpsys activity activities | grep -E "com.android.chrome" | head -3 |
 adb shell am start -n com.android.settings/.Settings; sleep 3
 adb shell dumpsys window | grep -E "mCurrentFocus" | tee -a shots/result.txt
 adb exec-out screencap -p > shots/3-settings.png
-adb logcat -d | grep -iE "SXWatch|studyflow|AndroidRuntime|FATAL|START u0" | cut -c1-220 | tail -60 > shots/log.txt || true
+adb logcat -d | grep -E "SXLock|FATAL|AndroidRuntime: (FATAL|java)|START u0.*chrome" | cut -c1-220 | tail -60 > shots/log.txt || true
 exit 0
