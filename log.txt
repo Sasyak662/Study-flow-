@@ -1,0 +1,27 @@
+12-11 04:19:22.397   501   533 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extra
+12-11 04:19:25.675  4870  4870 I SXTest  : OPEN_SETTINGS
+12-11 04:19:25.754   501  3119 I ActivityTaskManager: START u0 {act=android.intent.action.DIAL flg=0x10000000 cmp=com.android.dialer/.main.impl.MainActivity} from uid 0
+12-11 04:19:28.686   501  1697 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10040000 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity} from uid 
+12-11 04:19:28.703   501  3119 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10010000 cmp=app.studyflow.android/.MainActivity} from uid 10167
+12-11 04:19:28.709   501  3119 I ActivityTaskManager: START u0 {flg=0x20050000 cmp=app.studyflow.android/.BlockedActivity (has extras)} from uid 10167
+12-11 04:19:28.748   501  3119 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10040000 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity} from uid 
+12-11 04:19:28.764   501  3117 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10010000 cmp=app.studyflow.android/.MainActivity} from uid 10167
+12-11 04:19:28.764   501  3117 I ActivityTaskManager: START u0 {flg=0x20050000 cmp=app.studyflow.android/.BlockedActivity (has extras)} from uid 10167
+12-11 04:19:28.775   501  3122 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10040000 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity} from uid 
+12-11 04:19:28.788   501  3124 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10010000 cmp=app.studyflow.android/.MainActivity} from uid 10167
+12-11 04:19:28.789   501  3124 I ActivityTaskManager: START u0 {flg=0x20050000 cmp=app.studyflow.android/.BlockedActivity (has extras)} from uid 10167
+12-11 04:19:38.919   501  3117 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10040000 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity} from uid 
+12-11 04:19:38.948   501  3117 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10010000 cmp=app.studyflow.android/.MainActivity} from uid 10167
+12-11 04:19:38.948   501  3117 I ActivityTaskManager: START u0 {flg=0x20050000 cmp=app.studyflow.android/.BlockedActivity (has extras)} from uid 10167
+12-11 04:19:46.022  5742  5742 I SXTest  : REOPEN_SETTINGS
+12-11 04:19:46.035   501  1737 I ActivityTaskManager: START u0 {act=android.intent.action.DIAL flg=0x10000000 cmp=com.android.dialer/.main.impl.MainActivity} from uid 0
+12-11 04:19:46.148   501  1737 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10040000 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity} from uid 
+12-11 04:19:46.159   501  1567 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10010000 cmp=app.studyflow.android/.MainActivity} from uid 10167
+12-11 04:19:46.160   501  1567 I ActivityTaskManager: START u0 {flg=0x20050000 cmp=app.studyflow.android/.BlockedActivity (has extras)} from uid 10167
+12-11 04:19:52.637  5817  5817 I SXTest  : PRESS_HOME
+12-11 04:19:52.766   501   533 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extra
+12-11 04:19:57.199  5844  5844 I SXTest  : RECENTS
+12-11 04:20:01.354  6025  6025 I SXTest  : RECENTS_TAPPED
+12-11 04:20:10.606   501   533 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extra
+12-11 04:20:13.127  6078  6078 I SXTest  : OPEN_UNBLOCKED
+12-11 04:20:13.137   501   818 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.android.settings/.Settings} from uid 0
