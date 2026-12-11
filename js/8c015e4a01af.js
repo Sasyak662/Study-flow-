@@ -1,7 +1,7 @@
 /* I'm lost: diagrams for the steps that are easier to SEE.
    A lesson shows "Show diagrams · 1 credit". After that, the steps that need a picture get "🎬 Show me";
    tapping it plays that step's animated flow diagram right under it (any other open diagram closes).
-   Diagrams are kept with the saved lesson, so reopening it is free. The credit is used even if drawing fails. Uses window.sfViz (0a655253a51f.js). */
+   Diagrams are kept with the saved lesson, so reopening it is free. The credit is used even if drawing fails. Uses window.sfViz (c889f469960e.js). */
 (function(){
   if (window.__sfLViz) return; window.__sfLViz = 1;
   var KEY = 'sf-lost-v1';
@@ -76,6 +76,7 @@
   function setup(){
     var ol = document.querySelector('#page-lost .lo-steps'); if (!ol || ol.dataset.lv) return;
     var it = current(); if (!it) return;
+    if (it.viz && it.viz.v !== 2) delete it.viz; // older diagrams (before Venn diagrams) are drawn again
     ol.dataset.lv = '1'; bar(ol, it); if (it.viz) decorate(ol, it);
   }
   new MutationObserver(function(){ setup(); }).observe(document.body, { childList: true, subtree: true });

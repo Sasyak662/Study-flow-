@@ -267,9 +267,9 @@ module.exports = async function handler(req, res) {
     if (!subj || !chap || !steps.length) return send(res, 400, { error: 'Open a lesson first.' });
     if (!S.configured()) return send(res, 503, { error: 'Diagrams need the StudyStarx server. Try again later.' });
     const kn = x => String(x || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
-    vizKey = 'sf:lviz:' + require('crypto').createHash('sha1').update([kn(sylb), kn(subj), kn(grd), kn(chap), steps.map(x => kn(x.h)).join('/')].join('|')).digest('hex');
+    vizKey = 'sf:lviz2:' + require('crypto').createHash('sha1').update([kn(sylb), kn(subj), kn(grd), kn(chap), steps.map(x => kn(x.h)).join('/')].join('|')).digest('hex');
     try { vizHit = await S.cmd('GET', vizKey); } catch (e) {}
-    body.system = 'You make simple animated flow diagrams that help a confused school student SEE one step of a lesson. For each step, decide if a diagram really helps: processes, cause and effect, cycles, input to output, parts of a system, the steps of a method, a worked example, a comparison. If a step is just a definition or a fact, give null for it.\nReturn ONLY JSON: {"steps":[null or {"title":"short title","scenes":[{"say":"one short simple sentence","nodes":[{"id":"a","label":"at most 4 words","kind":"value|step|result|idea"}],"links":[["a","b","at most 2 words"]]}]}]} with exactly one entry per step, in the same order.\nRules: 1 to 3 scenes per diagram; 2 to 5 nodes per scene, in reading order from start to end; very short labels; use real numbers and real examples; every fact must be correct for this syllabus and year. kind: value = a number or thing going in, step = something happening, result = what comes out, idea = a rule or formula.';
+    body.system = 'You make simple animated diagrams that help a confused school student SEE one step of a lesson. For each step, decide if a diagram really helps. If a step is only a definition or a fact, give null for it.\nThere are two kinds of diagram. Pick the right one:\n1. "venn" for sets, Venn diagrams, set notation, union, intersection, complement, subsets, belongs to, and probability with events or overlapping groups. Format: {"type":"venn","title":"short title","universal":"what the universal set E is","scenes":[{"say":"one short simple sentence","sets":[{"id":"A","label":"short name"}],"items":[{"label":"short item","in":["A"]}],"shade":["A"]}]}. 1 to 3 sets with ids A, B, C. items: 0 to 10 real elements, "in" lists the sets each item is inside ([] means inside E but outside every set). shade lists the regions to colour: a region is the ids of the sets it is inside joined in order (e.g. "A" = only in A, "AB" = in A and B but not C, "B" = only in B, "ABC" = in all three, "0" = outside every set but inside E). Union of A and B = ["A","AB","B"]; intersection = ["AB"]; complement of A = ["B","0"]. Use shade [] when nothing is coloured.\n2. "flow" for processes, cause and effect, cycles, input to output, the steps of a method, a worked example, parts of a system. Format: {"type":"flow","title":"short title","scenes":[{"say":"one short simple sentence","nodes":[{"id":"a","label":"at most 4 words","kind":"value|step|result|idea"}],"links":[["a","b","at most 2 words"]]}]} with 2 to 5 nodes per scene in reading order. kind: value = a number or thing going in, step = something happening, result = what comes out, idea = a rule or formula.\nReturn ONLY JSON: {"steps":[null or a diagram, one entry per step, in the same order]}. 1 to 3 scenes per diagram. Very short labels. Use real numbers and real examples. Every fact must be correct for this syllabus and year.';
     body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + '\nChapter: ' + chap + '\n\nLesson steps:\n' + steps.map((x, i) => (i + 1) + '. ' + x.h + ': ' + x.t).join('\n');
     body.json = true; body.maxTokens = 8000; body.temperature = 0.3; body.files = []; body.messages = []; body.search = false; body.codeExecution = false;
   }
@@ -542,7 +542,7 @@ module.exports = async function handler(req, res) {
     const parts = cand?.content?.parts || [];
     let text = parts.map(p => (typeof p.text === 'string' ? p.text : '')).join('').trim();
     const codeRan = parts.some(p => p.codeExecutionResult && /OK/i.test(String(p.codeExecutionResult.outcome || '')));
-    if (!text) return send(res, 502, { error: 'The AI returned an empty answer' + (cand?.finishReason ? ` (${cand.finishReason})` : '') + '.' });
+    if (!text && !viz) return send(res, 502, { error: 'The AI returned an empty answer' + (cand?.finishReason ? ` (${cand.finishReason})` : '') + '.' });
 
     const gm = cand?.groundingMetadata || {};
     const seen = new Set();
@@ -600,10 +600,31 @@ module.exports = async function handler(req, res) {
     // "I'm lost" diagrams: check the shape, keep only drawable ones, save for the next student (1 year)
     if (viz) {
       let vo = null;
-      try { const a3 = text.indexOf('{'), b3 = text.lastIndexOf('}'); vo = JSON.parse(text.slice(a3, b3 + 1)); } catch (e) {}
-      const good = d => d && Array.isArray(d.scenes) && d.scenes.length && d.scenes.every(sc => Array.isArray(sc.nodes) && sc.nodes.length >= 2);
-      if (!vo || !Array.isArray(vo.steps)) return send(res, 502, { error: 'The diagrams came back incomplete. Try again.' });
-      vo = { steps: vo.steps.map(d => good(d) ? { title: String(d.title || '').slice(0, 80), scenes: d.scenes.slice(0, 3).map(sc => ({ say: String(sc.say || '').slice(0, 160), nodes: sc.nodes.slice(0, 5).map(n => ({ id: String(n.id || '').slice(0, 12), label: String(n.label || '').slice(0, 40), kind: String(n.kind || 'step').slice(0, 8) })), links: (Array.isArray(sc.links) ? sc.links : []).slice(0, 6).map(l => [String(l[0] || '').slice(0, 12), String(l[1] || '').slice(0, 12), String(l[2] || '').slice(0, 20)]) })) } : null) };
+      const S12 = (v, n) => String(v == null ? '' : v).slice(0, n);
+      const cleanViz = d => {
+        if (!d || !Array.isArray(d.scenes) || !d.scenes.length) return null;
+        if (d.type === 'venn' || d.scenes.some(sc => Array.isArray(sc.sets))) {
+          const scenes = d.scenes.slice(0, 3).map(sc => {
+            const sets = (Array.isArray(sc.sets) ? sc.sets : []).slice(0, 3).map((x, k) => ({ id: 'ABC'[k], label: S12(x && x.label, 30), was: S12(x && x.id, 4).toUpperCase() }));
+            if (!sets.length) return null;
+            const map = {}; sets.forEach(x => { map[x.was || x.id] = x.id; });
+            const ids = sets.map(x => x.id).join('');
+            const reg = r => { r = String(r || '').toUpperCase().replace(/[^A-C0]/g, ''); if (r === '' || r === '0') return '0'; const set = new Set(r.split('').filter(c => c !== '0').map(c => map[c] || c)); return ids.split('').filter(c => set.has(c)).join('') || '0'; };
+            return { say: S12(sc.say, 160), sets: sets.map(x => ({ id: x.id, label: x.label })),
+              items: (Array.isArray(sc.items) ? sc.items : []).slice(0, 10).map(it => ({ label: S12(it && it.label, 16), in: (Array.isArray(it && it.in) ? it.in : []).map(c => map[String(c).toUpperCase()] || String(c).toUpperCase()).filter(c => ids.includes(c)) })).filter(it => it.label),
+              shade: [...new Set((Array.isArray(sc.shade) ? sc.shade : []).map(reg))].slice(0, 8) };
+          }).filter(Boolean);
+          return scenes.length ? { type: 'venn', title: S12(d.title, 80), universal: S12(d.universal, 60), scenes } : null;
+        }
+        const scenes = d.scenes.slice(0, 3).filter(sc => sc && Array.isArray(sc.nodes) && sc.nodes.length >= 2).map(sc => ({ say: S12(sc.say, 160), nodes: sc.nodes.slice(0, 5).map(n => ({ id: S12(n && n.id, 12), label: S12(n && n.label, 40), kind: S12(n && n.kind || 'step', 8) })), links: (Array.isArray(sc.links) ? sc.links : []).slice(0, 6).map(l => [S12(l && l[0], 12), S12(l && l[1], 12), S12(l && l[2], 20)]) }));
+        return scenes.length ? { type: 'flow', title: S12(d.title, 80), scenes } : null;
+      };
+      const vizOf = t => { try { const a3 = t.indexOf('{'), b3 = t.lastIndexOf('}'); const o = JSON.parse(t.slice(a3, b3 + 1)); return o && Array.isArray(o.steps) ? o : null; } catch (e) { return null; } };
+      vo = vizOf(text);
+      // answer came back broken: try again with the other models before giving up
+      for (const m of [FALLBACK, MODEL]) { if (vo || left() < 12000) break; try { const again = await callModel(m, Math.min(24000, left() - 3000), true); const t2 = ((again.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' ? x.text : '').join('').trim(); if (again.r.ok) vo = vizOf(t2); } catch (e) {} }
+      if (!vo) return send(res, 502, { error: 'The diagrams could not be drawn this time. Try again.' });
+      vo = { v: 2, steps: vo.steps.slice(0, 8).map(cleanViz) };
       text = JSON.stringify(vo);
       if (vizKey) { try { await S.cmd('SET', vizKey, text.slice(0, 30000), 'EX', 31536000); } catch (e) {} }
       return send(res, 200, { text });
