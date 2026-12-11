@@ -58,7 +58,7 @@
     draw();
     subs.forEach(function(s){ if (st.lists[s].length) fill(s); });
   }
-  function ready(s){ return (st.lists[s] || []).length > 0 && st.src[s] !== 'suggested'; }
+  function ready(s){ return (st.lists[s] || []).length > 0; }
   function draw(){
     var o = document.getElementById('sfSyl'); if (!o) return;
     var keepV = {}, foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.add : null, sy = o.scrollTop;
@@ -71,7 +71,7 @@
       (st.top ? '<div class="msg err">' + esc(st.top) + '</div>' : '') +
       st.subs.map(function(s, i){
         var L = st.lists[s] || [], ok = ready(s), t = st.typing[s];
-        var stt = st.busy === s ? '<span class="spin"></span> Reading…' : ok ? (st.src[s] === 'photo' ? '✓ ' + L.length + ' topics from your photo' : '✓ ' + L.length + ' topics') : st.src[s] === 'suggested' ? 'Check these, or add your own' : 'Needs topics';
+        var stt = st.busy === s ? '<span class="spin"></span> Reading…' : ok ? (st.src[s] === 'photo' ? '✓ ' + L.length + (L.length === 1 ? ' topic' : ' topics') + ' from your photo' : st.src[s] === 'suggested' ? '✓ ' + L.length + (L.length === 1 ? ' topic' : ' topics') + ' for your syllabus' : '✓ ' + L.length + (L.length === 1 ? ' topic' : ' topics') + '') : 'Needs topics';
         return '<div class="sb' + (ok ? ' ok' : '') + '"><div class="hd"><b>' + esc(s) + '</b><span class="st">' + stt + '</span>' +
           '<label class="bt p">📷 Photo<input type="file" accept="image/*" multiple hidden data-photo="' + i + '"' + (st.busy ? ' disabled' : '') + '></label>' +
           '<button type="button" class="bt" data-type="' + i + '">' + (t ? 'Done typing' : 'Type them') + '</button></div>' +
@@ -80,7 +80,7 @@
                  return '<div class="tp"><div class="tr"><b>' + esc(c) + '</b><button type="button" aria-label="Remove ' + esc(c) + '" data-rm="' + i + ':' + j + '">✕</button></div>' +
                    '<div class="tc">' + (P && P.length ? esc(P.join(' · ')) : st.pl[s] ? '<span class="spin"></span>Finding the chapters in this topic…' : '<i>Chapters will be added for this topic</i>') + '</div></div>'; }).join('') + '</div>' : '') +
                '<div class="add"><input data-add="' + i + '" placeholder="Add a topic" maxlength="70"><button type="button" class="bt" data-addb="' + i + '">Add</button></div>') +
-          (st.src[s] === 'suggested' && !t ? '<button type="button" class="bt" data-keep="' + i + '" style="align-self:flex-start">These are right</button>' : '') +
+          (st.src[s] === 'suggested' && !t ? '<div class="msg">Filled in for your syllabus. Remove any your school skips, or add missing ones.</div>' : '') +
           (st.msg[s] ? '<div class="msg' + (/^!/.test(st.msg[s]) ? ' err' : '') + '">' + esc(st.msg[s].replace(/^!/, '')) + '</div>' : '') + '</div>';
       }).join('') +
       '<button type="button" class="go"' + (missing.length || st.busy ? ' disabled' : '') + '>' + (missing.length ? 'Add topics for ' + esc(missing.slice(0, 2).join(' and ')) + (missing.length > 2 ? ' and ' + (missing.length - 2) + ' more' : '') : 'Save and continue') + '</button>' +
@@ -181,7 +181,7 @@
     st.subs.forEach(function(s){
       var c = chOf(s), seen = {};
       c.list = st.lists[s].filter(function(x){ var k = x.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 40);
-      c.src = st.src[s] === 'photo' ? 'photo' : 'typed';
+      c.src = st.src[s] === 'photo' ? 'photo' : st.src[s] === 'suggested' ? 'suggested' : 'typed';
       var P = {}; c.list.forEach(function(x){ var v = (st.parts[s] || {})[x]; if (v && v.length) P[x] = v; }); c.parts = P;
       if (c.list.some(function(x){ return !P[x]; })) setTimeout(function(){ window.sfTopicChapters(s).catch(function(){}); }, 400);
       c.done = c.done || {}; c.rew = c.rew || {};
