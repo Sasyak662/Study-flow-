@@ -33,13 +33,25 @@
       say.style.opacity = 0; setTimeout(function(){ say.textContent = sc.say || ''; say.style.opacity = 1; }, 250);
       st.querySelectorAll('.vz-n').forEach(function(n){ n.remove(); }); svg.innerHTML = '';
       var nodes = (sc.nodes || []).slice(0, 5), W = st.clientWidth, H = st.clientHeight, vert = W < 520;
-      var pos = {};
-      nodes.forEach(function(n, k){
-        var t = nodes.length === 1 ? .5 : k / (nodes.length - 1);
-        pos[n.id] = vert ? { x: W / 2, y: 36 + t * (H - 72) } : { x: 70 + t * (W - 140), y: H / 2 + (nodes.length > 3 && k % 2 ? 46 : nodes.length > 3 ? -46 : 0) };
+      var pos = {}, links = (sc.links || []).filter(function(l){ return l && l[0] !== l[1]; });
+      // columns by depth: things that feed into the same box sit side by side in one column
+      var depth = {}; nodes.forEach(function(n){ depth[n.id] = 0; });
+      for (var it = 0; it < 6; it++) links.forEach(function(l){ if (depth[l[0]] != null && depth[l[1]] != null && depth[l[1]] < depth[l[0]] + 1) depth[l[1]] = Math.min(4, depth[l[0]] + 1); });
+      var cols = []; nodes.forEach(function(n){ (cols[depth[n.id]] = cols[depth[n.id]] || []).push(n); }); cols = cols.filter(Boolean);
+      cols.forEach(function(col, ci){
+        var t = cols.length === 1 ? .5 : ci / (cols.length - 1);
+        col.forEach(function(n, ri){
+          var u = (ri + 1) / (col.length + 1);
+          pos[n.id] = vert ? { x: 40 + u * (W - 80), y: 40 + t * (H - 80) } : { x: 80 + t * (W - 160), y: 20 + u * (H - 40) };
+        });
+      });
+      nodes.forEach(function(n){
         var d = document.createElement('div'); d.className = 'vz-n ' + (/^(value|step|result|idea)$/.test(n.kind) ? n.kind : 'step'); d.textContent = n.label || ''; d.style.left = pos[n.id].x + 'px'; d.style.top = pos[n.id].y + 'px'; d.dataset.id = n.id;
+        if (vert && cols.some(function(c){ return c.length > 1; })) d.style.maxWidth = '44%';
         st.appendChild(d);
       });
+      // show boxes column by column
+      nodes = [].concat.apply([], cols); sc = { say: sc.say, nodes: nodes, links: links };
       var t0 = 500, step = 900;
       nodes.forEach(function(n, k){
         later(function(){ var d = st.querySelector('.vz-n[data-id="' + n.id + '"]'); if (d) d.classList.add('in'); }, t0 + k * step);
@@ -53,8 +65,10 @@
     }
     function arrow(l, pos){
       var a = pos[l[0]], b = pos[l[1]]; if (!a || !b) return;
-      var dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, pad = 46;
-      var x1 = a.x + ux * pad, y1 = a.y + uy * pad, x2 = b.x - ux * pad, y2 = b.y - uy * pad;
+      var dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+      function edge(id){ var e = st.querySelector('.vz-n[data-id="' + id + '"]'); var w = (e ? e.offsetWidth : 90) / 2 + 8, h = (e ? e.offsetHeight : 44) / 2 + 8; return Math.min(Math.abs(ux) > .001 ? w / Math.abs(ux) : 1e9, Math.abs(uy) > .001 ? h / Math.abs(uy) : 1e9); }
+      var pa = edge(l[0]), pb = edge(l[1]); if (pa + pb > len - 20) { pa = pb = Math.max(10, (len - 20) / 2); }
+      var x1 = a.x + ux * pa, y1 = a.y + uy * pa, x2 = b.x - ux * pb, y2 = b.y - uy * pb;
       var p = document.createElementNS(NS, 'path'); p.setAttribute('class', 'vz-l'); p.setAttribute('d', 'M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2);
       var hd = document.createElementNS(NS, 'path'); hd.setAttribute('class', 'vz-l'); hd.setAttribute('d', 'M' + (x2 - ux * 10 - uy * 7) + ' ' + (y2 - uy * 10 + ux * 7) + ' L' + x2 + ' ' + y2 + ' L' + (x2 - ux * 10 + uy * 7) + ' ' + (y2 - uy * 10 - ux * 7)); hd.style.opacity = 0;
       svg.appendChild(p); svg.appendChild(hd);

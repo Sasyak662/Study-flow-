@@ -1,7 +1,7 @@
 /* I'm lost: diagrams for the steps that are easier to SEE.
    A lesson shows "Show diagrams · 1 credit". After that, the steps that need a picture get "🎬 Show me";
    tapping it plays that step's animated flow diagram right under it (any other open diagram closes).
-   Diagrams are kept with the saved lesson, so reopening it is free. Uses window.sfViz (d18343e2c215.js). */
+   Diagrams are kept with the saved lesson, so reopening it is free. Uses window.sfViz (0a655253a51f.js). */
 (function(){
   if (window.__sfLViz) return; window.__sfLViz = 1;
   // PREVIEW: on only with ?lviz=1 (remembered) until it is switched on for everyone
@@ -18,7 +18,7 @@
     '#page-lost .lv-bar span{flex:1;font:600 14.5px/1.4 Inter,system-ui,sans-serif;color:#DCE6FF}#page-lost .lv-bar span b{color:#fff}' +
     '#page-lost .lv-go{border:0;background:#FFD34D;color:#3A2A00;font:800 13.5px Inter,system-ui,sans-serif;padding:10px 14px;border-radius:999px;cursor:pointer;flex:none}#page-lost .lv-go:disabled{opacity:.7;cursor:wait}' +
     '#page-lost .lv-show{display:inline-flex;align-items:center;gap:6px;margin-top:10px;border:0;background:#0F1C46;color:#fff;font:700 13.5px Inter,system-ui,sans-serif;padding:9px 14px;border-radius:999px;cursor:pointer}' +
-    '#page-lost .lv-show.on{background:#E6ECFB;color:#13245E}#page-lost .lv-box{margin-top:12px}' +
+    '#page-lost .lv-show.on{background:#E6ECFB;color:#13245E}#page-lost .lv-box{margin-top:12px;width:100%}#page-lost .lo-steps li>div{flex:1 1 auto!important;min-width:0}' +
     '#page-lost .lv-spin{display:inline-block;width:14px;height:14px;border:2.5px solid rgba(58,42,0,.25);border-top-color:#3A2A00;border-radius:50%;animation:lvr .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes lvr{to{transform:rotate(360deg)}}';
   document.head.appendChild(css);
 
