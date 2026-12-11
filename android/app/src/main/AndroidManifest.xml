@@ -51,6 +51,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="studystarx" android:host="auth" />
             </intent-filter>
+            <!-- Quiz share links (https://study-flow-app-ecru.vercel.app/q/CODE) open straight in the app when it is installed -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="study-flow-app-ecru.vercel.app" android:pathPrefix="/q/" />
+            </intent-filter>
         </activity>
         <activity
             android:name=".GuideActivity"

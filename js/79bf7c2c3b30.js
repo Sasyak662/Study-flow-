@@ -65,7 +65,7 @@
     api({ action: 'share_put', quiz: quiz, by: myName() }).then(function(j){
       if (!document.body.contains(o)) return;
       if (!j.id) { o.querySelector('.busy').textContent = j.error || 'Could not make a link. Check your internet and try again.'; return; }
-      var url = SITE + '/?sq=' + j.id;
+      var url = SITE + '/q/' + j.id;
       var msg = (myName() ? myName() + ' sent you' : 'Try') + ' a quiz on StudyStarx: ' + (q.title || 'Quiz') + ' (' + q.questions.length + ' questions). Can you beat my score? ' + url;
       var more = navigator.share ? '<button type="button" data-more><i style="background:#0e1733">⋯</i>More apps</button>' : '<button type="button" data-copy2><i style="background:#0e1733">⧉</i>Copy message</button>';
       o.querySelector('.sb').innerHTML = head(q) +

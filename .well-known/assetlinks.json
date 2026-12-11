@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.studyflow.android",
+    "sha256_cert_fingerprints": ["68:F7:E2:33:54:00:5E:13:68:88:5E:C3:F4:F7:BC:9F:66:6E:6B:FE:61:8F:98:72:68:37:14:1C:83:09:76:C1"]
+  }
+}]

@@ -103,5 +103,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/q/:id",
+      "destination": "/?sq=:id",
+      "permanent": false
+    }
   ]
 }
