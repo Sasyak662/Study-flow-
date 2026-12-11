@@ -37,7 +37,7 @@ async function me(email, u) {
   const usage = Number(await S.cmd('GET', 'sf:usage:' + email + ':' + S.today())) || 0;
   const meta = await S.getJSON('sf:datameta:' + email);
   const plan = S.isPlus(u) ? 'plus' : 'free';
-  return { email, plan, plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, cloud: meta || null };
+  return { email, plan, plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, cloud: meta || null, consent: u.consent && u.consent.agreed ? { adult: !!u.consent.adult, version: u.consent.version, at: u.consent.at } : null };
 }
 async function tooManyFails(email, ip) {
   const k = 'sf:fail:' + email + ':' + ip;
