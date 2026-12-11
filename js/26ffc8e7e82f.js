@@ -24,7 +24,7 @@
   css.textContent =
     '#sfSv{position:fixed;inset:0;z-index:2147482600;background:radial-gradient(120% 90% at 50% 0%,#2A5BF5 0%,#13245E 62%,#0B1636 100%);overflow:auto;font-family:Inter,system-ui,sans-serif;color:#0E1733;display:flex;justify-content:center;align-items:flex-start;padding:28px 16px 40px;box-sizing:border-box}' +
     '#sfSv *{box-sizing:border-box}' +
-    '#sfSv .cd{width:100%;max-width:600px;background:#fff;border-radius:28px;padding:26px 26px 22px;box-shadow:0 30px 80px -30px rgba(0,0,0,.6);animation:svIn .35s ease-out}' +
+    '#sfSv .cd{width:100%;max-width:600px;background:#fff;border-radius:28px;padding:26px 26px 22px;box-shadow:0 30px 80px -30px rgba(0,0,0,.6)}#sfSv .cd.in{animation:svIn .35s ease-out}' +
     '@keyframes svIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}' +
     '#sfSv .top{display:flex;align-items:center;gap:12px;margin-bottom:20px}#sfSv .bar{flex:1;height:8px;background:#E6ECFB;border-radius:99px;overflow:hidden}#sfSv .bar i{display:block;height:100%;background:linear-gradient(90deg,#2456F5,#22B8CF);border-radius:99px;transition:width .4s}' +
     '#sfSv .stp{font:700 12.5px Inter,sans-serif;color:#6B7596;white-space:nowrap}' +
@@ -48,17 +48,21 @@
     '@media (max-width:520px){#sfSv{padding:14px 10px 30px}#sfSv .cd{padding:20px 16px 18px;border-radius:22px}#sfSv h2{font-size:23px}}';
   document.head.appendChild(css);
 
-  var A, root;
+  var A, root, SK = 'sf-sv-state';
+  function keepState(){ try { var c = Object.assign({}, A); delete c.busy; delete c.shown; sessionStorage.setItem(SK, JSON.stringify(c)); } catch (e) {} }
+  function dropState(){ try { sessionStorage.removeItem(SK); } catch (e) {} }
   function open(opts){
     opts = opts || {};
     var d = null; try { d = window.data; } catch (e) {}
     var p = (d && d.profile) || {};
+    var was = null; try { was = JSON.parse(sessionStorage.getItem(SK) || 'null'); } catch (e) {}
     A = { preview: !!opts.preview, step: 0, name: opts.preview ? '' : (p.name || ''), role: 'student', board: '', cls: '', school: '', subs: [], extra: '', topics: {}, typing: {}, busy: '', msg: '', aim: 'grades', mins: 45, adult: null, pn: '', pe: '', agree: false, err: '' };
+    if (was && !!was.preview === !!opts.preview) { A = Object.assign(A, was); A.busy = ''; }
     root = document.createElement('div'); root.id = 'sfSv'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
     document.body.appendChild(root); document.body.classList.add('sf-noscroll');
     draw();
   }
-  function close(){ if (root) root.remove(); root = null; document.body.classList.remove('sf-noscroll'); }
+  function close(){ if (root) root.remove(); root = null; document.body.classList.remove('sf-noscroll'); if (window.__sfReloadLater) { window.__sfReloadLater = 0; setTimeout(function(){ location.reload(); }, 300); } }
   var N = 6;
   function ok(){
     var s = A.step;
@@ -100,7 +104,8 @@
   function draw(){
     if (!root) return;
     var foc = document.activeElement && document.activeElement.id, sy = root.scrollTop;
-    root.innerHTML = '<div class="cd"><div class="top"><div class="bar"><i style="width:' + ((A.step + 1) / N * 100) + '%"></i></div><span class="stp">' + (A.step + 1) + ' of ' + N + '</span></div>' +
+    var anim = A.shown !== A.step; A.shown = A.step; keepState();
+    root.innerHTML = '<div class="cd' + (anim ? ' in' : '') + '"><div class="top"><div class="bar"><i style="width:' + ((A.step + 1) / N * 100) + '%"></i></div><span class="stp">' + (A.step + 1) + ' of ' + N + '</span></div>' +
       (A.preview ? '<div class="pv">Preview: nothing you enter is saved.' + '</div>' : '') + screen() +
       '<div class="err">' + esc(A.err) + '</div><div class="nav">' + (A.step ? '<button type="button" class="b g" data-a="back">Back</button>' : '') +
       '<button type="button" class="b p" data-a="next"' + (ok() ? '' : ' disabled') + '>' + (A.step === N - 1 ? (A.preview ? 'Finish preview' : 'Start studying 🚀') : 'Continue') + '</button></div></div>';
@@ -163,8 +168,8 @@
   function next(){
     if (!ok()) return;
     if (A.step < N - 1) { A.step++; A.err = ''; draw(); root.scrollTop = 0; return; }
-    if (A.preview) { close(); try { (window.sfNotify || window.toast)('Preview finished. Nothing was saved.'); } catch (e) {} return; }
-    save(); close();
+    if (A.preview) { dropState(); close(); try { (window.sfNotify || window.toast)('Preview finished. Nothing was saved.'); } catch (e) {} return; }
+    save(); dropState(); close();
   }
   function save(){
     var d = window.data; if (!d) return;
