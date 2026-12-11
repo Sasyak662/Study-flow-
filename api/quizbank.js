@@ -129,6 +129,52 @@ function cleanChapters(list) {
   return (Array.isArray(list) ? list : []).map(x => clip(typeof x === 'string' ? x : (x && (x.name || x.title)), 70).replace(/^(chapter|unit|topic)\s*\d+[:.\-–]?\s*/i, '').replace(/^\d+[.)]\s*/, ''))
     .filter(x => x && x.length > 1 && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 30);
 }
+// Read the student's own syllabus / contents-page photos and list the chapters for each of their subjects.
+async function chaptersPhoto(req, res, b) {
+  const subjects = (Array.isArray(b.subjects) ? b.subjects : []).map(x => clip(x, 60)).filter(Boolean).slice(0, 12);
+  const imgs = (Array.isArray(b.images) ? b.images : []).filter(f => f && /^image\/(jpeg|png|webp|heic|heif)$/.test(String(f.mimeType)) && typeof f.data === 'string').slice(0, 4);
+  if (!subjects.length) return send(res, 400, { error: 'Add your subjects first.' });
+  if (!imgs.length) return send(res, 400, { error: 'Add a photo of your syllabus.' });
+  if (imgs.reduce((n, f) => n + f.data.length, 0) > 3600000) return send(res, 413, { error: 'The photos are too big. Try fewer pages.' });
+  const email = readSession(req);
+  const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
+  const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const rk = 'chp:rate:' + (email || 'ip:' + ip) + ':' + day;
+  const n = Number(await cmd('INCR', rk)) || 0; if (n === 1) await cmd('EXPIRE', rk, 90000);
+  if (n > 15) return send(res, 429, { error: 'You have read a lot of photos today. Type the chapters instead, or try again tomorrow.' });
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return send(res, 503, { error: 'Photo reading is not set up. Type the chapters instead.' });
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const fallback = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
+  const prompt = 'These photos show a student\'s syllabus, exam timetable, or textbook contents page. Read every page.\n' +
+    'The student\'s subjects are: ' + subjects.join(' | ') + '\n' +
+    'For each of these subjects, list the chapters / topics shown in the photos for that subject, in the order shown. Match a heading to a subject even if it is written differently (for example Maths = Mathematics, EVM = Environmental Management). ' +
+    'Copy the chapter names as written (short, 2 to 8 words), without numbers, page numbers or descriptions. Only include chapters you can actually read in the photos; never guess or add chapters that are not shown. ' +
+    'If the photos show no chapters for a subject, give it an empty list. If the photos are not a syllabus or contents page at all, set "notSyllabus" to true.\n' +
+    'Reply with ONLY JSON: {"notSyllabus":false,"subjects":{"<subject exactly as given>":["chapter", "..."]}}';
+  const parts = [{ text: prompt }].concat(imgs.map(f => ({ inline_data: { mime_type: f.mimeType, data: f.data } })));
+  async function ask(m, ms) {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal,
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 3000, responseMimeType: 'application/json' } })
+      });
+      const j = await r.json().catch(() => ({}));
+      const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
+      const mm = text.match(/\{[\s\S]*\}/); const o = JSON.parse(mm ? mm[0] : text);
+      return o && typeof o === 'object' ? o : null;
+    } catch (e) { return null; } finally { clearTimeout(timer); }
+  }
+  let o = await ask(model, 45000);
+  if (!o) o = await ask(fallback, 20000);
+  if (!o) { cmd('DECR', rk).catch(() => {}); return send(res, 502, { error: 'Could not read the photo. Try a clearer photo, or type the chapters.' }); }
+  const got = o.subjects && typeof o.subjects === 'object' ? o.subjects : {};
+  const out = {}; let total = 0;
+  subjects.forEach(sub => { const k = Object.keys(got).find(x => x.toLowerCase() === sub.toLowerCase()) || sub; out[sub] = cleanChapters(got[k]); total += out[sub].length; });
+  cmd('INCR', 'chp:count').catch(() => {});
+  return send(res, 200, { subjects: out, notSyllabus: !!o.notSyllabus && !total });
+}
 async function chapters(req, res, b) {
   const subject = clip(b.subject, 60), syl = clip(b.syllabus, 60), grade = clip(b.grade, 30);
   if (!norm(subject)) return send(res, 400, { error: 'Pick a subject.' });
@@ -195,10 +241,11 @@ module.exports = async (req, res) => {
       return send(res, 200, { subjects: top(s, 30), topics: top(t, 50), difficulty: top(d, 3), created: top(cr, 30), saved: Number(total) || 0, hits: Number(hits) || 0, made: Number(made) || 0, asks: Number(asks) || 0 });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
-    const b = await readBody(req, 300000);
+    const b = await readBody(req, 4200000);
     // ---------- Quiz party: play a quiz live with friends (room code, no AI used) ----------
     if (String(b.action || '').startsWith('party_')) return party(req, res, b);
     if (b.action === 'chapters') return chapters(req, res, b);
+    if (b.action === 'chapters_photo') return chaptersPhoto(req, res, b);
     // ---------- Share a quiz: a short link anyone can open and play (kept 6 months) ----------
     if (b.action === 'share_put') {
       const email = readSession(req);
