@@ -253,6 +253,23 @@ module.exports = async function handler(req, res) {
     body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + '\nChapter: ' + chap;
     body.json = true; body.maxTokens = 12000; body.temperature = 0.3; body.files = []; body.messages = []; body.search = false; body.codeExecution = false;
   }
+  // "I'm lost" diagrams: animated flow diagrams for the lesson steps that are easier to SEE. Made once per course +
+  // chapter and saved, but every student who opens them uses 1 AI credit (charged below, even when saved).
+  const viz = body && body.purpose === 'lessonviz';
+  let vizKey = null, vizHit = null;
+  if (viz) {
+    const cl = (v, n) => String(v || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    const subj = cl(body.subject, 60), sylb = cl(body.syllabus, 60), grd = cl(body.grade, 30), chap = cl(body.chapter, 80);
+    const steps = (Array.isArray(body.steps) ? body.steps : []).slice(0, 8).map(x => ({ h: cl(x && x.h, 90), t: cl(x && x.t, 500) })).filter(x => x.h);
+    if (!subj || !chap || !steps.length) return send(res, 400, { error: 'Open a lesson first.' });
+    if (!S.configured()) return send(res, 503, { error: 'Diagrams need the StudyStarx server. Try again later.' });
+    const kn = x => String(x || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    vizKey = 'sf:lviz:' + require('crypto').createHash('sha1').update([kn(sylb), kn(subj), kn(grd), kn(chap), steps.map(x => kn(x.h)).join('/')].join('|')).digest('hex');
+    try { vizHit = await S.cmd('GET', vizKey); } catch (e) {}
+    body.system = 'You make simple animated flow diagrams that help a confused school student SEE one step of a lesson. For each step, decide if a diagram really helps: processes, cause and effect, cycles, input to output, parts of a system, the steps of a method, a worked example, a comparison. If a step is just a definition or a fact, give null for it.\nReturn ONLY JSON: {"steps":[null or {"title":"short title","scenes":[{"say":"one short simple sentence","nodes":[{"id":"a","label":"at most 4 words","kind":"value|step|result|idea"}],"links":[["a","b","at most 2 words"]]}]}]} with exactly one entry per step, in the same order.\nRules: 1 to 3 scenes per diagram; 2 to 5 nodes per scene, in reading order from start to end; very short labels; use real numbers and real examples; every fact must be correct for this syllabus and year. kind: value = a number or thing going in, step = something happening, result = what comes out, idea = a rule or formula.';
+    body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + '\nChapter: ' + chap + '\n\nLesson steps:\n' + steps.map((x, i) => (i + 1) + '. ' + x.h + ': ' + x.t).join('\n');
+    body.json = true; body.maxTokens = 8000; body.temperature = 0.3; body.files = []; body.messages = []; body.search = false; body.codeExecution = false;
+  }
   // These two allowances are only for StudyStarx's own quiz builders: no web search, files or code, a fixed kind of system prompt, and a smaller answer size.
   if (quest || setup) {
     const want = quest ? 'You write accurate multiple-choice quiz questions' : 'You write accurate, syllabus-aligned study material';
@@ -369,6 +386,8 @@ module.exports = async function handler(req, res) {
       }
     } catch (e) { console.error('usage check failed (allowing request)', e.message); }
   }
+  // saved diagrams: the credit is already taken above, so send them straight away
+  if (viz && vizHit) { S.cmd('INCR', 'sf:lviz:hits').catch(() => {}); return send(res, 200, { text: vizHit, cached: true, units: 1 }); }
 
   const system = String(body.system || '');
   const contents = buildContents(body.messages, body.user);
@@ -444,7 +463,7 @@ module.exports = async function handler(req, res) {
   if (planNow === 'plus' && plusKey) key = plusKey;
   // Try the main model with light "thinking" (fast), then a fast fallback model if it is slow, busy or unavailable.
   // exam-paper questions are written in many small parallel pieces: the lightest thinking keeps each piece fast
-  const quick = (paper && body.stage && body.stage !== 'plan') || lesson || predict;
+  const quick = (paper && body.stage && body.stage !== 'plan') || lesson || viz || predict;
   const thinkFor = m => /gemini-(3|4)/.test(m) ? { thinkingLevel: quick ? 'minimal' : 'low' } : /2\.5/.test(m) ? { thinkingBudget: /pro/.test(m) ? 512 : 0 } : null;
   async function callModel(model, ms, useThinking, plain, noTools) {
     const p = JSON.parse(JSON.stringify(payload));
@@ -518,7 +537,7 @@ module.exports = async function handler(req, res) {
 
     const cand = json?.candidates?.[0];
     const parts = cand?.content?.parts || [];
-    const text = parts.map(p => (typeof p.text === 'string' ? p.text : '')).join('').trim();
+    let text = parts.map(p => (typeof p.text === 'string' ? p.text : '')).join('').trim();
     const codeRan = parts.some(p => p.codeExecutionResult && /OK/i.test(String(p.codeExecutionResult.outcome || '')));
     if (!text) return send(res, 502, { error: 'The AI returned an empty answer' + (cand?.finishReason ? ` (${cand.finishReason})` : '') + '.' });
 
@@ -574,6 +593,17 @@ module.exports = async function handler(req, res) {
       }
       if (!po) return send(res, 502, { error: 'The paper came back incomplete. Try again, or pick 6 questions.' });
       return send(res, 200, { text: JSON.stringify(po) });
+    }
+    // "I'm lost" diagrams: check the shape, keep only drawable ones, save for the next student (1 year)
+    if (viz) {
+      let vo = null;
+      try { const a3 = text.indexOf('{'), b3 = text.lastIndexOf('}'); vo = JSON.parse(text.slice(a3, b3 + 1)); } catch (e) {}
+      const good = d => d && Array.isArray(d.scenes) && d.scenes.length && d.scenes.every(sc => Array.isArray(sc.nodes) && sc.nodes.length >= 2);
+      if (!vo || !Array.isArray(vo.steps)) return send(res, 502, { error: 'The diagrams came back incomplete. Try again.' });
+      vo = { steps: vo.steps.map(d => good(d) ? { title: String(d.title || '').slice(0, 80), scenes: d.scenes.slice(0, 3).map(sc => ({ say: String(sc.say || '').slice(0, 160), nodes: sc.nodes.slice(0, 5).map(n => ({ id: String(n.id || '').slice(0, 12), label: String(n.label || '').slice(0, 40), kind: String(n.kind || 'step').slice(0, 8) })), links: (Array.isArray(sc.links) ? sc.links : []).slice(0, 6).map(l => [String(l[0] || '').slice(0, 12), String(l[1] || '').slice(0, 12), String(l[2] || '').slice(0, 20)]) })) } : null) };
+      text = JSON.stringify(vo);
+      if (vizKey) { try { await S.cmd('SET', vizKey, text.slice(0, 30000), 'EX', 31536000); } catch (e) {} }
+      return send(res, 200, { text });
     }
     // "I'm lost" lesson: keep it for every student on this course (1 year)
     if (lesson) {
