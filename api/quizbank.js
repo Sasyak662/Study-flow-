@@ -299,6 +299,81 @@ async function chapters(req, res, b) {
   }
 }
 
+/* ===== Quizzes students made, that anyone can find =====
+   A student picks "Let everyone find it" on one of their quizzes. It is kept under qz:<id> and listed in qz:idx
+   (id -> short card), so the Quiz Studio search can find it by title or subject. 3 reports hide it. */
+const BAD = /\b(f+u+c+k\w*|sh[i1]t\b|sh[i1]tty|b[i1]tch\w*|bastards?\b|c+u+n+t\b|d[i1]ck\b|pussy\b|porn\w*|nudes?\b|n[i1]gg\w*|f[a@]gg?ots?\b|sluts?\b|whores?\b|kys\b|kill yourself|chutiya\w*|madarchod\w*|b[eh]+e?n ?chod\w*|gaand\b|randi\b|bsdk\b)/i;
+function cleanPub(q) {
+  return (Array.isArray(q && q.questions) ? q.questions : []).slice(0, 40).map(x => {
+    const options = (Array.isArray(x.options) ? x.options : []).slice(0, 4).map(o => clip(o, 160));
+    const correct = Number(x.correct);
+    const out = { text: clip(x.text, 400), options, correct, explain: clip(x.explain, 400), time: Math.max(5, Math.min(120, Number(x.time) || 20)) };
+    if (x.type === 'tf') out.type = 'tf';
+    return out;
+  }).filter(x => x.text && x.options.length >= 2 && x.options.every(Boolean) && Number.isInteger(x.correct) && x.correct >= 0 && x.correct < x.options.length);
+}
+async function pub(req, res, b) {
+  const email = readSession(req);
+  const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
+  if (b.action === 'pub_search') {
+    const words = norm(b.q || '').split(' ').filter(w => w.length > 1).slice(0, 6);
+    const all = await cmd('HGETALL', 'qz:idx').catch(() => null) || [];
+    const list = [];
+    for (let i = 0; i + 1 < all.length; i += 2) { try { const c = JSON.parse(all[i + 1]); c.id = all[i]; list.push(c); } catch (e) {} }
+    const hit = list.filter(c => { const h = norm((c.t || '') + ' ' + (c.s || '')); return !words.length || words.every(w => h.includes(w)); });
+    hit.sort((a, b2) => (b2.p || 0) - (a.p || 0) || (b2.at || 0) - (a.at || 0));
+    return send(res, 200, { quizzes: hit.slice(0, 40).map(c => ({ id: c.id, title: c.t, subject: c.s, count: c.n, by: c.b, plays: c.p || 0 })), total: list.length });
+  }
+  if (b.action === 'pub_get') {
+    const id = String(b.id || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+    const q = id ? await getJSON('qz:' + id) : null;
+    if (!q || q.hidden) return send(res, 404, { error: 'This quiz is no longer available.' });
+    const c = await cmd('HGET', 'qz:idx', id).catch(() => null);
+    if (c) { try { const o = JSON.parse(c); o.p = (o.p || 0) + 1; cmd('HSET', 'qz:idx', id, JSON.stringify(o)).catch(() => {}); } catch (e) {} }
+    return send(res, 200, { quiz: { id, title: q.title, subject: q.subject, by: q.by, questions: q.questions } });
+  }
+  if (b.action === 'pub_report') {
+    const id = String(b.id || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+    if (!id) return send(res, 400, { error: 'Which quiz?' });
+    const who = email || 'ip:' + ip;
+    const added = await cmd('SADD', 'qz:rep:' + id, who).catch(() => 0);
+    const n = Number(await cmd('SCARD', 'qz:rep:' + id).catch(() => 0)) || 0;
+    if (n >= 3) { await cmd('HDEL', 'qz:idx', id).catch(() => {}); const q = await getJSON('qz:' + id); if (q) { q.hidden = true; await cmd('SET', 'qz:' + id, JSON.stringify(q)).catch(() => {}); } }
+    return send(res, 200, { ok: true, counted: !!Number(added) });
+  }
+  if (!email) return send(res, 401, { error: 'Sign in to let other students find your quiz.' });
+  const ownKey = 'qz:own:' + email + ':' + clip(b.localId, 40);
+  if (b.action === 'pub_del') {
+    const id = await cmd('GET', ownKey).catch(() => null);
+    if (id) { await cmd('HDEL', 'qz:idx', id).catch(() => {}); await cmd('DEL', 'qz:' + id, ownKey).catch(() => {}); }
+    return send(res, 200, { ok: true });
+  }
+  if (b.action === 'pub_put') {
+    const title = clip(b.quiz && b.quiz.title, 80), subject = clip(b.quiz && b.quiz.subject, 40), by = clip(b.by, 24).split(' ')[0];
+    const questions = cleanPub(b.quiz);
+    if (!title || /^untitled quiz$/i.test(title)) return send(res, 400, { error: 'Give your quiz a name first.' });
+    if (questions.length < 3) return send(res, 400, { error: 'Add at least 3 finished questions first.' });
+    const allText = [title, subject, by].concat(questions.map(q => q.text + ' ' + q.options.join(' ') + ' ' + (q.explain || ''))).join(' ');
+    if (BAD.test(allText)) return send(res, 400, { error: 'This quiz has words that aren’t allowed, so other students can’t see it.' });
+    const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    const rk = 'qz:rate:' + email + ':' + day;
+    const n = Number(await cmd('INCR', rk)) || 0; if (n === 1) await cmd('EXPIRE', rk, 90000);
+    if (n > 30) return send(res, 429, { error: 'You have published a lot today. Try again tomorrow.' });
+    let id = await cmd('GET', ownKey).catch(() => null);
+    if (!id) {
+      const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      for (let k = 0; k < 6 && !id; k++) { let t = ''; for (let j = 0; j < 7; j++) t += ABC[crypto.randomInt(ABC.length)]; if (!(await cmd('EXISTS', 'qz:' + t))) id = t; }
+      if (!id) return send(res, 500, { error: 'Try again.' });
+    }
+    const old = await cmd('HGET', 'qz:idx', id).catch(() => null); let plays = 0; try { plays = old ? JSON.parse(old).p || 0 : 0; } catch (e) {}
+    await cmd('SET', 'qz:' + id, JSON.stringify({ title, subject, by, questions, owner: crypto.createHash('sha1').update(email).digest('hex').slice(0, 16), at: Date.now() }));
+    await cmd('HSET', 'qz:idx', id, JSON.stringify({ t: title, s: subject, n: questions.length, b: by, at: Date.now(), p: plays }));
+    await cmd('SET', ownKey, id);
+    return send(res, 200, { id });
+  }
+  return send(res, 400, { error: 'Unknown action.' });
+}
+
 module.exports = async (req, res) => {
   if (!configured()) return send(res, 503, { error: 'Quiz bank is not set up.' });
   try {
@@ -316,6 +391,7 @@ module.exports = async (req, res) => {
     if (b.action === 'chapters') return chapters(req, res, b);
     if (b.action === 'chapters_photo') return chaptersPhoto(req, res, b);
     if (b.action === 'topic_chapters') return topicChapters(req, res, b);
+    if (String(b.action || '').startsWith('pub_')) return pub(req, res, b);
     // ---------- Share a quiz: a short link anyone can open and play (kept 6 months) ----------
     if (b.action === 'share_put') {
       const email = readSession(req);
