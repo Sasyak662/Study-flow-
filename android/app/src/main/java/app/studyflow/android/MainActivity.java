@@ -375,7 +375,7 @@ public class MainActivity extends Activity {
             try {
                 org.json.JSONObject o = new org.json.JSONObject();
                 o.put("usage", Lock.hasUsage(a)); o.put("overlay", Lock.hasOverlay(a)); o.put("acc", Lock.serviceEnabled(a));
-                o.put("battery", Lock.batteryOk(a)); o.put("xiaomi", Lock.isXiaomi()); o.put("ready", Lock.ready(a));
+                o.put("battery", Lock.batteryOk(a)); o.put("media", MediaWatch.enabled(a)); o.put("xiaomi", Lock.isXiaomi()); o.put("ready", Lock.ready(a));
                 o.put("sdk", Build.VERSION.SDK_INT); o.put("v", 8);
                 o.put("watch", WatchService.running && System.currentTimeMillis() - WatchService.lastPoll < 8000);
                 o.put("events", WatchService.events); o.put("blocks", WatchService.blocks);
@@ -396,6 +396,10 @@ public class MainActivity extends Activity {
                     i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me);
                 } else if ("popup".equals(which)) {
                     i = new Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", getPackageName());
+                } else if ("media".equals(which)) {
+                    if (Build.VERSION.SDK_INT >= 30) i = new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, new android.content.ComponentName(getPackageName(), MediaWatch.class.getName()).flattenToString());
+                    else i = new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
                 } else if ("acc".equals(which)) {
                     i = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
                 } else {
@@ -406,6 +410,7 @@ public class MainActivity extends Activity {
                     // some phones don't support the direct page: fall back to the general one / App info
                     try {
                         if ("usage".equals(which)) startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));
+                        else if ("media".equals(which)) startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
                         else startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
                     } catch (Exception ignored) {}
                 }

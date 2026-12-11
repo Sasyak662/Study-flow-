@@ -84,6 +84,16 @@
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Study focus lock: shows a focus screen when an app the user chose to block is opened during their study session" />
         </service>
+        <!-- "Pause blocked videos": lets Focus Lock pause a blocked app's video in a pop-up window. Notifications are never read. -->
+        <service
+            android:name=".MediaWatch"
+            android:exported="true"
+            android:label="StudyStarx: pause blocked videos"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <receiver android:name=".Reminders" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

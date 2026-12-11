@@ -158,7 +158,7 @@ public class WatchService extends Service {
             else { Lock.log(this, "pop-up went full screen: " + popupPkg); popupPkg = null; }
         }
         // a payment / bank app is in front: nothing of ours may be on screen, or it refuses to work
-        if (Lock.isPay(front)) { if (shieldUp || shield != null || pill != null || floatBanner != null) ui.post(() -> { hideShield(); hidePill(); hideFloatBanner(); }); return; }
+        if (Lock.isPay(front)) { if (shieldUp || shield != null || pill != null || floatBanner != null || floatNote != null) ui.post(() -> { hideShield(); hidePill(); hideFloatBanner(); hideFloatNote(); }); return; }
         // once the blocked app is gone, the focus screen clears itself after a few seconds
         String fp = bad ? null : (popupPkg != null && Lock.isBlocked(this, popupPkg) ? popupPkg : floatingBlocked(now));
         floatPkg = fp;
@@ -259,12 +259,55 @@ public class WatchService extends Service {
         if (shield != null) ui.post(this::hideShield);
         long[] v = vis.get(fp);
         // it is no longer on screen: forget it
-        if (v != null && v[0] != 1) { vis.remove(fp); floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
+        if (v != null && v[0] != 1) { vis.remove(fp); floatTries = 0; floatStart = 0; floatNotePkg = null; ui.post(this::hideFloatBanner); return; }
         // strict mode already has a "Blocked" cover laid over this window: no banner, no pulling it to full screen
         if (BlockService.covering(fp)) { floatTries = 0; floatStart = 0; ui.post(this::hideFloatBanner); return; }
-        // Otherwise a pop-up (floating) window of a blocked app is left to work: only full screen is blocked
-        // (a pop-up made full screen is caught above and blocked like any app).
+        // Otherwise the pop-up (floating) window of a blocked app stays: it can still be moved, resized or closed,
+        // and payment / UPI apps are never touched. What is blocked is its video: whenever it starts playing it is
+        // paused again within a moment. (A pop-up made full screen is caught above and blocked like any app.)
         ui.post(this::hideFloatBanner);
+        if (now - floatHush < 350) return;
+        floatHush = now;
+        int r = MediaWatch.pauseApp(this, fp);
+        if (r == 1) { floatPaused++; if (floatPaused == 1 || floatPaused % 20 == 0) Lock.log(this, "paused video in pop-up: " + fp); }
+        else if (r == -1) {
+            // "Pause blocked videos" switch is off: Android can't say which app is playing, so press pause only while
+            // something is playing, and not too often (this pauses the app that played last: the pop-up's video)
+            try {
+                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am != null && am.isMusicActive() && now - floatKey > 1200) { floatKey = now; pauseMedia(this); }
+            } catch (Exception ignored) {}
+        }
+        if (r == 1 || r == -1) ui.post(() -> showFloatNote(fp));
+    }
+    private long floatKey = 0; private int floatPaused = 0;
+    /** Small note at the top of the screen (not touchable, covers nothing) the first time a pop-up's video is paused. */
+    private android.view.View floatNote; private String floatNotePkg;
+    private void showFloatNote(String pkg) {
+        if (pkg.equals(floatNotePkg) || !Lock.hasOverlay(this)) return;
+        floatNotePkg = pkg;
+        android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+        if (wm == null) return;
+        String name = pkg;
+        try { name = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0))); } catch (Exception ignored) {}
+        android.widget.TextView t = new android.widget.TextView(this);
+        t.setText("\uD83D\uDD12  " + name + " is blocked during focus. Videos stay paused.");
+        t.setTextColor(0xFFFFFFFF); t.setTextSize(14); t.setPadding(dp(18), dp(11), dp(18), dp(11));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(); bg.setColor(0xF00C1636); bg.setCornerRadius(dp(22)); t.setBackground(bg);
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-2, -2,
+                Build.VERSION.SDK_INT >= 26 ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : android.view.WindowManager.LayoutParams.TYPE_PHONE,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        lp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL; lp.y = dp(40);
+        hideFloatNote();
+        try { wm.addView(t, lp); floatNote = t; } catch (Exception ignored) { floatNote = null; }
+        final android.view.View mine = t;
+        ui.postDelayed(() -> { if (floatNote == mine) hideFloatNote(); }, 4000);
+    }
+    private void hideFloatNote() {
+        if (floatNote == null) return;
+        final android.view.View v = floatNote; floatNote = null;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(v); } catch (Exception ignored) {}
     }
     private long peekUntil = 0, coverSince = 0;
     private android.view.View floatBanner;
@@ -554,6 +597,6 @@ public class WatchService extends Service {
         } catch (Exception e) { gone.run(); }
     }
 
-    @Override public void onDestroy() { releaseMedia(); running = false; me = null; if (h != null) h.removeCallbacks(loop); if (th != null) th.quitSafely(); hideShield(); hidePill(); hideFloatBanner(); super.onDestroy(); }
+    @Override public void onDestroy() { releaseMedia(); running = false; me = null; if (h != null) h.removeCallbacks(loop); if (th != null) th.quitSafely(); hideShield(); hidePill(); hideFloatBanner(); hideFloatNote(); super.onDestroy(); }
     @Override public IBinder onBind(Intent i) { return null; }
 }
