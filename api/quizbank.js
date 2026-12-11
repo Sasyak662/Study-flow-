@@ -275,7 +275,7 @@ async function chapters(req, res, b) {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
     try {
       const payload = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 2000 } };
-      if (search) payload.tools = [{ google_search: {} }];
+      if (search) payload.tools = [{ google_search: {} }]; else payload.generationConfig.responseMimeType = 'application/json';
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal, body: JSON.stringify(payload)
       });
@@ -286,8 +286,11 @@ async function chapters(req, res, b) {
     } catch (e) { return { ok: false, list: [] }; } finally { clearTimeout(timer); }
   }
   try {
-    let got = await ask(model, true, 40000);
-    if (got.list.length < 3) got = await ask(fallback, true, 15000);
+    const T0 = Date.now(), left = () => 56000 - (Date.now() - T0);
+    let got = await ask(model, true, 28000);
+    if (got.list.length < 3) got = await ask(fallback, true, Math.min(14000, left() - 13000));
+    // web search answers sometimes can't be read: last try from the AI's own knowledge, as plain JSON
+    if (got.list.length < 3 && left() > 6000) got = await ask(fallback, false, left() - 1500);
     const list = got.list;
     if (list.length < 3) { cmd('DECR', rk).catch(() => {}); return send(res, 502, { error: 'Could not get the chapter list. Try again, or add the chapters yourself.' }); }
     await cmd('SET', key, JSON.stringify({ subject, syllabus: syl, grade, chapters: list, at: Date.now() }));
