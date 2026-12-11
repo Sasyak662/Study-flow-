@@ -148,7 +148,7 @@ async function chaptersPhoto(req, res, b) {
   const fallback = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
   const prompt = 'These photos show a student\'s syllabus, exam timetable, or textbook contents page. Read every page.\n' +
     'The student\'s subjects are: ' + subjects.join(' | ') + '\n' +
-    'For each of these subjects, list the chapters / topics shown in the photos for that subject, in the order shown. Match a heading to a subject even if it is written differently (for example Maths = Mathematics, EVM = Environmental Management). ' +
+    'For each of these subjects, list the main topics (the big units / chapter headings) shown in the photos for that subject, in the order shown. Do not list the small sub-points under a topic. Match a heading to a subject even if it is written differently (for example Maths = Mathematics, EVM = Environmental Management). ' +
     'Copy the chapter names as written (short, 2 to 8 words), without numbers, page numbers or descriptions. Only include chapters you can actually read in the photos; never guess or add chapters that are not shown. ' +
     'If the photos show no chapters for a subject, give it an empty list. If the photos are not a syllabus or contents page at all, set "notSyllabus" to true.\n' +
     'Reply with ONLY JSON: {"notSyllabus":false,"subjects":{"<subject exactly as given>":["chapter", "..."]}}';
@@ -174,6 +174,75 @@ async function chaptersPhoto(req, res, b) {
   subjects.forEach(sub => { const k = Object.keys(got).find(x => x.toLowerCase() === sub.toLowerCase()) || sub; out[sub] = cleanChapters(got[k]); total += out[sub].length; });
   cmd('INCR', 'chp:count').catch(() => {});
   return send(res, 200, { subjects: out, notSyllabus: !!o.notSyllabus && !total });
+}
+/* ===== Chapters inside each topic =====
+   Students only add their big topics (typed or read from a syllabus photo). StudyStarx works out the chapters inside
+   each topic once, saves them per board + year + subject + topic, and every other student with the same topic gets
+   them straight away (no AI used). */
+const tcKey = (syl, subject, grade, topic) => 'tc1:' + crypto.createHash('sha1').update([norm(syl), norm(subject), norm(grade), norm(topic)].join('|')).digest('hex');
+function cleanParts(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).map(x => clip(typeof x === 'string' ? x : (x && (x.name || x.title)), 60).replace(/^\d+[.)]\s*/, ''))
+    .filter(x => x && x.length > 1 && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 12);
+}
+async function topicChapters(req, res, b) {
+  const subject = clip(b.subject, 60), syl = clip(b.syllabus, 60), grade = clip(b.grade, 30);
+  const topics = []; (Array.isArray(b.topics) ? b.topics : []).forEach(t => { t = clip(t, 70); if (norm(t) && !topics.some(x => norm(x) === norm(t))) topics.push(t); });
+  if (!norm(subject) || !topics.length) return send(res, 400, { error: 'Add a subject and its topics.' });
+  const list = topics.slice(0, 30), keys = list.map(t => tcKey(syl, subject, grade, t));
+  const got = await cmd('MGET', ...keys).catch(() => null);
+  const out = {}, missing = [];
+  list.forEach((t, i) => { let v = null; try { v = got && got[i] ? JSON.parse(got[i]) : null; } catch (e) {} if (v && Array.isArray(v.chapters) && v.chapters.length) out[t] = v.chapters; else missing.push(t); });
+  const shared = list.length - missing.length;
+  if (shared) cmd('INCRBY', 'tc:hits', shared).catch(() => {});
+  if (!missing.length) return send(res, 200, { chapters: out, shared });
+  // Not saved yet: work them out once. Limits stop anyone from using this as a free AI.
+  const email = readSession(req);
+  const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
+  const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const rk = 'tc:rate:' + (email || 'ip:' + ip) + ':' + day;
+  const n = Number(await cmd('INCR', rk)) || 0; if (n === 1) await cmd('EXPIRE', rk, 90000);
+  if (n > 40) return send(res, 200, { chapters: out, shared, later: true });
+  const gk = 'tc:made:' + day, g = Number(await cmd('INCR', gk)) || 0; if (g === 1) await cmd('EXPIRE', gk, 90000);
+  if (g > Number(process.env.CHAPTERS_DAILY_CAP || 3000)) return send(res, 200, { chapters: out, shared, later: true });
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return send(res, 200, { chapters: out, shared, later: true });
+  const ask1 = missing.slice(0, 20);
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const fallback = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
+  const prompt = 'A school student listed the topics of their syllabus. For each topic, list the chapters (the smaller parts) it is made of, as they are usually taught for this exam, in teaching order.\n' +
+    'Exam board / syllabus: ' + (syl || 'not given') + '\nYear / class: ' + (grade || 'not given') + '\nSubject: ' + subject + '\n' +
+    'Topics:\n' + ask1.map(t => '- ' + t).join('\n') + '\n\n' +
+    'Rules: 3 to 10 chapters per topic. Short names only (2 to 6 words), like a textbook contents page. No numbers, no descriptions. Only chapters that really belong in that topic for this subject and level. ' +
+    'If a topic is not a real part of this subject, give it an empty list.\n' +
+    'Reply with ONLY JSON: {"topics":{"<topic exactly as given>":["chapter","..."]}}';
+  async function ask(m, ms) {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal,
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 4000, responseMimeType: 'application/json' } })
+      });
+      const j = await r.json().catch(() => ({}));
+      const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
+      const mm = text.match(/\{[\s\S]*\}/); const o = JSON.parse(mm ? mm[0] : text);
+      return o && o.topics && typeof o.topics === 'object' ? o.topics : null;
+    } catch (e) { return null; } finally { clearTimeout(timer); }
+  }
+  let t = await ask(model, 30000);
+  if (!t) t = await ask(fallback, 15000);
+  if (!t) { cmd('DECR', rk).catch(() => {}); return send(res, 200, { chapters: out, shared, later: true }); }
+  const names = Object.keys(t);
+  let made = 0;
+  await Promise.all(ask1.map(tp => {
+    const k = names.find(x => norm(x) === norm(tp)) || tp;
+    const parts = cleanParts(t[k]);
+    if (!parts.length) return null;
+    out[tp] = parts; made++;
+    return cmd('SET', tcKey(syl, subject, grade, tp), JSON.stringify({ subject, syllabus: syl, grade, topic: tp, chapters: parts, at: Date.now() })).catch(() => {});
+  }));
+  if (made) cmd('INCRBY', 'tc:count', made).catch(() => {});
+  return send(res, 200, { chapters: out, shared, made, later: missing.length > ask1.length });
 }
 async function chapters(req, res, b) {
   const subject = clip(b.subject, 60), syl = clip(b.syllabus, 60), grade = clip(b.grade, 30);
@@ -246,6 +315,7 @@ module.exports = async (req, res) => {
     if (String(b.action || '').startsWith('party_')) return party(req, res, b);
     if (b.action === 'chapters') return chapters(req, res, b);
     if (b.action === 'chapters_photo') return chaptersPhoto(req, res, b);
+    if (b.action === 'topic_chapters') return topicChapters(req, res, b);
     // ---------- Share a quiz: a short link anyone can open and play (kept 6 months) ----------
     if (b.action === 'share_put') {
       const email = readSession(req);

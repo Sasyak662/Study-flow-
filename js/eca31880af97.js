@@ -2,7 +2,9 @@
   /* "I'm completely lost": pick a chapter, get a lesson that starts from zero. Lessons are shared per syllabus and chapter,
      so most open for free; a brand-new one uses 1 AI question. Saved lessons reopen offline for free. */
   if (window.__sfLost) return; window.__sfLost = 1;
-  var KEY = 'sf-lost-v1', sub = '', busy = '', view = null, picks = {}, err = '', loadingCh = '';
+  var KEY = 'sf-lost-v1', sub = '', busy = '', view = null, picks = {}, err = '', loadingCh = '', openT = '', loadT = '';
+  /* Topics open up into the chapters inside them (worked out once and shared between students) */
+  (function(){ var c = document.createElement('style'); c.textContent = '#page-lost .lo-sub{display:flex!important;flex-wrap:wrap;gap:7px;padding:2px 0 14px 4px!important;grid-column:1/-1;width:100%;box-sizing:border-box}#page-lost .lo-sub span{white-space:nowrap;display:inline-flex;align-items:center;padding:8px 13px;border-radius:999px;background:#EEF3FF;color:#1D2F7A;font:600 13.5px Inter,sans-serif;cursor:pointer;border:1px solid #DCE5FB}#page-lost .lo-sub span:hover{background:#E0E9FF}#page-lost .lo-sub span.all{background:#fff;color:#2456F5;border-color:#C9D6F6}#page-lost .lo-sub em{font-style:normal;color:#6B7596;font-size:13px;padding:8px 2px}#page-lost .lo-chs button u.n{text-decoration:none;font-size:12.5px;color:#6B7596;font-weight:600;white-space:nowrap}'; document.head.appendChild(c); })();
   function D() { try { return typeof data !== 'undefined' ? data : window.data; } catch (e) { return window.data; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function prof() { var d = D(); return (d && d.profile) || {}; }
@@ -22,11 +24,17 @@
     if (view) return lessonHtml(h);
     if (!sub) sub = subjects()[0];
     var c = chOf(sub), list = c.list, rec = saved();
-    var out = '<div class="lo-hero"><span class="lo-badge">🆘 I’m completely lost</span><h1>Start any chapter from zero</h1><p>Pick a chapter you don’t understand. You’ll get a lesson in simple words, step by step, with a quick check at the end.</p></div>';
+    var out = '<div class="lo-hero"><span class="lo-badge">🆘 I’m completely lost</span><h1>Start any chapter from zero</h1><p>Pick a topic, then the chapter you don’t understand. You’ll get a lesson in simple words, step by step, with a quick check at the end.</p></div>';
     out += '<div class="lo-card"><div class="lo-step"><b>1</b><span>Pick a subject</span></div><div class="lo-subs">' + subjects().map(function (s) { return '<button type="button" data-lo="sub" data-s="' + esc(s) + '"' + (s === sub ? ' class="on"' : '') + '>' + esc(s) + '</button>'; }).join('') + '</div>';
-    out += '<div class="lo-step"><b>2</b><span>Which chapter are you lost in?</span></div>';
+    out += '<div class="lo-step"><b>2</b><span>Which topic are you lost in?</span></div>';
     if (loadingCh === sub) out += '<div class="lo-load"><i></i>Getting the chapters for ' + esc(sub) + '…</div>';
-    else if (list.length) out += '<div class="lo-chs">' + list.map(function (ch) { var b = busy === sub + '|' + ch; return '<button type="button" data-lo="open" data-c="' + esc(ch) + '"' + (busy ? ' disabled' : '') + '><span>' + esc(ch) + '</span><u>' + (b ? '…' : '›') + '</u></button>'; }).join('') + '</div>';
+    else if (list.length) out += '<div class="lo-chs">' + list.map(function (ch) {
+      var b = busy === sub + '|' + ch, P = (c.parts || {})[ch] || [], isOpen = openT === sub + '|' + ch;
+      var btn = '<button type="button" data-lo="topic" data-c="' + esc(ch) + '"' + (busy ? ' disabled' : '') + ' aria-expanded="' + isOpen + '"><span>' + esc(ch) + '</span>' +
+        (b ? '<u>…</u>' : P.length ? '<u class="n">' + P.length + ' chapters ' + (isOpen ? '▴' : '▾') + '</u>' : '<u>' + (loadT === sub + '|' + ch ? '…' : '›') + '</u>') + '</button>';
+      if (isOpen && P.length) btn += '<div class="lo-sub">' + P.map(function (x) { return '<span role="button" tabindex="0" data-lo="open" data-c="' + esc(x) + '">' + esc(x) + '</span>'; }).join('') +
+        '<span role="button" tabindex="0" class="all" data-lo="open" data-c="' + esc(ch) + '">Whole topic</span></div>';
+      return btn; }).join('') + '</div>';
     else out += '<p class="lo-none">No chapter list yet for ' + esc(sub) + '.</p><button type="button" class="lo-b" data-lo="fetch">Get the chapter list</button>';
     out += '<form class="lo-own" data-lo="own"><input maxlength="80" placeholder="Or type any topic" aria-label="Type a chapter"><button type="submit"' + (busy ? ' disabled' : '') + '>Teach me</button></form>';
     if (busy) out += '<p class="lo-busy"><i></i>Writing your lesson… (about 15 seconds)</p>';
@@ -88,7 +96,16 @@
     var b = e.target.closest && e.target.closest('#page-lost [data-lo]'); if (!b || b.tagName === 'FORM') return;
     var a = b.dataset.lo;
     if (a === 'sub') { sub = b.dataset.s; err = ''; render(); if (!chOf(sub).list.length && !picks[sub]) { picks[sub] = 1; fetchCh(sub); } }
-    else if (a === 'open') openLesson(sub, b.dataset.c);
+    else if (a === 'open') { if (!busy) openLesson(sub, b.dataset.c); }
+    else if (a === 'topic') {
+      var t = b.dataset.c, k = sub + '|' + t, P = (chOf(sub).parts || {})[t] || [];
+      if (P.length) { openT = openT === k ? '' : k; return render(); }
+      if (loadT) return;
+      if (!window.sfTopicChapters) return openLesson(sub, t);
+      var s0 = sub; loadT = k; render();
+      sfTopicChapters(s0, [t]).then(function (m) { loadT = ''; if ((m[t] || []).length) { openT = k; render(); } else openLesson(s0, t); })
+        .catch(function () { loadT = ''; openLesson(s0, t); });
+    }
     else if (a === 'fetch') fetchCh(sub);
     else if (a === 'rec') { var r = saved()[+b.dataset.i]; if (r) { view = { s: r.s, c: r.c, l: r.l, ans: {} }; render(); top(); } }
     else if (a === 'back') { view = null; render(); top(); }
@@ -102,6 +119,7 @@
       setTimeout(function () { var i = document.getElementById('kqTopic'); if (i) { i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); try { i.focus(); } catch (er) {} } }, 350);
     }
   });
+  document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('#page-lost .lo-sub span')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('submit', function (e) {
     var f = e.target; if (!f.closest || !f.closest('#page-lost') || f.dataset.lo !== 'own') return; e.preventDefault();
     var v = String(f.querySelector('input').value || '').trim().slice(0, 80); if (!v || busy) return; openLesson(sub, v);
