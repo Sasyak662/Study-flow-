@@ -1,0 +1,22 @@
+screen 320x640 chrome task 11
+  * ServiceRecord{b003c0d u0 app.studyflow.android/.WatchService}
+  * ServiceRecord{cca9014 u0 app.studyflow.android/org.chromium.content.app.SandboxedProcessService0:0}
+  * ServiceRecord{254d1b9 u0 app.studyflow.android/.MediaWatch}
+  * Task{820971b #11 type=standard A=10150:com.android.chrome U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}
+      * Task{820971b #11 type=standard A=10150:com.android.chrome U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}
+chrome frame: 
+  Window #6 Window{1a6a443 u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity}:
+    mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+    isVisible=true
+  Window #7 Window{f90b995 u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity}:
+    mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+    isVisible=true
+    mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+--- 3 s after play tap 1 ---
+--- 3 s after play tap 2 ---
+--- 3 s after play tap 3 ---
+=== chrome window still open? ===
+  * Task{820971b #11 type=standard A=10150:com.android.chrome U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}
+    topResumedActivity=ActivityRecord{44a33cc u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity t11}
+    * Hist  #0: ActivityRecord{44a33cc u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity t11}
+  mCurrentFocus=Window{5af8d81 u0 com.android.settings/com.android.settings.Settings}

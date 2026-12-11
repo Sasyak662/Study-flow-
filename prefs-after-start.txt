@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <long name="until" value="1796964307000" />
+    <set name="blocked">
+        <string>com.android.chrome</string>
+    </set>
+</map>
