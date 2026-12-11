@@ -1,12 +1,9 @@
 /* I'm lost: diagrams for the steps that are easier to SEE.
    A lesson shows "Show diagrams · 1 credit". After that, the steps that need a picture get "🎬 Show me";
    tapping it plays that step's animated flow diagram right under it (any other open diagram closes).
-   Diagrams are kept with the saved lesson, so reopening it is free. Uses window.sfViz (0a655253a51f.js). */
+   Diagrams are kept with the saved lesson, so reopening it is free. The credit is used even if drawing fails. Uses window.sfViz (0a655253a51f.js). */
 (function(){
   if (window.__sfLViz) return; window.__sfLViz = 1;
-  // PREVIEW: on only with ?lviz=1 (remembered) until it is switched on for everyone
-  try { if (/[?&]lviz=1/.test(location.search)) localStorage.setItem('sf-lviz', '1'); } catch (e) {}
-  try { if (localStorage.getItem('sf-lviz') !== '1') return; } catch (e) { return; }
   var KEY = 'sf-lost-v1';
   function saved(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
   function keepViz(s, c, v){ try { var l = saved(); l.forEach(function(x){ if (x.s === s && x.c === c) x.viz = v; }); localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {} }

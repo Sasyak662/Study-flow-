@@ -40,6 +40,8 @@ function rateLimited(ip) {
 
 // Give back a marking / credit taken for this request (AI failed, or the photo could not be read).
 function refundUse(res) {
+  // lesson diagrams: the credit is used even if drawing fails (owner's rule)
+  if (res.__noRefund) return;
   try {
     if (res.__ck) { const k = res.__ck, n = res.__cu || 1; res.__ck = null; S.cmd('INCRBY', k, n).catch(() => {}); }
     if (res.__mk) { const k = res.__mk; res.__mk = null; S.cmd('DECR', k).catch(() => {}); }
@@ -258,6 +260,7 @@ module.exports = async function handler(req, res) {
   const viz = body && body.purpose === 'lessonviz';
   let vizKey = null, vizHit = null;
   if (viz) {
+    res.__noRefund = true;
     const cl = (v, n) => String(v || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
     const subj = cl(body.subject, 60), sylb = cl(body.syllabus, 60), grd = cl(body.grade, 30), chap = cl(body.chapter, 80);
     const steps = (Array.isArray(body.steps) ? body.steps : []).slice(0, 8).map(x => ({ h: cl(x && x.h, 90), t: cl(x && x.t, 500) })).filter(x => x.h);
