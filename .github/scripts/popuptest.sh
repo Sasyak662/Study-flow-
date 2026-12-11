@@ -36,7 +36,10 @@ adb shell mkdir -p /data/data/$PKG/shared_prefs
 adb push prefs.xml /data/data/$PKG/shared_prefs/studyflow.xml
 adb shell chown -R $U:$U /data/data/$PKG/shared_prefs
 adb shell restorecon -R /data/data/$PKG/shared_prefs
-adb shell am start -n $PKG/.MainActivity; sleep 8
+adb shell am start -n $PKG/.MainActivity; sleep 10
+adb shell dumpsys activity services $PKG | grep -E "ServiceRecord" | tee shots/svc-before.txt
+grep -q WatchService shots/svc-before.txt || { adb shell am start-foreground-service -n $PKG/.WatchService; sleep 3; adb shell dumpsys activity services $PKG | grep ServiceRecord | tee -a shots/svc-before.txt; }
+adb shell cat /data/data/$PKG/shared_prefs/studyflow.xml | head -20 > shots/prefs-after-start.txt
 adb shell input keyevent KEYCODE_HOME; sleep 2
 # a not-blocked app full screen in front (Settings), then Chrome in a pop-up window on top of it
 adb shell am start -n com.android.settings/.Settings; sleep 3
@@ -72,4 +75,6 @@ adb shell am start -n com.android.settings/.Settings; sleep 3
 adb shell dumpsys window | grep -E "mCurrentFocus" | tee -a shots/result.txt
 adb exec-out screencap -p > shots/3-settings.png
 adb logcat -d | grep -E "SXLock|FATAL|AndroidRuntime: (FATAL|java)|START u0.*chrome" | cut -c1-220 | tail -60 > shots/log.txt || true
+adb shell cat /data/data/$PKG/files/lock.log | tail -60 > shots/locklog.txt
+adb shell cat /data/data/$PKG/shared_prefs/studyflow.xml | head -30 > shots/prefs-end.txt
 exit 0
