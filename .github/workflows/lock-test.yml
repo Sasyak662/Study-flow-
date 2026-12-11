@@ -45,10 +45,11 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: bash .github/scripts/${{ github.event.inputs.script || 'locktest.sh' }}
       - name: Save the screenshots on the lock-test branch
         if: always()
         run: |
           cd shots && git init -q && git config user.name bot && git config user.email bot@users.noreply.github.com
-          git checkout -q -b lock-test-${{ matrix.api }} && git add . && git commit -q -m "lock test ${{ github.run_number }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" lock-test-${{ matrix.api }}
+          B=lock-test-${{ matrix.api }}; [ "${{ github.event.inputs.script }}" = popuptest.sh ] && B=popup-test-${{ matrix.api }}; git checkout -q -b $B && git add . && git commit -q -m "lock test ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B

@@ -10,6 +10,9 @@ adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell settings put global enable_freeform_support 1
 adb shell settings put global force_resizable_activities 1
+adb shell settings put global enable_non_resizable_multi_window 1
+adb reboot; adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 8
+adb shell input keyevent 82
 adb shell cmd notification allow_listener $PKG/$PKG.MediaWatch || true
 adb shell settings get secure enabled_notification_listeners | tee shots/listeners.txt
 # Chrome first-run screens off
@@ -45,13 +48,14 @@ adb shell dumpsys activity activities | grep -E "windowingMode=5|mode=freeform" 
 B=$(adb shell dumpsys window windows | tr -d '\r' | grep -A40 "com.android.chrome" | grep -oE "mFrame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1)
 echo "chrome frame: $B" | tee -a shots/result.txt
 N=$(echo "$B" | grep -oE "[0-9]+"); set -- $N
-CX=$(( ($1 + $3) / 2 )); CY=$(( ($2 + $4) / 2 ))
+if [ -n "$4" ]; then CX=$(( ($1 + $3) / 2 )); CY=$(( ($2 + $4) / 2 )); else CX=540; CY=900; fi
+adb shell dumpsys window windows | tr -d '\r' | grep -E "Window #.*chrome|mFrame|isVisible|mHasSurface" | grep -A3 chrome | head -12 | tee -a shots/result.txt
 for k in 1 2 3; do
   adb shell input tap ${CX:-540} ${CY:-900}; sleep 0.4
-  adb shell dumpsys media_session | grep -E "package=com.android.chrome|state=PlaybackState" | head -4 | tee -a shots/result.txt
+  adb shell dumpsys media_session | grep -E "package=|state=PlaybackState" | head -8 | tee -a shots/result.txt
   sleep 3
   echo "--- 3 s after play tap $k ---" | tee -a shots/result.txt
-  adb shell dumpsys media_session | grep -E "package=com.android.chrome|state=PlaybackState" | head -4 | tee -a shots/result.txt
+  adb shell dumpsys media_session | grep -E "package=|state=PlaybackState" | head -8 | tee -a shots/result.txt
   adb exec-out screencap -p > shots/2-after-play-$k.png
 done
 echo "=== chrome window still open? ===" | tee -a shots/result.txt
@@ -60,5 +64,5 @@ adb shell dumpsys activity activities | grep -E "com.android.chrome" | head -3 |
 adb shell am start -n com.android.settings/.Settings; sleep 3
 adb shell dumpsys window | grep -E "mCurrentFocus" | tee -a shots/result.txt
 adb exec-out screencap -p > shots/3-settings.png
-adb logcat -d | grep -E "SXWatch|AndroidRuntime|FATAL" | cut -c1-220 | tail -60 > shots/log.txt || true
+adb logcat -d | grep -iE "SXWatch|studyflow|AndroidRuntime|FATAL|START u0" | cut -c1-220 | tail -60 > shots/log.txt || true
 exit 0
