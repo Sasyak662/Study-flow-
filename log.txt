@@ -1,0 +1,20 @@
+12-11 04:19:10.814  4663  4663 I SXTest  : OPEN_SETTINGS
+12-11 04:19:11.000   518  2738 I ActivityTaskManager: START u0 {act=android.intent.action.DIAL flg=0x10000000 cmp=com.google.android.dialer/com.android.dialer.main.impl.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (B
+12-11 04:19:17.528   518   820 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10040000 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity} with LAUN
+12-11 04:19:17.543   518   911 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10010000 cmp=app.studyflow.android/.MainActivity} with LAUNCH_SINGLE_TASK from u
+12-11 04:19:17.544   518   911 I ActivityTaskManager: START u0 {flg=0x20050000 cmp=app.studyflow.android/.BlockedActivity (has extras)} with LAUNCH_SINGLE_TOP from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-11 04:19:17.888   518  1940 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10040000 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity} with LAUN
+12-11 04:19:17.905   518  1940 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10010000 cmp=app.studyflow.android/.MainActivity} with LAUNCH_SINGLE_TASK from u
+12-11 04:19:17.907   518  1940 I ActivityTaskManager: START u0 {flg=0x20050000 cmp=app.studyflow.android/.BlockedActivity (has extras)} with LAUNCH_SINGLE_TOP from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-11 04:19:30.733  5108  5108 I SXTest  : REOPEN_SETTINGS
+12-11 04:19:30.805   518  2739 I ActivityTaskManager: START u0 {act=android.intent.action.DIAL flg=0x10000000 cmp=com.google.android.dialer/com.android.dialer.main.impl.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (B
+12-11 04:19:31.053   518  1982 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10040000 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity} with LAUN
+12-11 04:19:31.057   518  2305 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10010000 cmp=app.studyflow.android/.MainActivity} with LAUNCH_SINGLE_TASK from u
+12-11 04:19:31.062   518  2305 I ActivityTaskManager: START u0 {flg=0x20050000 cmp=app.studyflow.android/.BlockedActivity (has extras)} with LAUNCH_SINGLE_TOP from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-11 04:19:37.140  5437  5437 I SXTest  : PRESS_HOME
+12-11 04:19:37.387   518   538 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extra
+12-11 04:19:41.416  5617  5617 I SXTest  : RECENTS
+12-11 04:19:44.796  5725  5725 I SXTest  : RECENTS_TAPPED
+12-11 04:19:54.327   518   538 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extra
+12-11 04:19:56.666  6316  6316 I SXTest  : OPEN_UNBLOCKED
+12-11 04:19:56.705   518   906 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.android.settings/.Settings} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0

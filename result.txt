@@ -1,0 +1,14 @@
+=== after opening blocked app ===
+  mCurrentFocus=Window{35bf34b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+  mFocusedApp=ActivityRecord{f26ff62 u0 app.studyflow.android/.BlockedActivity t9}
+    mOwnerUid=10143 showForAllUsers=false package=com.google.android.inputmethod.latin appop=NONE
+  Window #6 Window{35bf34b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}:
+    mOwnerUid=10192 showForAllUsers=false package=app.studyflow.android appop=NONE
+  Window #7 Window{498f410 u0 app.studyflow.android/app.studyflow.android.MainActivity}:
+    mOwnerUid=10192 showForAllUsers=false package=app.studyflow.android appop=NONE
+  Window #8 Window{4224a10 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
+    topResumedActivity=ActivityRecord{fe8c0b u0 app.studyflow.android/.MainActivity t9}
+  ResumedActivity: ActivityRecord{fe8c0b u0 app.studyflow.android/.MainActivity t9}
+    topResumedActivity=ActivityRecord{fe8c0b u0 app.studyflow.android/.MainActivity t9}
+=== unblocked app ===
+  mCurrentFocus=Window{a124e00 u0 com.android.settings/com.android.settings.Settings}
