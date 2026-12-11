@@ -8,9 +8,10 @@
   function tok(){ try { return localStorage.getItem('sf-session') || ''; } catch (e) { return ''; } }
   var BOARDS = ['CBSE', 'ICSE', 'Cambridge IGCSE', 'IB', 'State board', 'Other'];
   function classes(b){
-    if (b === 'IB') return ['MYP 1', 'MYP 2', 'MYP 3', 'MYP 4', 'MYP 5', 'DP 1', 'DP 2'];
-    if (b === 'Cambridge IGCSE') return ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'AS Level', 'A Level'];
-    var o = []; for (var i = 1; i <= 12; i++) o.push('Class ' + i); return o;
+    var o = [], i;
+    if (b === 'IB') { for (i = 1; i <= 5; i++) o.push('Grade ' + i + ' (PYP)'); for (i = 1; i <= 5; i++) o.push('MYP ' + i); return o.concat(['DP 1', 'DP 2']); }
+    if (b === 'Cambridge IGCSE') { for (i = 1; i <= 10; i++) o.push('Grade ' + i); return o.concat(['AS Level', 'A Level']); }
+    for (i = 1; i <= 12; i++) o.push('Class ' + i); return o;
   }
   function subjectsFor(b){
     if (b === 'Cambridge IGCSE') return ['Maths', 'Additional Maths', 'English', 'Physics', 'Chemistry', 'Biology', 'Business Studies', 'Economics', 'Computer Science', 'ICT', 'Geography', 'History', 'EVM', 'Global Perspectives', 'Accounting', 'Hindi', 'French'];
