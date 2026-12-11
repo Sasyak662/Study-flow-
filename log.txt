@@ -1,0 +1,2 @@
+12-11 04:30:41.226   486  1162 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=https://commondatastorage.googleapis.com/... flg=0x10000000 pkg=com.android.chrome cmp=com.android.chrome/com.google.andr
+12-11 04:30:41.436   486   542 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=https://commondatastorage.googleapis.com/... flg=0x14002000 pkg=com.android.chrome cmp=com.android.chrome/org.chromium.ch
