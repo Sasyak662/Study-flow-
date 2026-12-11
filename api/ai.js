@@ -269,7 +269,23 @@ module.exports = async function handler(req, res) {
     const kn = x => String(x || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
     vizKey = 'sf:lviz2:' + require('crypto').createHash('sha1').update([kn(sylb), kn(subj), kn(grd), kn(chap), steps.map(x => kn(x.h)).join('/')].join('|')).digest('hex');
     try { vizHit = await S.cmd('GET', vizKey); } catch (e) {}
-    body.system = 'You make simple animated diagrams that help a confused school student SEE one step of a lesson. For each step, decide if a diagram really helps. If a step is only a definition or a fact, give null for it.\nThere are two kinds of diagram. Pick the right one:\n1. "venn" for sets, Venn diagrams, set notation, union, intersection, complement, subsets, belongs to, and probability with events or overlapping groups. Format: {"type":"venn","title":"short title","universal":"what the universal set E is","scenes":[{"say":"one short simple sentence","sets":[{"id":"A","label":"short name"}],"items":[{"label":"short item","in":["A"]}],"shade":["A"]}]}. 1 to 3 sets with ids A, B, C. items: 0 to 10 real elements, "in" lists the sets each item is inside ([] means inside E but outside every set). shade lists the regions to colour: a region is the ids of the sets it is inside joined in order (e.g. "A" = only in A, "AB" = in A and B but not C, "B" = only in B, "ABC" = in all three, "0" = outside every set but inside E). Union of A and B = ["A","AB","B"]; intersection = ["AB"]; complement of A = ["B","0"]. Use shade [] when nothing is coloured.\n2. "flow" for processes, cause and effect, cycles, input to output, the steps of a method, a worked example, parts of a system. Format: {"type":"flow","title":"short title","scenes":[{"say":"one short simple sentence","nodes":[{"id":"a","label":"at most 4 words","kind":"value|step|result|idea"}],"links":[["a","b","at most 2 words"]]}]} with 2 to 5 nodes per scene in reading order. kind: value = a number or thing going in, step = something happening, result = what comes out, idea = a rule or formula.\nReturn ONLY JSON: {"steps":[null or a diagram, one entry per step, in the same order]}. 1 to 3 scenes per diagram. Very short labels. Use real numbers and real examples. Every fact must be correct for this syllabus and year.';
+    // a student pays once per chapter's diagrams: after that, opening them again (any device) is free
+    try {
+      const payer = S.readSession(req) || ('ip:' + ip);
+      res.__vizPaid = 'sf:lvizpaid:' + payer;
+      if (vizHit && Number(await S.cmd('SISMEMBER', res.__vizPaid, vizKey))) return send(res, 200, { text: vizHit, cached: true, units: 0, paid: true });
+    } catch (e) {}
+    // the app only asks whether this student already has them: never charged, never draws
+    if (body.peek) return send(res, 200, { none: true });
+    body.system = 'You make simple animated diagrams that help a confused school student SEE one step of a lesson. For each step, decide if a diagram really helps. If a step is only a definition or a fact, give null for it.\nPick the ONE kind that fits the step best:\n' +
+      '- "venn": sets, Venn diagrams, set notation, union, intersection, complement, subsets, belongs to, probability with events or overlapping groups. {"type":"venn","title":"...","universal":"what E is","scenes":[{"say":"...","sets":[{"id":"A","label":"short"}],"items":[{"label":"short","in":["A"]}],"shade":["A"]}]} with 1 to 3 sets (ids A, B, C), 0 to 10 real items ("in": [] means inside E but outside every set). shade = regions to colour; a region is the ids it is inside joined in order: "A" = only A, "AB" = A and B, "ABC" = all three, "0" = outside every set. Union of A and B = ["A","AB","B"]; intersection = ["AB"]; complement of A = ["B","0"].\n' +
+      '- "cycle": things that go round and repeat: water cycle, carbon or nitrogen cycle, life cycles, the business or trade cycle, the heart beat. {"type":"cycle","title":"...","scenes":[{"say":"...","center":"short name of the cycle","nodes":[{"label":"at most 3 words"}]}]} with 3 to 6 nodes in order.\n' +
+      '- "timeline": events in time order: history, the stages of a life or a project. {"type":"timeline","title":"...","scenes":[{"say":"...","events":[{"when":"date or stage","label":"at most 3 words"}]}]} with 2 to 6 events.\n' +
+      '- "numberline": inequalities, number values, negative numbers, ranges, rounding. {"type":"numberline","title":"...","scenes":[{"say":"...","min":-5,"max":5,"points":[{"value":2,"label":"x = 2"}],"range":{"from":1,"to":null,"fromIn":true,"toIn":false,"label":"x ≥ 1"}}]}; from or to null means it carries on forever; fromIn/toIn true = the end is included (filled dot).\n' +
+      '- "bars": comparing amounts: statistics, survey results, costs, populations, profit. {"type":"bars","title":"...","scenes":[{"say":"...","unit":"₹ or % or kg","bars":[{"label":"short","value":12}]}]} with 2 to 6 bars and real numbers.\n' +
+      '- "compare": two things side by side: plant vs animal cell, needs vs wants, sole trader vs partnership, weather vs climate. {"type":"compare","title":"...","scenes":[{"say":"...","left":{"title":"short","points":["at most 4 words"]},"right":{"title":"short","points":["..."]},"both":["what they share"]}]} with 2 to 4 points each, both can be [].\n' +
+      '- "flow": processes, cause and effect, input to output, the steps of a method, a worked example. {"type":"flow","title":"...","scenes":[{"say":"...","nodes":[{"id":"a","label":"at most 4 words","kind":"value|step|result|idea"}],"links":[["a","b","at most 2 words"]]}]} with 2 to 5 nodes in reading order.\n' +
+      'Return ONLY JSON: {"steps":[null or a diagram, one entry per step, in the same order]}. 1 to 3 scenes per diagram, each "say" one short simple sentence, titles short. Very short labels. Use real numbers and real examples. Every fact must be correct for this syllabus and year.';
     body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + '\nChapter: ' + chap + '\n\nLesson steps:\n' + steps.map((x, i) => (i + 1) + '. ' + x.h + ': ' + x.t).join('\n');
     body.json = true; body.maxTokens = 8000; body.temperature = 0.3; body.files = []; body.messages = []; body.search = false; body.codeExecution = false;
   }
@@ -390,7 +406,7 @@ module.exports = async function handler(req, res) {
     } catch (e) { console.error('usage check failed (allowing request)', e.message); }
   }
   // saved diagrams: the credit is already taken above, so send them straight away
-  if (viz && vizHit) { S.cmd('INCR', 'sf:lviz:hits').catch(() => {}); return send(res, 200, { text: vizHit, cached: true, units: 1 }); }
+  if (viz && vizHit) { S.cmd('INCR', 'sf:lviz:hits').catch(() => {}); if (res.__vizPaid) { S.cmd('SADD', res.__vizPaid, vizKey).catch(() => {}); S.cmd('EXPIRE', res.__vizPaid, 31536000).catch(() => {}); } return send(res, 200, { text: vizHit, cached: true, units: 1 }); }
 
   const system = String(body.system || '');
   const contents = buildContents(body.messages, body.user);
@@ -616,6 +632,13 @@ module.exports = async function handler(req, res) {
           }).filter(Boolean);
           return scenes.length ? { type: 'venn', title: S12(d.title, 80), universal: S12(d.universal, 60), scenes } : null;
         }
+        const N = v => { const n = Number(v); return isFinite(n) ? n : null; };
+        const keep = (type, fn) => { const scenes = d.scenes.slice(0, 3).map(sc => sc && fn(sc)).filter(Boolean); return scenes.length ? { type, title: S12(d.title, 80), scenes } : null; };
+        if (d.type === 'cycle') return keep('cycle', sc => { const nodes = (sc.nodes || []).slice(0, 6).map(n => ({ label: S12(n && (n.label || n), 30) })).filter(n => n.label); return nodes.length >= 3 ? { say: S12(sc.say, 160), center: S12(sc.center, 30), nodes } : null; });
+        if (d.type === 'timeline') return keep('timeline', sc => { const events = (sc.events || []).slice(0, 6).map(e => ({ when: S12(e && e.when, 20), label: S12(e && e.label, 30) })).filter(e => e.label); return events.length >= 2 ? { say: S12(sc.say, 160), events } : null; });
+        if (d.type === 'numberline') return keep('numberline', sc => { const min = N(sc.min), max = N(sc.max); if (min == null || max == null || max <= min || max - min > 1000) return null; const rg = sc.range && typeof sc.range === 'object' ? { from: N(sc.range.from), to: N(sc.range.to), fromIn: !!sc.range.fromIn, toIn: !!sc.range.toIn, label: S12(sc.range.label, 24) } : null; return { say: S12(sc.say, 160), min, max, points: (sc.points || []).slice(0, 6).map(p => ({ value: N(p && p.value), label: S12(p && p.label, 16) })).filter(p => p.value != null && p.value >= min && p.value <= max), range: rg && (rg.from != null || rg.to != null) ? rg : null }; });
+        if (d.type === 'bars') return keep('bars', sc => { const bars = (sc.bars || []).slice(0, 6).map(b => ({ label: S12(b && b.label, 16), value: N(b && b.value) })).filter(b => b.label && b.value != null && b.value >= 0); return bars.length >= 2 ? { say: S12(sc.say, 160), unit: S12(sc.unit, 8), bars } : null; });
+        if (d.type === 'compare') return keep('compare', sc => { const side = x => ({ title: S12(x && x.title, 24), points: ((x && x.points) || []).slice(0, 4).map(p => S12(p, 32)).filter(Boolean) }); const l = side(sc.left), r = side(sc.right); return l.title && r.title && (l.points.length || r.points.length) ? { say: S12(sc.say, 160), left: l, right: r, both: (sc.both || []).slice(0, 4).map(p => S12(p, 32)).filter(Boolean) } : null; });
         const scenes = d.scenes.slice(0, 3).filter(sc => sc && Array.isArray(sc.nodes) && sc.nodes.length >= 2).map(sc => ({ say: S12(sc.say, 160), nodes: sc.nodes.slice(0, 5).map(n => ({ id: S12(n && n.id, 12), label: S12(n && n.label, 40), kind: S12(n && n.kind || 'step', 8) })), links: (Array.isArray(sc.links) ? sc.links : []).slice(0, 6).map(l => [S12(l && l[0], 12), S12(l && l[1], 12), S12(l && l[2], 20)]) }));
         return scenes.length ? { type: 'flow', title: S12(d.title, 80), scenes } : null;
       };
@@ -627,6 +650,7 @@ module.exports = async function handler(req, res) {
       vo = { v: 2, steps: vo.steps.slice(0, 8).map(cleanViz) };
       text = JSON.stringify(vo);
       if (vizKey) { try { await S.cmd('SET', vizKey, text.slice(0, 30000), 'EX', 31536000); } catch (e) {} }
+      if (res.__vizPaid && vizKey) { S.cmd('SADD', res.__vizPaid, vizKey).catch(() => {}); S.cmd('EXPIRE', res.__vizPaid, 31536000).catch(() => {}); }
       return send(res, 200, { text });
     }
     // "I'm lost" lesson: keep it for every student on this course (1 year)

@@ -1,12 +1,18 @@
 /* I'm lost: diagrams for the steps that are easier to SEE.
    A lesson shows "Show diagrams · 1 credit". After that, the steps that need a picture get "🎬 Show me";
    tapping it plays that step's animated flow diagram right under it (any other open diagram closes).
-   Diagrams are kept with the saved lesson, so reopening it is free. The credit is used even if drawing fails. Uses window.sfViz (c889f469960e.js). */
+   Diagrams are kept with the saved lesson, so reopening it is free. The credit is used even if drawing fails. Uses window.sfViz (1c1256748d23.js). */
 (function(){
   if (window.__sfLViz) return; window.__sfLViz = 1;
   var KEY = 'sf-lost-v1';
   function saved(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
-  function keepViz(s, c, v){ try { var l = saved(); l.forEach(function(x){ if (x.s === s && x.c === c) x.viz = v; }); localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {} }
+  // diagrams are kept in their own small store too (the lesson list can be full), and the server remembers who paid
+  var VK = 'sf-lviz-v1';
+  function vizStore(){ try { return JSON.parse(localStorage.getItem(VK) || '{}'); } catch (e) { return {}; } }
+  function keepViz(s, c, v){
+    try { var m = vizStore(); m[s + '|' + c] = v; var ks = Object.keys(m); if (ks.length > 30) delete m[ks[0]]; localStorage.setItem(VK, JSON.stringify(m)); } catch (e) {}
+    try { var l = saved(); l.forEach(function(x){ if (x.s === s && x.c === c) x.viz = v; }); localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
+  }
   function prof(){ try { return (data && data.profile) || {}; } catch (e) { return {}; } }
   function say(m){ try { window.sfNotify ? sfNotify(m) : toast(m); } catch (e) {} }
   var css = document.createElement('style');
@@ -23,7 +29,9 @@
     var h = document.querySelector('#page-lost .lo-lh h1'), bd = document.querySelector('#page-lost .lo-lh .lo-badge');
     if (!h) return null;
     var t = h.textContent.trim(), s = bd ? bd.textContent.trim() : '';
-    return saved().filter(function(x){ return x.s === s && ((x.l && x.l.title) === t || x.c === t); })[0] || null;
+    var it = saved().filter(function(x){ return x.s === s && ((x.l && x.l.title) === t || x.c === t); })[0] || null;
+    if (it && !it.viz) { var v = vizStore()[it.s + '|' + it.c]; if (v) it.viz = v; }
+    return it;
   }
   function decorate(ol, it){
     var V = it.viz && it.viz.steps || [];
@@ -57,11 +65,25 @@
     b.innerHTML = '<span>🎬 <b>Stuck on a step?</b> See the hard steps as short animated diagrams.</span><button type="button" class="lv-go">Show diagrams · 1 credit</button>';
     b.querySelector('.lv-go').onclick = function(){ make(this, it); };
   }
+  // already paid for this chapter (on any device)? the server sends it back free; it never charges or draws here
+  function req(it, extra){
+    var p = prof(), L = it.l || {};
+    return fetch('/api/ai', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ purpose: 'lessonviz', user: 'Diagrams', subject: it.s, chapter: it.c, syllabus: p.curriculum || p.level || '', grade: p.grade || '', steps: (L.steps || []).map(function(x){ return { h: x.h, t: x.t }; }) }, extra || {})) });
+  }
+  function peek(it){
+    if (navigator.onLine === false) return;
+    req(it, { peek: true }).then(function(r){ return r.json(); }).then(function(j){
+      if (!j || !j.paid || !j.text) return;
+      var v = null; try { v = JSON.parse(j.text); } catch (e) {}
+      if (!v || !Array.isArray(v.steps)) return;
+      it.viz = v; keepViz(it.s, it.c, v);
+      var ol = document.querySelector('#page-lost .lo-steps'); if (ol) { bar(ol, it); decorate(ol, it); }
+    }).catch(function(){});
+  }
   function make(btn, it){
     if (navigator.onLine === false) return say('You’re offline. Connect to the internet to see diagrams.');
     btn.disabled = true; btn.innerHTML = '<span class="lv-spin"></span>Drawing…';
-    var p = prof(), L = it.l || {};
-    fetch('/api/ai', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ purpose: 'lessonviz', user: 'Diagrams', subject: it.s, chapter: it.c, syllabus: p.curriculum || p.level || '', grade: p.grade || '', steps: (L.steps || []).map(function(x){ return { h: x.h, t: x.t }; }) }) })
+    req(it)
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, j: j }; }); })
       .then(function(x){
         if (!x.ok) { btn.disabled = false; btn.textContent = 'Show diagrams · 1 credit'; if (x.j && x.j.limit && window.sfLimitModal) { try { sfLimitModal(x.j); } catch (e) {} } return say((x.j && x.j.error) || 'Could not draw the diagrams. Try again.'); }
@@ -78,6 +100,7 @@
     var it = current(); if (!it) return;
     if (it.viz && it.viz.v !== 2) delete it.viz; // older diagrams (before Venn diagrams) are drawn again
     ol.dataset.lv = '1'; bar(ol, it); if (it.viz) decorate(ol, it);
+    else peek(it);
   }
   new MutationObserver(function(){ setup(); }).observe(document.body, { childList: true, subtree: true });
 })();
