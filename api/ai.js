@@ -138,6 +138,8 @@ async function poolGet(req, res) {
 function backupModel() { const m = (process.env.GEMINI_FALLBACK_MODEL || '').trim(); return !m || /gemini-(1|2)\./.test(m) ? 'gemini-3.5-flash' : m; }
 module.exports = async function handler(req, res) {
   const T0 = Date.now(), left = () => 57000 - (Date.now() - T0);
+  // the owner account (StudyStarx's own) has unlimited AI use: no daily caps anywhere
+  let OWNER = false; try { const oe = S.readSession(req); OWNER = !!(oe && S.isLifetime(oe)); } catch (e) {}
   let key = process.env.GEMINI_API_KEY;
 
   // Handy health check: open /api/ai in a browser to see if the key is configured (never reveals it).
@@ -249,7 +251,7 @@ module.exports = async function handler(req, res) {
       if (hit) { S.cmd('INCR', 'sf:lesson:hits').catch(() => {}); return send(res, 200, { text: hit, cached: true, units: 0 }); }
       const lk = 'sf:lsnu:' + ip + ':' + S.today(), ln = Number(await S.cmd('INCR', lk)) || 0;
       if (ln === 1) await S.cmd('EXPIRE', lk, 172800);
-      if (ln > Number(process.env.LESSONS_NEW_DAILY || 10)) return send(res, 429, { limit: true, error: 'You have opened a lot of new lessons today. Lessons other students already opened still work. Try a new one tomorrow.' });
+      if (ln > Number(process.env.LESSONS_NEW_DAILY || 10) && !OWNER) return send(res, 429, { limit: true, error: 'You have opened a lot of new lessons today. Lessons other students already opened still work. Try a new one tomorrow.' });
     } catch (e) { console.error('lesson cache failed', e.message); }
     body.system = 'You are a kind, patient teacher. The student says: "I don\'t understand anything in this chapter." Teach it from the absolute basics, assuming they know nothing about it. Use short sentences and simple everyday words; explain every new term the first time you use it; use examples from everyday life a teenager knows. Stay inside this syllabus and year: only what is in this chapter for this exam.\nReturn ONLY JSON: {"title":"chapter name","why":"one sentence on why this chapter matters","big":"the whole chapter in two simple sentences","steps":[{"h":"short heading","t":"2 to 4 short sentences","eg":"one everyday example"}],"words":[{"w":"key term","m":"its meaning in simple words"}],"check":[{"q":"an easy question","o":["option","option","option","option"],"a":0,"why":"why that answer is right, one sentence"}],"next":"one sentence on what to do next"}\nRules: 5 to 7 steps that build from the simplest idea to the full chapter, in order; 5 to 8 key words; exactly 3 easy check questions with one correct option each (a is the index 0-3).';
     body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + '\nChapter: ' + chap;
@@ -313,7 +315,7 @@ module.exports = async function handler(req, res) {
         const uk = 'sf:sylu:' + ip + ':' + S.today();
         const n = Number(await S.cmd('INCR', uk)) || 0;
         if (n === 1) await S.cmd('EXPIRE', uk, 172800);
-        if (n > 25) return send(res, 429, { error: 'Too many new syllabus look-ups today.' });
+        if (n > 25 && !OWNER) return send(res, 429, { error: 'Too many new syllabus look-ups today.' });
       } catch (e) { console.error('syllabus cache failed', e.message); }
     }
     body.system = 'You are an expert on school syllabuses worldwide. Give the OFFICIAL, CURRENT (latest edition) syllabus content for exactly this subject, grade and board. Use web search to check the latest official syllabus or curriculum framework (and the textbook chapters used for it). Return ONLY JSON: {"subject":"full subject name (expand abbreviations using the board, e.g. GP in Cambridge Primary = Global Perspectives)","language":"language the questions must be written in (e.g. Hindi for a Hindi language subject, Spanish for Spanish, otherwise English)","topics":["15-30 short topic names actually taught in THIS grade, in teaching order"],"skills":"one sentence on what students do in this subject at this grade","avoid":"topics that belong to other grades and must not be asked"}. Only include topics that are really in this grade of this syllabus.';
@@ -334,7 +336,7 @@ module.exports = async function handler(req, res) {
         const pk = 'sf:paper:' + who + ':' + S.today();
         const pn = Number(await S.cmd('INCR', pk)) || 0;
         if (pn === 1) await S.cmd('EXPIRE', pk, 172800);
-        if (pn > PAPER_DAILY) return send(res, 429, { limit: true, plan, error: 'You have made ' + PAPER_DAILY + ' exam papers today. You can make more tomorrow.' });
+        if (pn > PAPER_DAILY && !OWNER) return send(res, 429, { limit: true, plan, error: 'You have made ' + PAPER_DAILY + ' exam papers today. You can make more tomorrow.' });
       }
       // StudyQuest and starter-pack quizzes count towards the same daily AI allowance as everything else.
       limit = plan === 'plus' ? S.planLimit(u, email) : S.LIMITS.free;
@@ -384,7 +386,7 @@ module.exports = async function handler(req, res) {
           if (!firstOk) return send(res, 429, { limit: true, mark: true, plan, error: 'You have used today\'s free marking. Get StudyStarx Plus to mark up to 12 answers a day, or come back tomorrow.' });
         }
       }
-      if (owner) { if (used > SAFETY) return send(res, 429, { limit: true, plan, error: 'Daily safety limit reached. Try again tomorrow.' }); }
+      if (owner) { /* the owner account has unlimited AI use: no daily cap at all */ }
       else if (yearly && !firstOk) {
         if (used > SAFETY) return send(res, 429, { limit: true, plan, error: 'You have asked ' + SAFETY + ' AI questions today, the most allowed in one day. More tomorrow!' });
         const left = Number(await S.cmd('DECRBY', creditKey, units));
@@ -424,7 +426,7 @@ module.exports = async function handler(req, res) {
       const n = Number(await S.cmd('INCRBY', ak, files.length)) || 0;
       if (n === files.length) await S.cmd('EXPIRE', ak, 172800);
       const cap = planNow === 'plus' ? Number(process.env.AI_PLUS_FILES || 40) : Number(process.env.AI_FREE_FILES || 3);
-      if (n > cap) return send(res, 429, { limit: true, plan: planNow, error: planNow === 'plus' ? 'You have attached the most files allowed today. Try again tomorrow.' : 'Free accounts can attach ' + cap + ' files a day. Get StudyStarx Plus to attach up to 40 files a day.' });
+      if (n > cap && !OWNER) return send(res, 429, { limit: true, plan: planNow, error: planNow === 'plus' ? 'You have attached the most files allowed today. Try again tomorrow.' : 'Free accounts can attach ' + cap + ' files a day. Get StudyStarx Plus to attach up to 40 files a day.' });
     } catch (e) { console.error('attachment check failed', e.message); }
   }
   let fileChars = 0;

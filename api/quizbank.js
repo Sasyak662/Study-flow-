@@ -141,7 +141,7 @@ async function chaptersPhoto(req, res, b) {
   const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const rk = 'chp:rate:' + (email || 'ip:' + ip) + ':' + day;
   const n = Number(await cmd('INCR', rk)) || 0; if (n === 1) await cmd('EXPIRE', rk, 90000);
-  if (n > 15) return send(res, 429, { error: 'You have read a lot of photos today. Type the chapters instead, or try again tomorrow.' });
+  if (n > 15 && !(email && isLifetime(email))) return send(res, 429, { error: 'You have read a lot of photos today. Type the chapters instead, or try again tomorrow.' });
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return send(res, 503, { error: 'Photo reading is not set up. Type the chapters instead.' });
   const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
@@ -202,7 +202,7 @@ async function topicChapters(req, res, b) {
   const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const rk = 'tc:rate:' + (email || 'ip:' + ip) + ':' + day;
   const n = Number(await cmd('INCR', rk)) || 0; if (n === 1) await cmd('EXPIRE', rk, 90000);
-  if (n > 40) return send(res, 200, { chapters: out, shared, later: true });
+  if (n > 40 && !(email && isLifetime(email))) return send(res, 200, { chapters: out, shared, later: true });
   const gk = 'tc:made:' + day, g = Number(await cmd('INCR', gk)) || 0; if (g === 1) await cmd('EXPIRE', gk, 90000);
   if (g > Number(process.env.CHAPTERS_DAILY_CAP || 3000)) return send(res, 200, { chapters: out, shared, later: true });
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -361,7 +361,7 @@ async function pub(req, res, b) {
     const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
     const rk = 'qz:rate:' + email + ':' + day;
     const n = Number(await cmd('INCR', rk)) || 0; if (n === 1) await cmd('EXPIRE', rk, 90000);
-    if (n > 30) return send(res, 429, { error: 'You have published a lot today. Try again tomorrow.' });
+    if (n > 30 && !isLifetime(email)) return send(res, 429, { error: 'You have published a lot today. Try again tomorrow.' });
     let id = await cmd('GET', ownKey).catch(() => null);
     if (!id) {
       const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
