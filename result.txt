@@ -1,0 +1,33 @@
+=== A: StudyStarx + Settings ===
+  Stack #5: type=undefined mode=split-screen-primary
+  Stack #6: type=undefined mode=split-screen-secondary
+      * Task{5cb1c7b #5 visible=false type=undefined mode=split-screen-primary translucent=true ?? U=0 StackId=5 sz=0}
+      * Task{175df29 #6 visible=false type=undefined mode=split-screen-secondary translucent=true ?? U=0 StackId=6 sz=0}
+[A 1]   mCurrentFocus=Window{9e01e u0 com.android.settings/com.android.settings.Settings}
+[A 2]   mCurrentFocus=Window{9e01e u0 com.android.settings/com.android.settings.Settings}
+[A 3]   mCurrentFocus=Window{9e01e u0 com.android.settings/com.android.settings.Settings}
+[A 4]   mCurrentFocus=Window{9e01e u0 com.android.settings/com.android.settings.Settings}
+=== B: StudyStarx + Chrome (blocked) ===
+  Stack #5: type=undefined mode=split-screen-primary
+  Stack #6: type=undefined mode=split-screen-secondary
+      * Task{5cb1c7b #5 visible=false type=undefined mode=split-screen-primary translucent=true ?? U=0 StackId=5 sz=0}
+      * Task{175df29 #6 visible=false type=undefined mode=split-screen-secondary translucent=true ?? U=0 StackId=6 sz=0}
+[B 1]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 2]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 3]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 4]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 5]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 6]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 7]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 8]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 9]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 10]   mCurrentFocus=Window{384b398 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+=== B: BLOCK lines ===
+1
+=== C: tap Chrome half again ===
+[C 1]   mCurrentFocus=Window{ffeb2d1 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[C 2]   mCurrentFocus=Window{ffeb2d1 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[C 3]   mCurrentFocus=Window{ffeb2d1 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[C 4]   mCurrentFocus=Window{ffeb2d1 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[C 5]   mCurrentFocus=Window{ffeb2d1 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[C 6]   mCurrentFocus=Window{ffeb2d1 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}

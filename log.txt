@@ -1,0 +1,29 @@
+12-15 03:51:10.465  4223  4314 I SXLock  : ev com.android.settings paused
+12-15 03:51:10.466  4223  4314 I SXLock  : front=com.google.android.apps.nexuslauncher t=1797306670447 lag=17
+12-15 03:51:10.529  4223  4314 I SXLock  : ev com.google.android.apps.nexuslauncher resumed
+12-15 03:51:12.939  4223  4314 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+12-15 03:51:12.940  4223  4314 I SXLock  : front=app.studyflow.android t=1797306672922 lag=16
+12-15 03:51:15.990  4223  4314 I SXLock  : ev app.studyflow.android paused
+12-15 03:51:16.112  4223  4314 I SXLock  : ev com.android.chrome resumed
+12-15 03:51:16.113  4223  4314 I SXLock  : front=com.android.chrome t=1797306676065 lag=47
+12-15 03:51:16.115  4223  4314 I SXLock  : BLOCK com.android.chrome
+12-15 03:51:16.431  4223  4314 I SXLock  : ev com.android.chrome paused
+12-15 03:51:16.432  4223  4314 I SXLock  : front=com.android.chrome t=1797306676343 lag=82
+12-15 03:51:16.565  4223  4314 I SXLock  : ev com.android.chrome paused
+12-15 03:51:16.565  4223  4314 I SXLock  : front=app.studyflow.android t=1797306676536 lag=19
+12-15 03:51:16.653  4223  4314 I SXLock  : ev app.studyflow.android resumed
+12-15 03:51:16.776  4223  4314 I SXLock  : ev app.studyflow.android stopped
+12-15 03:51:17.782  4223  4314 I SXLock  : ev com.android.chrome stopped
+12-15 03:51:17.782  4223  4314 I SXLock  : ev com.android.chrome stopped
+12-15 03:51:30.347  4223  4314 I SXLock  : ev app.studyflow.android paused
+12-15 03:51:30.347  4223  4314 I SXLock  : ev com.android.chrome resumed
+12-15 03:51:30.347  4223  4314 I SXLock  : front=com.android.chrome t=1797306690326 lag=20
+12-15 03:51:30.348  4223  4314 I SXLock  : BLOCK com.android.chrome
+12-15 03:51:30.411  4223  4314 I SXLock  : ev com.android.chrome paused
+12-15 03:51:30.411  4223  4314 I SXLock  : ev com.android.chrome resumed
+12-15 03:51:30.411  4223  4314 I SXLock  : front=com.android.chrome t=1797306690371 lag=39
+12-15 03:51:30.826  4223  4314 I SXLock  : ev com.android.chrome paused
+12-15 03:51:30.888  4223  4314 I SXLock  : ev app.studyflow.android stopped
+12-15 03:51:30.889  4223  4314 I SXLock  : front=app.studyflow.android t=1797306690628 lag=259
+12-15 03:51:31.012  4223  4314 I SXLock  : ev com.android.chrome stopped
+12-15 03:51:31.012  4223  4314 I SXLock  : ev com.android.chrome stopped
