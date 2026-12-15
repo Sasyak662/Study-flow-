@@ -1,0 +1,33 @@
+12-15 03:51:24.100  4087  4273 I SXLock  : front=app.studyflow.android t=1797306684028 lag=71
+12-15 03:51:24.111  4087  4273 I SXLock  : ev app.studyflow.android resumed
+12-15 03:51:27.109  4087  4273 I SXLock  : ev com.android.chrome resumed
+12-15 03:51:27.109  4087  4273 I SXLock  : front=com.android.settings t=1797306687096 lag=13
+12-15 03:51:27.300  4087  4273 I SXLock  : ev com.android.chrome paused
+12-15 03:51:27.590  4087  4273 I SXLock  : ev com.android.settings paused
+12-15 03:51:27.591  4087  4273 I SXLock  : ev com.android.chrome resumed
+12-15 03:51:27.591  4087  4273 I SXLock  : front=com.android.chrome t=1797306687492 lag=98
+12-15 03:51:27.591  4087  4273 I SXLock  : BLOCK com.android.chrome
+12-15 03:51:27.957  4087  4273 I SXLock  : ev com.android.chrome stopped
+12-15 03:51:28.841  4087  4273 I SXLock  : BLOCK com.android.chrome
+12-15 03:51:29.915  4087  4273 I SXLock  : ev com.android.chrome paused
+12-15 03:51:29.915  4087  4273 I SXLock  : front=app.studyflow.android t=1797306689290 lag=625
+12-15 03:51:29.976  4087  4273 I SXLock  : ev app.studyflow.android resumed
+12-15 03:51:30.157  4087  4273 I SXLock  : front=com.google.android.apps.nexuslauncher t=1797306689308 lag=791
+12-15 03:51:30.183  4087  4273 I SXLock  : ev com.google.android.apps.nexuslauncher resumed
+12-15 03:51:30.884  4087  4273 I SXLock  : pop-up window: com.android.chrome
+12-15 03:51:36.897  4087  4273 I SXLock  : ev com.android.chrome stopped
+12-15 03:51:36.898  4087  4273 I SXLock  : pop-up gone: com.android.chrome
+12-15 03:51:45.330  4087  4273 I SXLock  : ev com.android.chrome resumed
+12-15 03:51:45.330  4087  4273 I SXLock  : ev com.android.chrome paused
+12-15 03:51:45.330  4087  4273 I SXLock  : front=com.android.settings t=1797306705121 lag=-23
+12-15 03:51:45.708  4087  4273 I SXLock  : ev com.android.settings paused
+12-15 03:51:45.715  4087  4273 I SXLock  : front=com.android.chrome t=1797306705653 lag=44
+12-15 03:51:45.716  4087  4273 I SXLock  : BLOCK com.android.chrome
+12-15 03:51:46.717  4087  4273 I SXLock  : ev com.android.chrome stopped
+12-15 03:51:46.939  4087  4273 I SXLock  : BLOCK com.android.chrome
+12-15 03:51:47.017  4087  4273 I SXLock  : ev com.android.chrome paused
+12-15 03:51:47.017  4087  4273 I SXLock  : front=com.google.android.apps.nexuslauncher t=1797306706995 lag=22
+12-15 03:51:47.604  4087  4273 I SXLock  : front=app.studyflow.android t=1797306707414 lag=170
+12-15 03:51:47.609  4087  4273 I SXLock  : ev app.studyflow.android resumed
+12-15 03:51:47.681  4087  4273 I SXLock  : ev app.studyflow.android stopped
+12-15 03:51:47.682  4087  4273 I SXLock  : ev com.android.chrome stopped

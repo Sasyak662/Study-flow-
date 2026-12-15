@@ -1,0 +1,47 @@
+03:50:57.317 ev app.studyflow.android resumed
+03:50:57.318 ev app.studyflow.android stopped
+03:50:57.318 ev com.google.android.apps.nexuslauncher paused
+03:50:57.318 front=app.studyflow.android t=1797306655780 lag=1513
+03:50:57.418 ev app.studyflow.android resumed
+03:51:07.854 ev app.studyflow.android paused
+03:51:07.855 front=com.google.android.apps.nexuslauncher t=1797306667796 lag=54
+03:51:07.917 ev com.google.android.apps.nexuslauncher resumed
+03:51:10.083 front=app.studyflow.android t=1797306669930 lag=151
+03:51:10.147 ev app.studyflow.android resumed
+03:51:13.180 front=com.android.settings t=1797306673140 lag=31
+03:51:13.245 ev com.android.settings resumed
+03:51:21.962 ev com.android.settings paused
+03:51:21.962 ev com.android.settings stopped
+03:51:24.100 front=app.studyflow.android t=1797306684028 lag=71
+03:51:24.111 ev app.studyflow.android resumed
+03:51:27.109 ev com.android.chrome resumed
+03:51:27.109 front=com.android.settings t=1797306687096 lag=13
+03:51:27.300 ev com.android.chrome paused
+03:51:27.590 ev com.android.settings paused
+03:51:27.591 ev com.android.chrome resumed
+03:51:27.591 front=com.android.chrome t=1797306687492 lag=98
+03:51:27.591 BLOCK com.android.chrome
+03:51:27.957 ev com.android.chrome stopped
+03:51:28.841 BLOCK com.android.chrome
+03:51:29.915 ev com.android.chrome paused
+03:51:29.915 front=app.studyflow.android t=1797306689290 lag=625
+03:51:29.976 ev app.studyflow.android resumed
+03:51:30.157 front=com.google.android.apps.nexuslauncher t=1797306689308 lag=791
+03:51:30.183 ev com.google.android.apps.nexuslauncher resumed
+03:51:30.884 pop-up window: com.android.chrome
+03:51:36.890 ev com.android.chrome stopped
+03:51:36.898 pop-up gone: com.android.chrome
+03:51:45.330 ev com.android.chrome resumed
+03:51:45.330 ev com.android.chrome paused
+03:51:45.330 front=com.android.settings t=1797306705121 lag=-23
+03:51:45.708 ev com.android.settings paused
+03:51:45.715 front=com.android.chrome t=1797306705653 lag=44
+03:51:45.716 BLOCK com.android.chrome
+03:51:46.717 ev com.android.chrome stopped
+03:51:46.939 BLOCK com.android.chrome
+03:51:47.017 ev com.android.chrome paused
+03:51:47.017 front=com.google.android.apps.nexuslauncher t=1797306706995 lag=22
+03:51:47.604 front=app.studyflow.android t=1797306707414 lag=170
+03:51:47.609 ev app.studyflow.android resumed
+03:51:47.681 ev app.studyflow.android stopped
+03:51:47.682 ev com.android.chrome stopped

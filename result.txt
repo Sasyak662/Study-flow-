@@ -1,0 +1,25 @@
+=== A: StudyStarx + Settings ===
+[A 1]   mCurrentFocus=Window{c262d14 u0 com.android.settings/com.android.settings.Settings}
+[A 2]   mCurrentFocus=Window{c262d14 u0 com.android.settings/com.android.settings.Settings}
+[A 3]   mCurrentFocus=Window{c262d14 u0 com.android.settings/com.android.settings.Settings}
+[A 4]   mCurrentFocus=Window{c262d14 u0 com.android.settings/com.android.settings.Settings}
+=== B: StudyStarx + Chrome (blocked) ===
+[B 1]   mCurrentFocus=Window{9d0698 u0 app.studyflow.android}
+[B 2]   mCurrentFocus=Window{d72c67b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 3]   mCurrentFocus=Window{d72c67b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 4]   mCurrentFocus=Window{d72c67b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 5]   mCurrentFocus=Window{d72c67b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 6]   mCurrentFocus=Window{d72c67b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 7]   mCurrentFocus=Window{d72c67b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 8]   mCurrentFocus=Window{d72c67b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 9]   mCurrentFocus=Window{d72c67b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[B 10]   mCurrentFocus=Window{d72c67b u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+=== B: BLOCK lines ===
+2
+=== C: tap Chrome half again ===
+[C 1]   mCurrentFocus=Window{72cc8a5 u0 app.studyflow.android}
+[C 2]   mCurrentFocus=Window{339bf0a u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[C 3]   mCurrentFocus=Window{339bf0a u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[C 4]   mCurrentFocus=Window{339bf0a u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[C 5]   mCurrentFocus=Window{339bf0a u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+[C 6]   mCurrentFocus=Window{339bf0a u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
