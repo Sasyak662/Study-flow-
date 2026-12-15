@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(0xFF1238A8);
         setContentView(root);
         edgeToEdge();
+        if (b == null) startIntro();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -249,7 +250,7 @@ public class MainActivity extends Activity {
     private void jsTts(String what, String id) {
         runOnUiThread(() -> { try { web.evaluateJavascript("window.sfTtsEvent&&sfTtsEvent('" + what + "','" + (id == null ? "" : id.replaceAll("[^A-Za-z0-9_]", "")) + "')", null); } catch (Exception ignored) {} });
     }
-    @Override protected void onDestroy() { try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception ignored) {} super.onDestroy(); }
+    @Override protected void onDestroy() { dropIntro(); try { if (chimeMp != null) chimeMp.release(); } catch (Exception ignored) {} try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception ignored) {} super.onDestroy(); }
     // ---- Google sign-in inside the app: the phone's Google account sheet (Credential Manager). The ID token goes to the
     //      website's own Google sign-in, which checks it with Google. If the sheet can't run, the page falls back to the browser.
     private void googleJs(String fn, String arg) {
@@ -335,8 +336,88 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+
+    // ---- Opening animation, played by the phone itself (smooth even while the website is still starting up).
+    //      The website underneath skips its own opening video while this one shows, and says when it is ready.
+    private FrameLayout introBox; private android.view.TextureView introV;
+    private android.media.MediaPlayer introMp, chimeMp;
+    private volatile boolean introOn = false; private boolean introEnded = false, webReady = false, introDone = false;
+    private void startIntro() {
+        try {
+            android.content.SharedPreferences p = getSharedPreferences("sfintro", MODE_PRIVATE);
+            if ("classic".equals(p.getString("mode", "video"))) return;
+            final boolean sound = !"off".equals(p.getString("sound", "on"));
+            boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            final int res = land ? R.raw.intro_l : R.raw.intro_p;
+            introOn = true;
+            introBox = new FrameLayout(this);
+            introBox.setBackgroundColor(0xFF1238A8);
+            introBox.setClickable(true);
+            introV = new android.view.TextureView(this);
+            introBox.addView(introV, new FrameLayout.LayoutParams(-1, -1));
+            root.addView(introBox, new FrameLayout.LayoutParams(-1, -1));
+            introV.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
+                @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture st, int w, int h) {
+                    try {
+                        introMp = new android.media.MediaPlayer();
+                        android.content.res.AssetFileDescriptor afd = getResources().openRawResourceFd(res);
+                        introMp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                        afd.close();
+                        introMp.setSurface(new android.view.Surface(st));
+                        introMp.setVolume(0f, 0f);
+                        introMp.setOnPreparedListener(mp -> {
+                            fitIntro(mp.getVideoWidth(), mp.getVideoHeight());
+                            mp.start();
+                            if (sound) try { chimeMp = android.media.MediaPlayer.create(MainActivity.this, R.raw.intro_chime); if (chimeMp != null) { chimeMp.setVolume(.8f, .8f); chimeMp.setOnCompletionListener(c -> { try { c.release(); } catch (Exception ignored) {} chimeMp = null; }); chimeMp.start(); } } catch (Exception ignored) {}
+                        });
+                        introMp.setOnCompletionListener(mp -> { introEnded = true; endIntro(); });
+                        introMp.setOnErrorListener((mp, a, c) -> { introEnded = true; endIntro(); return true; });
+                        introMp.prepareAsync();
+                    } catch (Exception e) { introEnded = true; endIntro(); }
+                }
+                @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture st, int w, int h) { if (introMp != null) try { fitIntro(introMp.getVideoWidth(), introMp.getVideoHeight()); } catch (Exception ignored) {} }
+                @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) { return true; }
+                @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) {}
+            });
+            // never stuck: the video ends within ~2 s; the website gets up to 6 s more to say it is ready
+            root.postDelayed(() -> { introEnded = true; endIntro(); }, 3500);
+            root.postDelayed(() -> { introEnded = true; webReady = true; endIntro(); }, 8000);
+        } catch (Exception e) { introOn = false; dropIntro(); }
+    }
+    private void fitIntro(int vw, int vh) {
+        if (introV == null || vw <= 0 || vh <= 0) return;
+        float W = introV.getWidth(), H = introV.getHeight();
+        if (W <= 0 || H <= 0) return;
+        float vr = (float) vw / vh, r = W / H, sx = 1f, sy = 1f;
+        if (vr > r) sx = vr / r; else sy = r / vr;
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.setScale(sx, sy, W / 2f, H / 2f);
+        introV.setTransform(m);
+    }
+    private void endIntro() {
+        runOnUiThread(() -> {
+            if (introDone || !introEnded || !webReady || introBox == null) return;
+            introDone = true;
+            introBox.animate().alpha(0f).setDuration(350).setInterpolator(new android.view.animation.DecelerateInterpolator()).withEndAction(this::dropIntro).start();
+        });
+    }
+    private void dropIntro() {
+        try { if (introBox != null) root.removeView(introBox); } catch (Exception ignored) {}
+        introBox = null; introV = null;
+        try { if (introMp != null) introMp.release(); } catch (Exception ignored) {}
+        introMp = null;
+    }
+
     class Bridge {
         @JavascriptInterface public boolean isApp() { return true; }
+        /** true while this app plays the opening animation itself (the website then skips its own). */
+        @JavascriptInterface public boolean nativeIntro() { return introOn; }
+        /** the website is drawn and ready: the opening animation can fade away once it has finished. */
+        @JavascriptInterface public void introReady() { webReady = true; endIntro(); }
+        /** the opening-animation settings from the website ("video"/"classic", sound "on"/"off"), for the next start. */
+        @JavascriptInterface public void introPrefs(String mode, String sound) {
+            try { getSharedPreferences("sfintro", MODE_PRIVATE).edit().putString("mode", "classic".equals(mode) ? "classic" : "video").putString("sound", "off".equals(sound) ? "off" : "on").apply(); } catch (Exception ignored) {}
+        }
         @JavascriptInterface public boolean ttsReady() { return ttsOk; }
         /** Speak one piece of text. gender "boy"/"girl" picks a matching voice when the phone has one. Ends with sfTtsEvent('done', id). */
         @JavascriptInterface public boolean ttsSpeak(String text, String id, float rate, String gender) {
