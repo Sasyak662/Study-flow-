@@ -45,8 +45,8 @@
     v.className="sf-iv";v.muted=!0;v.defaultMuted=!0;v.playsInline=!0;v.autoplay=!0;v.preload="auto";
     ["muted","playsinline","webkit-playsinline","disablepictureinpicture","disableremoteplayback"].forEach(function(a){v.setAttribute(a,"")});
     v.setAttribute("aria-hidden","true");
-    v.poster="/intro-"+k+"-poster.jpg";
-    v.src="/intro-"+k+(mp4?".mp4":".webm")+"?v=5";
+    v.poster="/intro-"+k+"-poster.jpg?v=6";
+    v.src="/intro-"+k+"6"+(mp4?".mp4":".webm");
     p.appendChild(v);
     var au=null;if(snd!=="off"){try{au=new Audio("/intro-chime2.mp3");au.preload="auto";au.volume=.8}catch(x){au=null}}
     var played=0,fin=function(){if(vDone)return;vDone=1;check()};
@@ -55,8 +55,8 @@
     v.addEventListener("timeupdate",function(){if(v&&v.duration&&v.currentTime>=v.duration-.3)fin()});
     v.addEventListener("error",fallback);
     try{var pr=v.play();pr&&pr.catch&&pr.catch(fallback)}catch(x){fallback()}
-    /* if it hasn't started within 1.5 s (slow internet), use the star burst instead */
-    setTimeout(function(){if(VID&&!played)fallback()},1500);
+    /* if it hasn't started within 0.9 s (still loading), use the star burst instead so nothing looks stuck */
+    setTimeout(function(){if(VID&&!played)fallback()},900);
   }else if(!NI){
     QK?startStar():requestAnimationFrame(function(){requestAnimationFrame(startStar)});
     setTimeout(startStar,120);
