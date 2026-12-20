@@ -1,7 +1,7 @@
 // StudyStarx service worker: the app page is fetched fresh (up to 0.6s);
 // if the network is very slow the saved copy opens and the fresh one is saved for next time;
 // the last good copy is used only when the device is offline. API calls are never cached.
-const CACHE = 'studyflow-v131';
+const CACHE = 'studyflow-v132';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/three-r128.min.js', '/gltf-loader-r128.js',
   '/fonts/inter-latin-400-normal.woff2', '/fonts/inter-latin-500-normal.woff2', '/fonts/inter-latin-600-normal.woff2', '/fonts/inter-latin-700-normal.woff2', '/fonts/inter-latin-800-normal.woff2',
   '/intro-chime2.mp3', '/intro-p6.mp4', '/intro-l6.mp4', '/intro-p-poster.jpg?v=6', '/intro-l-poster.jpg?v=6', '/fonts/nunito-latin-700-normal.woff2', '/fonts/nunito-latin-800-normal.woff2', '/fonts/nunito-latin-900-normal.woff2'];
@@ -48,6 +48,8 @@ self.addEventListener('fetch', e => {
   }
   // pictures, fonts and scripts: open the saved copy instantly, refresh it quietly in the background
   e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => {
+    // the opening video and sound never change under the same name: a saved copy is used as it is
+    if (hit && /\.(mp4|webm|mp3)$/i.test(url.pathname)) return hit;
     const net = fetch(req).then(res => { if (res.ok && res.type === 'basic') { c.put(req, res.clone()).then(() => { if (url.pathname.startsWith('/js/')) trimJs(c); }).catch(() => {}); } return res; });
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     return net.catch(() => c.match(req, { ignoreSearch: true }).then(r => r || new Response('', { status: 504, statusText: 'Offline' })));

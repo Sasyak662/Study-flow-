@@ -1,6 +1,6 @@
 /* Opening screen.
    Cinematic (default): the star flies up to the screen (2.1 s video), then the app fades in.
-   Classic (Settings), or if the video can't play: the star burst animation.
+   Classic (Settings): the star burst animation.
    Smoothness: the video starts at once from a still of its first frame (no waiting for the app or for
    the whole file), the screen behind it is hidden while it plays so the phone only draws the video,
    and the only other movement is fading and zooming. In the app (build 58+) the phone plays the video itself. */
@@ -33,9 +33,7 @@
 
   /* ---- cinematic video ---- */
   function fallback(){
-    if(!VID)return;VID=0;o.classList.remove("sf-v2");
-    if(v){try{v.pause()}catch(x){}v.remove();v=null}
-    startStar();
+    if(!VID||played)return;vDone=1;check();
   }
   if(VID){
     o.classList.add("sf-v2");
@@ -46,7 +44,7 @@
     ["muted","playsinline","webkit-playsinline","disablepictureinpicture","disableremoteplayback"].forEach(function(a){v.setAttribute(a,"")});
     v.setAttribute("aria-hidden","true");
     v.poster="/intro-"+k+"-poster.jpg?v=6";
-    v.src="/intro-"+k+"6"+(mp4?".mp4":".webm");
+    var url="/intro-"+k+"6"+(mp4?".mp4":".webm");
     p.appendChild(v);
     var au=null;if(snd!=="off"){try{au=new Audio("/intro-chime2.mp3");au.preload="auto";au.volume=.8}catch(x){au=null}}
     var played=0,fin=function(){if(vDone)return;vDone=1;check()};
@@ -54,9 +52,11 @@
     v.addEventListener("ended",fin);
     v.addEventListener("timeupdate",function(){if(v&&v.duration&&v.currentTime>=v.duration-.3)fin()});
     v.addEventListener("error",fallback);
-    try{var pr=v.play();pr&&pr.catch&&pr.catch(fallback)}catch(x){fallback()}
-    /* if it hasn't started within 0.9 s (still loading), use the star burst instead so nothing looks stuck */
-    setTimeout(function(){if(VID&&!played)fallback()},900);
+    /* the whole file is read in one go (instant from the phone's saved copy after the first time), then played */
+    var go=function(src){if(!v)return;v.src=src;try{var pr=v.play();pr&&pr.catch&&pr.catch(fallback)}catch(x){fallback()}};
+    try{fetch(url).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){go(URL.createObjectURL(b))}).catch(function(){go(url)})}catch(x){go(url)}
+    /* never stuck: if it still hasn't started after 4 s, open the app */
+    setTimeout(function(){if(VID&&!played){vDone=1;check()}},4000);
   }else if(!NI){
     QK?startStar():requestAnimationFrame(function(){requestAnimationFrame(startStar)});
     setTimeout(startStar,120);
