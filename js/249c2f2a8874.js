@@ -44,7 +44,7 @@
     ["muted","playsinline","webkit-playsinline","disablepictureinpicture","disableremoteplayback"].forEach(function(a){v.setAttribute(a,"")});
     v.setAttribute("aria-hidden","true");
     v.poster="/intro-"+k+"-poster.jpg?v=6";
-    var url="/intro-"+k+"6"+(mp4?".mp4":".webm");
+    var url="/intro-"+k+"7"+(mp4?".mp4":".webm");
     p.appendChild(v);
     var au=null;if(snd!=="off"){try{au=new Audio("/intro-chime2.mp3");au.preload="auto";au.volume=.8}catch(x){au=null}}
     var played=0,fin=function(){if(vDone)return;vDone=1;check()};
