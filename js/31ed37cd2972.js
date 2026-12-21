@@ -17,7 +17,7 @@
   QK&&o.classList.add("sf-quick");
   ZX=!QK&&!NI&&mode!=="classic"&&!!p;
   /* how long the star and name stay before the star flies at the screen */
-  var SHOW=QK||NI?0:RM?300:ZX?1980:1400;
+  var SHOW=QK||NI?0:RM?300:ZX?2130:1400;
 
   function prepStar(){
     o.classList.add("sf-cls");
