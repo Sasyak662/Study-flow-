@@ -1,0 +1,30 @@
+#fsFull{position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom));color:#fff;font-family:Inter,system-ui,sans-serif;overflow:hidden;background:radial-gradient(130% 55% at 50% 0%,#3d7dff 0%,rgba(61,125,255,0) 70%),linear-gradient(180deg,#2a63f0 0%,#173aa8 30%,#0d1c5c 58%,#070b26 100%)}
+#fsFull[hidden]{display:none}
+html.fs-on body{overflow:hidden}
+#fsFull button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fs-top{display:flex;align-items:center;gap:10px}.fs-sp{flex:1}
+.fs-ib{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.22)!important}
+.fs-ib svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fs-hi{margin-top:10px}.fs-hi small{display:block;font-size:16px;color:#dbe6ff;font-weight:500}.fs-hi h1{margin:2px 0 0;font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.fs-aura{position:relative;flex:1;min-height:0;display:grid;place-items:center}
+.fs-aura>*{grid-area:1/1}.fs-ring,.fs-glow{pointer-events:none}.fs-core{position:relative;z-index:2}
+.fs-ring,.fs-glow{width:min(84vw,46vh,360px);aspect-ratio:1;border-radius:50%;background:conic-gradient(from 200deg,#5aa8ff,#7be0e8,#9be3a5,#f6d26b,#f39a5a,#ef5a3c,#e8607a00 92%,#5aa8ff);animation:fsSpin 16s linear infinite}
+.fs-ring{-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 30px),#000 calc(100% - 26px),#000 calc(100% - 4px),transparent);mask:radial-gradient(farthest-side,transparent calc(100% - 30px),#000 calc(100% - 26px),#000 calc(100% - 4px),transparent);filter:blur(2px)}
+.fs-glow{transform:scale(1.12);filter:blur(30px);opacity:.55;animation:fsSpin 16s linear infinite,fsBr 4s ease-in-out infinite}
+.fs-core{width:calc(min(84vw,46vh,360px) - 88px);aspect-ratio:1;border-radius:50%;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:radial-gradient(circle at 50% 30%,rgba(120,150,255,.35),rgba(12,24,80,.92) 72%)!important;border:1.5px solid rgba(255,255,255,.3)!important;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
+.fs-core small{font-size:15px;color:#c9d6ff;font-weight:500}
+.fs-core b{font-size:clamp(44px,15vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.fs-subj{margin-top:8px;padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.16);font-weight:700;font-size:15px}
+.fs-sheet{position:absolute;left:16px;right:16px;bottom:200px;z-index:3;background:rgba(10,20,60,.96);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:14px;box-shadow:0 20px 40px rgba(0,0,0,.5);animation:fsUp .25s ease-out}
+.fs-sheet b{display:block;font-size:15px;margin:0 0 10px 4px}.fs-sheet div{display:flex;flex-wrap:wrap;gap:8px}
+.fs-sheet button{padding:10px 14px!important;border-radius:14px;background:rgba(255,255,255,.1)!important;font-weight:700!important}
+.fs-sheet button.on{background:#fff!important;color:#0d1c5c!important}
+.fs-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px 18px!important;border-radius:22px;background:rgba(5,10,35,.55)!important;border:1px solid rgba(255,255,255,.14)!important;margin-bottom:12px}
+.fs-lock{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#2563eb,#38bdf8)}
+.fs-card span:nth-child(2){flex:1;min-width:0}.fs-card b{display:block;font-size:16px}.fs-card small{display:block;font-size:13.5px;color:#aab8e8;margin-top:2px}
+.fs-card i{font-style:normal;font-size:22px;color:#aab8e8}
+.fs-go{width:100%;padding:16px!important;border-radius:28px;background:#fff!important;color:#0b1440!important;display:flex!important;flex-direction:column;align-items:center;gap:3px;box-shadow:0 16px 34px -12px rgba(0,0,0,.6)}
+.fs-go b{font-size:21px;font-weight:800}.fs-go small{font-size:14px;color:#5a6488;font-weight:500}.fs-go em{font-style:normal;color:#e8452f;font-weight:800}
+.fs-go:active,.fs-card:active,.fs-core:active{transform:scale(.98)}
+@keyframes fsSpin{to{rotate:360deg}}@keyframes fsBr{50%{opacity:.3}}@keyframes fsUp{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.fs-ring,.fs-glow{animation:none}}
