@@ -51,10 +51,13 @@
   function open(opts){
     if (document.getElementById('sfSyl')) return;
     var subs = subjects(); if (!subs.length) return;
-    st = { subs: subs, lists: {}, src: {}, typing: {}, busy: '', msg: {}, top: '', parts: {}, pl: {}, done: opts && opts.onDone };
+    st = { subs: subs, lists: {}, src: {}, typing: {}, busy: '', msg: {}, top: '', parts: {}, pl: {}, done: opts && opts.onDone, auto: !!(opts && opts.auto) };
     subs.forEach(function(s){ var c = chOf(s); st.lists[s] = (c.list || []).slice(); st.src[s] = c.src || (c.list && c.list.length ? 'suggested' : ''); st.parts[s] = Object.assign({}, c.parts || {}); });
     var o = document.createElement('div'); o.id = 'sfSyl'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Add your syllabus');
     document.body.appendChild(o); document.body.classList.add('sf-noscroll');
+    o.addEventListener('click', function(e){ if (!e.target.closest || !e.target.closest('[data-later]')) return;
+      try { localStorage.setItem('sf-syl-later', String(Date.now() + 2 * 864e5)); } catch (x) {}
+      o.remove(); document.body.classList.remove('sf-noscroll'); st = null; });
     draw();
     subs.forEach(function(s){ if (st.lists[s].length) fill(s); });
   }
@@ -65,7 +68,7 @@
     o.querySelectorAll('[data-add]').forEach(function(i){ if (i.value) keepV[i.dataset.add] = i.value; });
     var missing = st.subs.filter(function(s){ return !ready(s); });
     o.innerHTML = '<div class="c">' +
-      '<div><div class="k">Last step · your syllabus</div><h2>Add your syllabus</h2><p class="s">Take a photo of your syllabus, or type the topics for each subject. StudyStarx works out the chapters inside every topic and sets up Exams, I’m lost and your study plan.</p></div>' +
+      (st.auto ? '<button type="button" data-later style="align-self:flex-end;margin-bottom:-8px;border:0;background:#EEF2FF;color:#2456F5;font:700 14px Inter,sans-serif;padding:9px 14px;border-radius:999px;cursor:pointer">Do this later</button>' : '') + '<div><div class="k">' + (st.auto ? 'Your syllabus' : 'Last step · your syllabus') + '</div><h2>Add your syllabus</h2><p class="s">Take a photo of your syllabus, or type the topics for each subject. StudyStarx works out the chapters inside every topic and sets up Exams, I’m lost and your study plan.</p></div>' +
       '<label class="big">' + (st.busy === 'all' ? '<span><span class="spin"></span> Reading your photo…</span>' : '<span>📷 Take or upload a photo of your syllabus<small>One photo can cover all your subjects. Add up to 4 pages.</small></span>') +
       '<input type="file" accept="image/*" multiple hidden data-photo="*"' + (st.busy ? ' disabled' : '') + '></label>' +
       (st.top ? '<div class="msg err">' + esc(st.top) + '</div>' : '') +
@@ -200,7 +203,10 @@
     if (document.body.classList.contains('sfsh-play')) return false;
     if (document.getElementById('sfOb2') || document.getElementById('sfWelF') || document.querySelector('.lg-ov,#st2Ov,#sfSyl,#sfShareLand')) return false;
     if (/[?&](noonboard|sq)=/.test(location.search)) return false;
+    /* Not the first thing they see: only after a few minutes in the app, and not again for 2 days after 'Do this later' */
+    if ((performance.now ? performance.now() : 0) < 180000) return false;
+    try { if (+localStorage.getItem('sf-syl-later') > Date.now()) return false; } catch (e) {}
     return subjects().length > 0;
   }
-  setInterval(function(){ if (due()) open(); }, 2000);
+  setInterval(function(){ if (due()) open({ auto: true }); }, 5000);
 })();
