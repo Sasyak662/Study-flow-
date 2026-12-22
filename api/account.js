@@ -275,6 +275,13 @@ module.exports = async function handler(req, res) {
       return S.send(res, 200, { token: S.signSession(email), recoveryCode: fresh, ...(await me(email, u)) });
     }
 
+    if (action === 'logout') { S.sessCookie(res, ''); return S.send(res, 200, { ok: true }); }
+    if (action === 'resume') {
+      // Signs this device back in from its cookie when the page lost its saved session.
+      const em = S.readSession(req); const uu = em && await S.getJSON(S.userKey(em));
+      if (!uu) { S.sessCookie(res, ''); return S.send(res, 200, { token: null }); }
+      return S.send(res, 200, { token: S.signSession(em), google: !!uu.google, ...(await me(em, uu)) });
+    }
     const email = S.readSession(req);
     if (!email) return S.send(res, 401, { error: 'Please log in again.', signedOut: true });
     const u = await S.getJSON(S.userKey(email));
@@ -322,7 +329,7 @@ module.exports = async function handler(req, res) {
       } while (cur !== '0' && n < 400);
       return S.send(res, 200, { app: 'studystarx', at: Date.now(), keys: Object.keys(out).length, data: out });
     }
-    if (action === 'me') return S.send(res, 200, await me(email, u));
+    if (action === 'me') { S.sessCookie(res, S.signSession(email)); return S.send(res, 200, await me(email, u)); }
     if (action === 'pull') {
       const d = await S.getJSON('sf:data:' + email);
       return S.send(res, 200, d || { v: 0, updated: null, blob: null });

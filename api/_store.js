@@ -113,14 +113,16 @@ async function setJSON(key, value) { return cmd('SET', key, JSON.stringify(value
 const SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update('studyflow-session|' + (TOKEN || RURL)).digest('hex');
 const b64u = b => Buffer.from(b).toString('base64url');
 
-function signSession(email, days = 30) {
+function signSession(email, days = 365) {
   const body = b64u(JSON.stringify({ e: email, exp: Date.now() + days * 864e5 }));
   const sig = crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
   return body + '.' + sig;
 }
 function readSession(req) {
   const h = String(req.headers.authorization || '');
-  const tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+  let tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+  // No token from the page (Safari can wipe page storage): fall back to the sign-in cookie this server set.
+  if (!tok) { const m = /(?:^|;\s*)sf_s=([A-Za-z0-9_.-]+)/.exec(String(req.headers.cookie || '')); if (m) tok = m[1]; }
   const [body, sig] = tok.split('.');
   if (!body || !sig) return null;
   const want = crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
@@ -147,8 +149,14 @@ const planLimit = (u, email) => (isPlus(u) || isLifetime(email)) ? (isYearly(u, 
 // The day changes at midnight India time (most StudyStarx students are in India).
 const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
+// Keeps this device signed in: an HttpOnly first-party cookie that page scripts cannot read and Safari does not wipe after 7 days.
+function sessCookie(res, token) {
+  const v = token ? 'sf_s=' + token + '; Max-Age=' + 365 * 86400 : 'sf_s=; Max-Age=0';
+  res.setHeader('Set-Cookie', v + '; Path=/api; HttpOnly; Secure; SameSite=Lax');
+}
 function send(res, status, body) {
   res.statusCode = status;
+  try { if (status === 200 && body && typeof body.token === 'string' && body.token.includes('.')) sessCookie(res, body.token); else if (body && body.signedOut) sessCookie(res, ''); } catch (e) {}
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(body));
@@ -161,4 +169,4 @@ async function readBody(req, max = 1500000) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
-module.exports = { configured, cmd, getJSON, setJSON, signSession, readSession, userKey, isPlus, isLifetime, isYearly, planLimit, creditKey, grantYear, getCredits, LIMITS, today, send, readBody };
+module.exports = { sessCookie, configured, cmd, getJSON, setJSON, signSession, readSession, userKey, isPlus, isLifetime, isYearly, planLimit, creditKey, grantYear, getCredits, LIMITS, today, send, readBody };
