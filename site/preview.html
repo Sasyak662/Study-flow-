@@ -221,6 +221,16 @@ footer span{margin-left:auto}
 .scue i::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:sc 1.6s ease-in-out infinite}
 @keyframes sc{0%{transform:translateY(0);opacity:1}80%{transform:translateY(12px);opacity:0}100%{opacity:0}}
 #features{position:relative;z-index:2;margin-top:-1px}
+
+/* ---- stacked scroll cards ---- */
+.stack{position:relative;padding-bottom:12vh}
+.stack .feat-row{position:sticky;margin:0 0 30vh;transform-origin:50% 0;will-change:transform,filter}
+.stack .feat-row:last-child{margin-bottom:0}
+.stack .feat-row .ft{will-change:transform,opacity}
+.stack .feat-row .fp .ph{transition:opacity .9s ease}
+.stack .feat-row.in .fp .ph{transform:translateY(var(--py,0px)) rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg)) rotate(var(--rz,-7deg)) scale(var(--ps,1))}
+.stack .feat-row .shade{position:absolute;inset:0;border-radius:inherit;background:#0b1640;opacity:0;pointer-events:none;z-index:5}
+@media (prefers-reduced-motion:reduce){.stack .feat-row{position:relative;margin:34px 0}}
 </style>
 </head>
 <body>
@@ -249,15 +259,17 @@ footer span{margin-left:auto}
 <section id="features">
   <div class="wrap">
 
-    <div class="feat-row f-blue rv"><div class="ft"><span class="tag">🧭 Your AI coach</span><h3>Always know what to study next.</h3><p>Open the app and today is already planned: what to study, how long it takes and what's left.</p><ul><li>A daily plan from your exam dates</li><li>Ask the AI when you're stuck</li></ul></div><div class="fp"><div class="ph"><img src="/site/dashboard.jpg" alt="StudyStarx home screen" loading="lazy"></div><span class="blob b1">📚</span><span class="blob b2">⭐</span></div></div>
+    <div class="stack" id="stack">
+    <div class="feat-row f-blue"><div class="ft"><span class="tag">🧭 Your AI coach</span><h3>Always know what to study next.</h3><p>Open the app and today is already planned: what to study, how long it takes and what's left.</p><ul><li>A daily plan from your exam dates</li><li>Ask the AI when you're stuck</li></ul></div><div class="fp"><div class="ph"><img src="/site/dashboard.jpg" alt="StudyStarx home screen" loading="lazy"></div><span class="blob b1">📚</span><span class="blob b2">⭐</span></div></div>
 
-    <div class="feat-row flip f-orange rv"><div class="ft"><span class="tag">🎯 Quiz Studio</span><h3>A quiz on any topic, in seconds.</h3><p>Quick quizzes, bot battles, a daily quiz and a practice arena that adapts to you.</p><ul><li>Every wrong answer explained</li><li>Battle bots for coins</li></ul></div><div class="fp"><div class="ph"><img src="/site/quiz.jpg" alt="Quiz Studio screen" loading="lazy"></div><span class="blob b1">🏆</span><span class="blob b2">🪙</span></div></div>
+    <div class="feat-row flip f-orange"><div class="ft"><span class="tag">🎯 Quiz Studio</span><h3>A quiz on any topic, in seconds.</h3><p>Quick quizzes, bot battles, a daily quiz and a practice arena that adapts to you.</p><ul><li>Every wrong answer explained</li><li>Battle bots for coins</li></ul></div><div class="fp"><div class="ph"><img src="/site/quiz.jpg" alt="Quiz Studio screen" loading="lazy"></div><span class="blob b1">🏆</span><span class="blob b2">🪙</span></div></div>
 
-    <div class="feat-row f-teal rv"><div class="ft"><span class="tag">🃏 Flashcards</span><h3>Remember it for good.</h3><p>Cards come back right before you'd forget them, so revision takes minutes, not hours.</p></div><div class="fp"><div class="ph"><img src="/site/flashcards.jpg" alt="Flashcards screen" loading="lazy"></div><span class="blob b1">💡</span><span class="blob b2">✏️</span></div></div>
+    <div class="feat-row f-teal"><div class="ft"><span class="tag">🃏 Flashcards</span><h3>Remember it for good.</h3><p>Cards come back right before you'd forget them, so revision takes minutes, not hours.</p></div><div class="fp"><div class="ph"><img src="/site/flashcards.jpg" alt="Flashcards screen" loading="lazy"></div><span class="blob b1">💡</span><span class="blob b2">✏️</span></div></div>
 
-    <div class="feat-row flip f-navy rv"><div class="ft"><span class="tag">🔒 Focus Lock · Android</span><h3>Lock away the distractions.</h3><p>Pick YouTube, Instagram or anything else, pick a time and press Start. Your phone stays quiet until you're done.</p></div><div class="fp"><div class="ph"><img src="/site/focuslock.jpg" alt="Focus Lock screen" loading="lazy"></div><span class="blob b1">⏰</span><span class="blob b2">🔕</span></div></div>
+    <div class="feat-row flip f-navy"><div class="ft"><span class="tag">🔒 Focus Lock · Android</span><h3>Lock away the distractions.</h3><p>Pick YouTube, Instagram or anything else, pick a time and press Start. Your phone stays quiet until you're done.</p></div><div class="fp"><div class="ph"><img src="/site/focuslock.jpg" alt="Focus Lock screen" loading="lazy"></div><span class="blob b1">⏰</span><span class="blob b2">🔕</span></div></div>
 
-    <div class="feat-row f-gold rv"><div class="ft"><span class="tag">📈 Progress</span><h3>Watch yourself get better.</h3><p>Questions answered, accuracy, topics mastered and days active, plus a report for parents or teachers.</p></div><div class="fp"><div class="ph"><img src="/site/progress.jpg" alt="Progress screen" loading="lazy"></div><span class="blob b1">📈</span><span class="blob b2">🎉</span></div></div>
+    <div class="feat-row f-gold"><div class="ft"><span class="tag">📈 Progress</span><h3>Watch yourself get better.</h3><p>Questions answered, accuracy, topics mastered and days active, plus a report for parents or teachers.</p></div><div class="fp"><div class="ph"><img src="/site/progress.jpg" alt="Progress screen" loading="lazy"></div><span class="blob b1">📈</span><span class="blob b2">🎉</span></div></div>
+    </div>
 
     <div class="quest rv" id="quest"><div class="ft"><span class="tag">🏝️ StudyQuest</span><h3 style="margin:0 0 14px;font:900 clamp(34px,3.6vw,52px)/1 Nunito;letter-spacing:-.03em">Build your own world.</h3><p style="margin:0;font:600 18px/1.55 Inter;opacity:.92;max-width:36ch">Every right answer earns coins. Build a castle, a library and a market, collect pets and take on the dragon.</p><div class="stats"><span>🏝️ 5 free worlds</span><span>🐉 Boss battles</span><span>🐾 Pets to collect</span></div></div><canvas id="qgl" aria-label="A StudyQuest island with a castle and a flying dragon"></canvas></div>
   </div>
@@ -430,8 +442,37 @@ function startQuest(){var R2=new THREE.WebGLRenderer({canvas:qc,antialias:true,a
  rows.forEach(function(r){var ph=r.querySelector(".ph");r.addEventListener("pointermove",function(e){var b=r.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;r.style.setProperty("--mx",(x*100).toFixed(1)+"%");r.style.setProperty("--my",(y*100).toFixed(1)+"%");if(ph&&!RM){ph.style.setProperty("--ry",((x-.5)*26).toFixed(1)+"deg");ph.style.setProperty("--rx",((.5-y)*16).toFixed(1)+"deg")}});
   r.addEventListener("pointerleave",function(){if(ph){ph.style.setProperty("--ry","0deg");ph.style.setProperty("--rx","0deg")}})});
  var ticking=false;function onScroll(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;var vh=innerHeight,d=document.documentElement;prog.style.transform="scaleX("+(scrollY/Math.max(1,d.scrollHeight-vh)).toFixed(4)+")";if(RM)return;
-  rows.forEach(function(r){var b=r.getBoundingClientRect();if(b.bottom<-200||b.top>vh+200)return;var p=(b.top+b.height/2-vh/2)/vh;var ph=r.querySelector(".ph");if(ph)ph.style.setProperty("--py",(p*-70).toFixed(1)+"px");var bl=r.querySelectorAll(".blob");if(bl[0])bl[0].style.transform="translate("+(p*30).toFixed(1)+"px,"+(p*160).toFixed(1)+"px) rotate("+(p*40).toFixed(1)+"deg)";if(bl[1])bl[1].style.transform="translate("+(p*-24).toFixed(1)+"px,"+(p*-130).toFixed(1)+"px) rotate("+(p*-30).toFixed(1)+"deg)"})})}
+  rows.forEach(function(r){if(r.closest(".stack"))return;var b=r.getBoundingClientRect();if(b.bottom<-200||b.top>vh+200)return;var p=(b.top+b.height/2-vh/2)/vh;var ph=r.querySelector(".ph");if(ph)ph.style.setProperty("--py",(p*-70).toFixed(1)+"px");var bl=r.querySelectorAll(".blob");if(bl[0])bl[0].style.transform="translate("+(p*30).toFixed(1)+"px,"+(p*160).toFixed(1)+"px) rotate("+(p*40).toFixed(1)+"deg)";if(bl[1])bl[1].style.transform="translate("+(p*-24).toFixed(1)+"px,"+(p*-130).toFixed(1)+"px) rotate("+(p*-30).toFixed(1)+"deg)"})})}
  addEventListener("scroll",onScroll,{passive:true});onScroll();
+})();
+
+/* ---------- stacked cards, driven by scroll ---------- */
+(function(){
+ var st=$("#stack");if(!st||RM){$$("#stack .feat-row").forEach(function(r){r.classList.add("in")});return}
+ var rows=$$("#stack .feat-row");rows.forEach(function(r){var d=document.createElement("i");d.className="shade";r.appendChild(d)});
+ function tops(){var vh=innerHeight;rows.forEach(function(r,i){var h=r.offsetHeight;r.style.top=Math.min(88+i*16,vh-h-14)+"px"})}
+ addEventListener("resize",tops);tops();
+ function cl(v){return v<0?0:v>1?1:v}
+ var raf=0;function upd(){raf=0;var vh=innerHeight;
+  rows.forEach(function(r,i){var b=r.getBoundingClientRect(),top=parseFloat(r.style.top)||88;
+   /* coming in: rise, untilt, unscale */
+   var e=cl((vh-b.top)/(vh*.75)),ee=1-Math.pow(1-e,3);
+   /* being covered by the next card */
+   var nx=rows[i+1],k=0;if(nx){var nb=nx.getBoundingClientRect();k=cl(1-(nb.top-top)/(vh*.85))}
+   var sc=(.86+.14*ee)*(1-.07*k),rx=(1-ee)*16,ty=(1-ee)*60;
+   r.style.transform="perspective(1400px) translate3d(0,"+ty.toFixed(1)+"px,0) rotateX("+rx.toFixed(2)+"deg) scale("+sc.toFixed(4)+")";
+   r.style.opacity=cl(e*3.5).toFixed(3);
+   r.querySelector(".shade").style.opacity=(k*.45).toFixed(3);
+   var ft=r.querySelector(".ft");ft.style.transform="translate3d(0,"+(-k*50).toFixed(1)+"px,0)";ft.style.opacity=(1-k*.85).toFixed(3);
+   if(e>.35)r.classList.add("in");
+   /* phone turns with the scroll */
+   var ph=r.querySelector(".ph"),pp=cl((vh-b.top)/(vh+b.height*.2)),fl=r.classList.contains("flip")?-1:1;
+   if(ph){ph.style.setProperty("--rz",(fl*(-7+(1-pp)*-12+k*10)).toFixed(2)+"deg");ph.style.setProperty("--ps",(.9+.12*ee-.1*k).toFixed(3));if(!ph.dataset.m)ph.style.setProperty("--ry",(fl*(1-ee)*-35).toFixed(1)+"deg")}
+   r.querySelectorAll(".blob").forEach(function(bl,j){bl.style.transform="translate3d("+((j?-1:1)*(1-ee)*80)+"px,"+((j?1:-1)*(1-ee)*120-k*60*(j?1:-1))+"px,0) rotate("+((1-ee)*90*(j?-1:1)+k*40)+"deg) scale("+(.6+.4*ee)+")"});
+  })}
+ function req(){if(!raf)raf=requestAnimationFrame(upd)}
+ addEventListener("scroll",req,{passive:true});addEventListener("resize",req);upd();
+ rows.forEach(function(r){var ph=r.querySelector(".ph");if(!ph)return;r.addEventListener("pointerenter",function(){ph.dataset.m=1});r.addEventListener("pointerleave",function(){delete ph.dataset.m;req()})});
 })();
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.15});
 $$(".rv").forEach(function(e){io.observe(e)});
