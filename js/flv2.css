@@ -1,94 +1,139 @@
 /* Focus Lock redesign (preview: open the app with ?flpreview=1). Everything here is scoped to html.flv2. */
-html.flv2 body #page-focuslock{--fn:#0d1f55;--fb:#1b45b5;--fg:#ffc83d;--fgd:#d99a0b;--fl:#e7ecf7;--fm:#667091;--fk:#14203d}
-html.flv2 body #page-focuslock .pagehead{position:relative;overflow:hidden;border-radius:28px!important;padding:38px 44px!important;min-height:0!important;color:#fff!important;
- background:radial-gradient(1.5px 1.5px at 12% 30%,#fff9 50%,transparent 51%),radial-gradient(1.5px 1.5px at 28% 72%,#fff7 50%,transparent 51%),radial-gradient(2px 2px at 44% 22%,#fffb 50%,transparent 51%),radial-gradient(1.5px 1.5px at 61% 64%,#fff6 50%,transparent 51%),radial-gradient(2px 2px at 73% 18%,#fff9 50%,transparent 51%),radial-gradient(1.5px 1.5px at 86% 80%,#fff7 50%,transparent 51%),radial-gradient(120% 140% at 100% 0%,#2a5be0 0%,#1b45b5 30%,#0d1f55 70%,#091640 100%)!important;
- box-shadow:0 18px 40px -18px #0d1f5599!important;border:0!important}
-html.flv2 body #page-focuslock .pagehead::before,html.flv2 body #page-focuslock .pagehead::after{filter:none!important}
-html.flv2 body #page-focuslock .pagehead::before{background:radial-gradient(circle,#ffc83d33 0%,#ffc83d00 65%)!important;border:0!important}
-html.flv2 body #page-focuslock .pagehead h1{font:900 clamp(34px,3.4vw,48px)/1 Nunito,Inter,system-ui,sans-serif!important;letter-spacing:-.03em;color:#fff!important;margin:0 0 10px!important}
-html.flv2 body #page-focuslock .pagehead p{color:#d5e0ff!important;font-size:17px!important;opacity:1!important}
+html.flv2 body #page-focuslock{--fn:#0b1a4a;--fb:#2f6bff;--fg:#ffc83d;--fgd:#c98b06;--fk:#f4f7ff;--fm:#9fb1df;--gl:rgba(255,255,255,.06);--gb:rgba(255,255,255,.1);
+ position:relative;isolation:isolate;border-radius:34px;padding:30px clamp(18px,2.4vw,34px) 36px;color:var(--fk);overflow:hidden;
+ background:radial-gradient(900px 500px at 85% -10%,#2a4fd6 0%,transparent 60%),radial-gradient(700px 600px at -10% 110%,#13307f 0%,transparent 60%),linear-gradient(180deg,#0c1d55 0%,#070f33 100%)}
+html.flv2 body #page-focuslock::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.8;
+ background-image:radial-gradient(1.4px 1.4px at 7% 12%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 19% 44%,#fff 50%,transparent 52%),radial-gradient(1.6px 1.6px at 33% 8%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 47% 31%,#fff 50%,transparent 52%),radial-gradient(1.4px 1.4px at 58% 74%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 71% 22%,#fff 50%,transparent 52%),radial-gradient(1.6px 1.6px at 83% 58%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 93% 9%,#fff 50%,transparent 52%),radial-gradient(1.2px 1.2px at 12% 86%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 39% 93%,#fff 50%,transparent 52%),radial-gradient(1.3px 1.3px at 66% 46%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 88% 88%,#fff 50%,transparent 52%);
+ background-size:620px 620px;animation:flv2tw 6s ease-in-out infinite alternate}
+@keyframes flv2tw{from{opacity:.45}to{opacity:.95}}
+
+/* header */
+html.flv2 body #page-focuslock .pagehead{position:relative;background:none!important;box-shadow:none!important;border:0!important;padding:8px 4px 26px!important;min-height:0!important;overflow:visible}
+html.flv2 body #page-focuslock .pagehead::before{display:none!important}
+html.flv2 body #page-focuslock .pagehead::after{content:"🔒"!important;position:absolute!important;right:6px!important;top:-6px!important;left:auto!important;bottom:auto!important;width:auto!important;height:auto!important;background:none!important;font-size:64px!important;line-height:1!important;opacity:1!important;filter:drop-shadow(0 10px 26px rgba(255,200,61,.55))!important;animation:flv2float 4s ease-in-out infinite}
+@keyframes flv2float{50%{transform:translateY(-8px) rotate(-4deg)}}
+html.flv2 body #page-focuslock .pagehead h1{font:900 clamp(40px,4.4vw,64px)/.95 Nunito,Inter,system-ui,sans-serif!important;letter-spacing:-.04em;margin:0 0 12px!important;color:#fff!important;background:linear-gradient(100deg,#fff 0%,#fff 55%,#ffd56a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html.flv2 body #page-focuslock .pagehead p{color:var(--fm)!important;font-size:17px!important;opacity:1!important;margin:0!important}
 
 /* status line */
-html.flv2 body #page-focuslock .fl-status{border:0;border-radius:18px;padding:14px 18px;background:#fff;box-shadow:0 1px 0 var(--fl),0 8px 24px -16px #0d1f5540;color:var(--fk);font-size:14.5px;display:block}
-html.flv2 body #page-focuslock .fl-status.ok{background:#fff;color:var(--fk);box-shadow:inset 4px 0 0 #1fa864,0 8px 24px -16px #0d1f5540}
-html.flv2 body #page-focuslock .fl-status.ok b{color:#137a48}
-html.flv2 body #page-focuslock .fl-status.setup{background:#fffaeb;box-shadow:inset 4px 0 0 var(--fg)}
-html.flv2 body #page-focuslock .fl-warn{color:#8a5a00}
+html.flv2 body #page-focuslock .fl-status{border:0;border-radius:18px;padding:14px 18px;margin-bottom:22px;background:var(--gl);box-shadow:inset 0 0 0 1px var(--gb);color:var(--fk);font-size:14.5px}
+html.flv2 body #page-focuslock .fl-status.ok{background:rgba(31,168,100,.12);box-shadow:inset 0 0 0 1px rgba(46,211,138,.35)}
+html.flv2 body #page-focuslock .fl-status.ok b{color:#5ee8a6}
+html.flv2 body #page-focuslock .fl-status.setup{background:rgba(255,200,61,.1);box-shadow:inset 0 0 0 1px rgba(255,200,61,.35);color:#fff3cf}
+html.flv2 body #page-focuslock .fl-status small{color:var(--fm)}
+html.flv2 body #page-focuslock .fl-status a{color:var(--fg)}
+html.flv2 body #page-focuslock .fl-warn{color:#ffd77a}
+html.flv2 body #page-focuslock .fl-status .btn{background:var(--fg)!important;color:var(--fn)!important;border:0!important;box-shadow:0 4px 0 var(--fgd)!important;border-radius:14px!important;font-weight:800}
 
-/* layout: settings on the left, your lock on the right */
+/* layout */
+html.flv2 body #page-focuslock>.grid.two{gap:24px!important}
 @media (min-width:1000px){
- html.flv2 body #page-focuslock>.grid.two{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)!important;gap:24px!important}
- html.flv2 body #page-focuslock>.grid.two>:last-child{position:sticky;top:20px}
+ html.flv2 body #page-focuslock>.grid.two{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr)!important}
+ html.flv2 body #page-focuslock>.grid.two>:last-child{position:sticky;top:18px}
  html.flv2 body #page-focuslock .fl-apps{grid-template-columns:repeat(6,1fr)}
 }
-html.flv2 body #page-focuslock .card{border-radius:26px!important;border:0!important;box-shadow:0 1px 0 var(--fl),0 14px 34px -22px #0d1f5559!important}
+html.flv2 body #page-focuslock .card{background:var(--gl)!important;border:0!important;border-radius:28px!important;box-shadow:inset 0 0 0 1px var(--gb)!important;color:var(--fk);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 html.flv2 body #page-focuslock .card::before{display:none!important}
-html.flv2 body #page-focuslock .fl-setup{padding:30px 32px 32px!important}
+html.flv2 body #page-focuslock .fl-setup{padding:30px 30px 32px!important}
+html.flv2 body #page-focuslock .muted,html.flv2 body #page-focuslock .tiny{color:var(--fm)!important}
 
 /* steps */
-html.flv2 body #page-focuslock .fl-step{align-items:center;gap:14px;margin-bottom:16px}
-html.flv2 body #page-focuslock .fl-step:not(:first-child){margin-top:32px;padding-top:28px;border-top:1px solid var(--fl)}
-html.flv2 body #page-focuslock .fl-n{flex:0 0 34px;height:34px;background:var(--fn);color:var(--fg);font:900 16px/1 Nunito,Inter,sans-serif;box-shadow:0 4px 10px -4px #0d1f5580}
-html.flv2 body #page-focuslock .fl-step h2{font:900 21px/1.2 Nunito,Inter,sans-serif!important;color:var(--fk);letter-spacing:-.01em}
-html.flv2 body #page-focuslock .fl-step p{color:var(--fm);font-size:13.5px}
+html.flv2 body #page-focuslock .fl-step{align-items:center;gap:14px;margin-bottom:18px}
+html.flv2 body #page-focuslock .fl-step:not(:first-child){margin-top:34px}
+html.flv2 body #page-focuslock .fl-n{flex:0 0 34px;height:34px;background:linear-gradient(135deg,#ffe08a,#ffc83d);color:var(--fn);font:900 16px/1 Nunito,Inter,sans-serif;box-shadow:0 0 0 5px rgba(255,200,61,.12),0 6px 16px -4px rgba(255,200,61,.6)}
+html.flv2 body #page-focuslock .fl-step h2{font:900 22px/1.2 Nunito,Inter,sans-serif!important;color:#fff!important;letter-spacing:-.01em}
+html.flv2 body #page-focuslock .fl-step p{color:var(--fm)!important;font-size:13.5px}
 
 /* app tiles */
 html.flv2 body #page-focuslock .fl-apps{gap:10px}
-html.flv2 body #page-focuslock .fl-app{position:relative;gap:8px;padding:16px 6px 14px;border:0;border-radius:18px;background:#f3f6fc;box-shadow:inset 0 0 0 1.5px transparent;font:700 13px/1.2 Inter,system-ui,sans-serif;color:var(--fk);transition:transform .18s cubic-bezier(.2,.9,.3,1.4),background .2s,box-shadow .2s,color .2s}
-html.flv2 body #page-focuslock .fl-app:hover{transform:translateY(-3px);background:#eaf0fb}
-html.flv2 body #page-focuslock .fl-ai{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:25px;background:#fff;box-shadow:0 4px 10px -6px #0d1f5560}
-html.flv2 body #page-focuslock .fl-app.on{background:var(--fn);color:#fff;box-shadow:0 10px 22px -10px #0d1f55aa;transform:translateY(-2px)}
-html.flv2 body #page-focuslock .fl-app.on .fl-ai{background:#ffffff1a;box-shadow:none}
-html.flv2 body #page-focuslock .fl-app.on::after{content:"✓";position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--fg);color:var(--fn);font:900 12px/20px Nunito,sans-serif;text-align:center;animation:flv2pop .3s cubic-bezier(.2,1.6,.4,1)}
-@keyframes flv2pop{from{transform:scale(0)}to{transform:scale(1)}}
+html.flv2 body #page-focuslock .fl-app{position:relative;gap:9px;padding:16px 6px 14px;border:0;border-radius:20px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px var(--gb);font:700 13px/1.2 Inter,system-ui,sans-serif;color:#e4eaff;transition:transform .2s cubic-bezier(.2,.9,.3,1.4),background .2s,box-shadow .25s}
+html.flv2 body #page-focuslock .fl-app:hover{transform:translateY(-4px);background:rgba(255,255,255,.09)}
+html.flv2 body #page-focuslock .fl-ai{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+html.flv2 body #page-focuslock .fl-app.on{background:linear-gradient(170deg,rgba(255,200,61,.22),rgba(255,200,61,.06));color:#fff;box-shadow:inset 0 0 0 2px var(--fg),0 12px 30px -12px rgba(255,200,61,.6);transform:translateY(-3px)}
+html.flv2 body #page-focuslock .fl-app.on .fl-ai{background:linear-gradient(160deg,rgba(255,224,138,.35),rgba(255,200,61,.1))}
+html.flv2 body #page-focuslock .fl-app.on::after{content:"✓";position:absolute;top:8px;right:8px;width:21px;height:21px;border-radius:50%;background:var(--fg);color:var(--fn);font:900 12px/21px Nunito,sans-serif;text-align:center;animation:flv2pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes flv2pop{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1)}}
 html.flv2 body #page-focuslock .fl-add{margin-top:12px}
-html.flv2 body #page-focuslock .fl-add input{border-radius:14px!important;border:1.5px solid var(--fl)!important;background:#fff!important;padding:12px 14px!important;font-size:14.5px}
-html.flv2 body #page-focuslock .fl-add input:focus{border-color:var(--fb)!important;outline:0;box-shadow:0 0 0 4px #1b45b51f}
-html.flv2 body #page-focuslock .fl-add .btn{border-radius:14px!important;background:#eaf0fb!important;color:var(--fb)!important;box-shadow:none!important;font-weight:800}
+html.flv2 body #page-focuslock .fl-add input{border-radius:16px!important;border:0!important;background:rgba(255,255,255,.06)!important;box-shadow:inset 0 0 0 1px var(--gb)!important;color:#fff!important;padding:13px 16px!important;font-size:14.5px}
+html.flv2 body #page-focuslock .fl-add input::placeholder{color:#8293c4}
+html.flv2 body #page-focuslock .fl-add input:focus{box-shadow:inset 0 0 0 2px var(--fg)!important;outline:0}
+html.flv2 body #page-focuslock .fl-add .btn{border-radius:16px!important;background:rgba(255,200,61,.14)!important;color:var(--fg)!important;box-shadow:none!important;border:0!important;font-weight:800}
 
-/* durations: one segmented control */
-html.flv2 body #page-focuslock .fl-durs{gap:4px;padding:5px;background:#f3f6fc;border-radius:18px}
-html.flv2 body #page-focuslock .fl-dur{border:0;border-radius:14px;background:transparent;padding:13px 6px;font:800 15px/1 Nunito,Inter,sans-serif;color:var(--fm);transition:background .2s,color .2s,box-shadow .2s}
-html.flv2 body #page-focuslock .fl-dur:hover{color:var(--fk)}
-html.flv2 body #page-focuslock .fl-dur.on{background:#fff;color:var(--fn);box-shadow:0 4px 12px -6px #0d1f5566,inset 0 0 0 2px var(--fn)}
+/* durations */
+html.flv2 body #page-focuslock .fl-durs{gap:4px;padding:5px;background:rgba(0,0,0,.22);border-radius:18px;box-shadow:inset 0 0 0 1px var(--gb)}
+html.flv2 body #page-focuslock .fl-dur{border:0;border-radius:14px;background:transparent;padding:14px 6px;font:800 15px/1 Nunito,Inter,sans-serif;color:var(--fm);transition:background .25s,color .2s,box-shadow .25s}
+html.flv2 body #page-focuslock .fl-dur:hover{color:#fff}
+html.flv2 body #page-focuslock .fl-dur.on{background:linear-gradient(180deg,#ffe08a,#ffc83d);color:var(--fn);box-shadow:0 6px 18px -6px rgba(255,200,61,.7)}
+html.flv2 body #page-focuslock .fl-custom-dur input{background:rgba(255,255,255,.06)!important;color:#fff!important;border:0!important;box-shadow:inset 0 0 0 1px var(--gb)!important;border-radius:12px!important}
 
-/* options as switches */
-html.flv2 body #page-focuslock .fl-opts{gap:0;border-radius:18px;background:#f8fafe;box-shadow:inset 0 0 0 1px var(--fl);overflow:hidden}
-html.flv2 body #page-focuslock .fl-opt{border:0;border-radius:0;background:transparent;padding:15px 18px;align-items:center;flex-direction:row-reverse;justify-content:space-between}
-html.flv2 body #page-focuslock .fl-opt+.fl-opt{box-shadow:inset 0 1px 0 var(--fl)}
+/* options */
+html.flv2 body #page-focuslock .fl-opts{gap:0;border-radius:20px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px var(--gb);overflow:hidden}
+html.flv2 body #page-focuslock .fl-opt{border:0;border-radius:0;background:transparent;padding:16px 18px;align-items:center;flex-direction:row-reverse;justify-content:space-between}
+html.flv2 body #page-focuslock .fl-opt+.fl-opt{box-shadow:inset 0 1px 0 var(--gb)}
 html.flv2 body #page-focuslock .fl-opt span{flex:1}
-html.flv2 body #page-focuslock .fl-opt b{font:800 15px/1.3 Nunito,Inter,sans-serif;color:var(--fk)}
-html.flv2 body #page-focuslock .fl-opt small{color:var(--fm);font-size:13px}
-html.flv2 body #page-focuslock .fl-opt input{-webkit-appearance:none;appearance:none;margin:0 0 0 14px;width:46px;height:28px;flex:0 0 46px;border-radius:999px;background:#d5dcec;position:relative;cursor:pointer;transition:background .2s}
-html.flv2 body #page-focuslock .fl-opt input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0003;transition:transform .22s cubic-bezier(.2,.9,.3,1.3)}
-html.flv2 body #page-focuslock .fl-opt input:checked{background:var(--fb)}
-html.flv2 body #page-focuslock .fl-opt input:checked::after{transform:translateX(18px)}
-html.flv2 body #page-focuslock .fl-opt input:focus-visible{outline:3px solid #1b45b566;outline-offset:2px}
-html.flv2 body #page-focuslock .fl-pl{color:#7a4f00;background:#ffe9a8}
+html.flv2 body #page-focuslock .fl-opt b{font:800 15.5px/1.3 Nunito,Inter,sans-serif;color:#fff}
+html.flv2 body #page-focuslock .fl-opt small{color:var(--fm)!important;font-size:13px}
+html.flv2 body #page-focuslock .fl-opt input{-webkit-appearance:none;appearance:none;margin:0 0 0 14px;width:48px;height:28px;flex:0 0 48px;border-radius:999px;background:rgba(255,255,255,.16);position:relative;cursor:pointer;transition:background .25s}
+html.flv2 body #page-focuslock .fl-opt input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0005;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
+html.flv2 body #page-focuslock .fl-opt input:checked{background:var(--fg)}
+html.flv2 body #page-focuslock .fl-opt input:checked::after{transform:translateX(20px)}
+html.flv2 body #page-focuslock .fl-opt input:focus-visible{outline:3px solid rgba(255,200,61,.5);outline-offset:2px}
+html.flv2 body #page-focuslock .fl-pl{color:var(--fn);background:var(--fg)}
+html.flv2 body #page-focuslock .fl-opts details{padding:4px 18px 12px;box-shadow:inset 0 1px 0 var(--gb)}
+html.flv2 body #page-focuslock .fl-opts summary{font:800 14px/1.3 Nunito,Inter,sans-serif;color:var(--fg);cursor:pointer;padding:10px 0}
 
-/* the big start button */
-html.flv2 body #page-focuslock .fl-go{margin-top:26px;padding:20px;border-radius:20px!important;border:0!important;font:900 19px/1 Nunito,Inter,sans-serif!important;letter-spacing:-.01em;color:var(--fg)!important;background:linear-gradient(180deg,#1d3f9e 0%,var(--fn) 100%)!important;box-shadow:0 6px 0 #06113a,0 18px 34px -12px #0d1f55aa!important;transition:transform .15s,box-shadow .15s}
-html.flv2 body #page-focuslock .fl-go:hover{transform:translateY(-2px);box-shadow:0 8px 0 #06113a,0 24px 40px -12px #0d1f55cc!important}
-html.flv2 body #page-focuslock .fl-go:active{transform:translateY(5px);box-shadow:0 1px 0 #06113a!important}
+/* the live lock panel */
+html.flv2 body #page-focuslock .flv2-lock{position:relative;border-radius:30px;padding:28px 24px 24px;margin-bottom:20px;text-align:center;overflow:hidden;
+ background:radial-gradient(120% 80% at 50% 0%,rgba(255,200,61,.22) 0%,rgba(255,200,61,0) 60%),linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 30px 60px -30px #000}
+html.flv2 body #page-focuslock .flv2-ring{position:relative;width:220px;height:220px;margin:0 auto 18px}
+html.flv2 body #page-focuslock .flv2-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+html.flv2 body #page-focuslock .flv2-ring .trk{fill:none;stroke:rgba(255,255,255,.1);stroke-width:14}
+html.flv2 body #page-focuslock .flv2-ring .arc{fill:none;stroke:url(#flv2g);stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.2,.9,.3,1);filter:drop-shadow(0 0 10px rgba(255,200,61,.6))}
+html.flv2 body #page-focuslock .flv2-ring .dots{fill:none;stroke:rgba(255,255,255,.28);stroke-width:2;stroke-dasharray:2 9;transform-origin:110px 110px;animation:flv2spin 40s linear infinite}
+@keyframes flv2spin{to{transform:rotate(360deg)}}
+html.flv2 body #page-focuslock .flv2-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+html.flv2 body #page-focuslock .flv2-ic{font-size:30px;filter:drop-shadow(0 4px 12px rgba(255,200,61,.6));margin-bottom:4px}
+html.flv2 body #page-focuslock .flv2-mid b{font:900 34px/1 Nunito,Inter,sans-serif;color:#fff;letter-spacing:-.02em}
+html.flv2 body #page-focuslock .flv2-mid small{font:600 13px/1.3 Inter,sans-serif;color:var(--fm);margin-top:6px}
+html.flv2 body #page-focuslock .flv2-apps{display:flex;justify-content:center;align-items:center;min-height:46px;margin-bottom:10px}
+html.flv2 body #page-focuslock .flv2-apps span{width:44px;height:44px;margin-left:-8px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:#162a6b;box-shadow:0 0 0 3px #0d1f55,0 8px 16px -8px #000;animation:flv2in .35s cubic-bezier(.2,1.5,.4,1) both}
+html.flv2 body #page-focuslock .flv2-apps span:first-child{margin-left:0}
+html.flv2 body #page-focuslock .flv2-apps .more{font:900 14px/1 Nunito,sans-serif;color:var(--fn);background:var(--fg)}
+html.flv2 body #page-focuslock .flv2-apps em{font:600 14px/1.4 Inter,sans-serif;color:var(--fm);font-style:normal}
+@keyframes flv2in{from{transform:scale(.3) translateY(10px);opacity:0}}
+html.flv2 body #page-focuslock .flv2-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:4px;margin-bottom:6px}
+html.flv2 body #page-focuslock .flv2-tags span{font:700 12.5px/1 Inter,sans-serif;color:#ffe7a6;background:rgba(255,200,61,.14);border-radius:999px;padding:7px 11px}
+html.flv2 body #page-focuslock .flv2-lock .fl-go{margin-top:14px;width:100%;padding:20px;border-radius:20px!important;border:0!important;font:900 20px/1 Nunito,Inter,sans-serif!important;letter-spacing:-.01em;color:var(--fn)!important;
+ background:linear-gradient(180deg,#ffe08a 0%,#ffc83d 55%,#f5b21c 100%)!important;box-shadow:0 6px 0 var(--fgd),0 20px 40px -14px rgba(255,200,61,.75)!important;transition:transform .15s,box-shadow .15s,filter .2s}
+html.flv2 body #page-focuslock .flv2-lock .fl-go:hover{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 8px 0 var(--fgd),0 26px 48px -14px rgba(255,200,61,.9)!important}
+html.flv2 body #page-focuslock .flv2-lock .fl-go:active{transform:translateY(5px);box-shadow:0 1px 0 var(--fgd)!important}
+html.flv2 body #page-focuslock .flv2-lock:not(.ready) .fl-go{filter:saturate(.75) brightness(.92)}
+html.flv2 body #page-focuslock .flv2-lock.ready .fl-go{animation:flv2glow 2.4s ease-in-out infinite}
+@keyframes flv2glow{50%{box-shadow:0 6px 0 var(--fgd),0 20px 54px -8px rgba(255,200,61,.95)}}
+html.flv2 body #page-focuslock .flv2-lock #flMsg{color:#ffd77a!important;margin:10px 0 0!important}
 
-/* right side: what's locked right now */
-html.flv2 body #page-focuslock>.grid.two>:last-child>.card:first-child{background:radial-gradient(130% 100% at 100% 0%,#1b45b5 0%,var(--fn) 55%,#091640 100%)!important;color:#fff;padding:26px!important}
-html.flv2 body #page-focuslock>.grid.two>:last-child>.card:first-child .head h2{color:#fff;font:900 22px/1.2 Nunito,Inter,sans-serif}
-html.flv2 body #page-focuslock #flCount{background:var(--fg)!important;color:var(--fn)!important;font:900 13px/1 Nunito,sans-serif!important;border:0!important;padding:7px 12px!important;border-radius:999px!important}
-html.flv2 body #page-focuslock #flLocks .empty{border:0!important;background:#ffffff0f!important;color:#c9d6ff!important;border-radius:18px;padding:30px 18px!important;text-align:center;font-weight:600}
-html.flv2 body #page-focuslock #flLocks .empty::before{content:"🌙";display:block;font-size:30px;margin-bottom:8px}
-html.flv2 body #page-focuslock #flLocks .item{background:#ffffff12!important;border:0!important;border-radius:16px!important;padding:12px 14px!important;margin-bottom:8px;color:#fff}
-html.flv2 body #page-focuslock #flLocks .item small{color:#c9d6ff!important}
+/* blocked right now */
+html.flv2 body #page-focuslock>.grid.two>:last-child>.card{padding:24px!important}
+html.flv2 body #page-focuslock>.grid.two>:last-child .head h2{color:#fff;font:900 20px/1.2 Nunito,Inter,sans-serif}
+html.flv2 body #page-focuslock #flCount{background:rgba(255,200,61,.16)!important;color:var(--fg)!important;font:900 13px/1 Nunito,sans-serif!important;border:0!important;padding:7px 12px!important;border-radius:999px!important}
+html.flv2 body #page-focuslock #flLocks .empty{border:0!important;background:rgba(0,0,0,.18)!important;color:var(--fm)!important;border-radius:18px;padding:24px 18px!important;text-align:center;font-weight:600}
+html.flv2 body #page-focuslock #flLocks .empty::before{content:"🌙";display:block;font-size:28px;margin-bottom:6px}
+html.flv2 body #page-focuslock #flLocks .item{background:rgba(255,255,255,.07)!important;border:0!important;border-radius:16px!important;padding:12px 14px!important;margin-bottom:8px;color:#fff}
+html.flv2 body #page-focuslock #flLocks .item b{color:#fff}
+html.flv2 body #page-focuslock #flLocks .item small{color:var(--fm)!important}
 html.flv2 body #page-focuslock #flLocks .tag{background:var(--fg)!important;color:var(--fn)!important;font-weight:900;border:0!important}
-html.flv2 body #page-focuslock .fl-cancel{background:#ffffff18;border:0;color:#fff}
+html.flv2 body #page-focuslock .fl-cancel{background:rgba(255,255,255,.1);border:0;color:#fff}
 html.flv2 body #page-focuslock .fl-strict{color:#ffd77a}
-html.flv2 body #page-focuslock #flLocks .link{color:#ffd77a}
-html.flv2 body #page-focuslock #flPomoBox{background:#ffffff12!important;border:0!important;border-radius:18px;color:#fff}
+html.flv2 body #page-focuslock #flLocks .link{color:var(--fg)}
+html.flv2 body #page-focuslock #flPomoBox{background:rgba(0,0,0,.2)!important;border:0!important;border-radius:18px;color:#fff}
 html.flv2 body #page-focuslock #flPomoBox .focus-clock{color:#fff!important}
 html.flv2 body #page-focuslock .fz-wsched{padding:20px 24px!important}
-html.flv2 body #page-focuslock .fz-wsched summary{font:900 18px/1.3 Nunito,Inter,sans-serif;color:var(--fk);cursor:pointer}
+html.flv2 body #page-focuslock .fz-wsched summary{font:900 18px/1.3 Nunito,Inter,sans-serif;color:#fff;cursor:pointer}
 html.flv2 body #page-focuslock .fz-wsched summary span{font:500 13.5px/1.4 Inter,sans-serif;color:var(--fm)}
-@media (prefers-reduced-motion:reduce){html.flv2 body #page-focuslock *{transition:none!important;animation:none!important}}
-html.flv2 body #page-focuslock .fl-status .btn{background:var(--fg)!important;color:var(--fn)!important;border:0!important;box-shadow:0 4px 0 var(--fgd)!important;border-radius:14px!important;font-weight:800}
-html.flv2 body #page-focuslock .fl-opts details{padding:4px 18px 12px}
-html.flv2 body #page-focuslock .fl-opts summary{font:800 14px/1.3 Nunito,Inter,sans-serif;color:var(--fb);cursor:pointer;padding:8px 0}
+html.flv2 body #page-focuslock .fz-wsched .pp-sched{background:transparent!important;box-shadow:none!important;padding:12px 0 0!important}
+html.flv2 body #page-focuslock .fz-wsched h2,html.flv2 body #page-focuslock .fz-wsched label{color:#fff}
+html.flv2 body #page-focuslock .fz-wsched input{background:rgba(255,255,255,.06)!important;color:#fff!important;border:0!important;box-shadow:inset 0 0 0 1px var(--gb)!important}
+html.flv2 body #page-focuslock .fz-wsched .pp-days button{background:rgba(255,255,255,.06);color:#dfe7ff;border:0}
+html.flv2 body #page-focuslock .fz-wsched .pp-days button.on{background:var(--fg);color:var(--fn)}
+@media (max-width:999px){html.flv2 body #page-focuslock .pagehead::after{font-size:44px!important}}
+@media (prefers-reduced-motion:reduce){html.flv2 body #page-focuslock *,html.flv2 body #page-focuslock::before{transition:none!important;animation:none!important}}
