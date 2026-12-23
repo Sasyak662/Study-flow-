@@ -85,13 +85,13 @@ function offerInfo(u) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return S.send(res, 405, { error: 'Method not allowed.' }); }
-  const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
-  if (!S.configured()) return S.send(res, 503, { error: 'Accounts are not switched on for this website yet, so Plus cannot be bought.' });
-  if (!id || !secret) return S.send(res, 503, { error: 'Payments are not set up on the server yet.' });
   let body;
   try { body = await S.readBody(req, 20000); } catch (e) { return S.send(res, 400, { error: 'Invalid request.' }); }
   // Public: the prices anyone sees (no account needed), including the Christmas offer and its end time.
   if (body && body.action === 'sale') return S.send(res, 200, { regular: regNow(), prices: saleOn() ? Object.assign({}, SALE.prices) : regNow(), sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, after: Object.assign({}, REG_NEW) } : null });
+  const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!S.configured()) return S.send(res, 503, { error: 'Accounts are not switched on for this website yet, so Plus cannot be bought.' });
+  if (!id || !secret) return S.send(res, 503, { error: 'Payments are not set up on the server yet.' });
   const email = S.readSession(req);
   if (!email) return S.send(res, 401, { error: 'Log in first so Plus can be added to your account.', signedOut: true });
   const auth = 'Basic ' + Buffer.from(id + ':' + secret).toString('base64');
