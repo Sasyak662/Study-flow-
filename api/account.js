@@ -56,7 +56,7 @@ async function me(email, u) {
   const usage = Number(await S.cmd('GET', 'sf:usage:' + email + ':' + S.today())) || 0;
   const meta = await S.getJSON('sf:datameta:' + email);
   const plan = S.isPlus(u) ? 'plus' : 'free';
-  return { email, plan, plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, cloud: meta || null, consent: u.consent && u.consent.agreed ? { adult: !!u.consent.adult, version: u.consent.version, at: u.consent.at } : null };
+  return { email, plan, plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, cloud: meta || null, consent: u.consent && u.consent.agreed ? { adult: !!u.consent.adult, version: u.consent.version, at: u.consent.at } : null, hasPw: !!u.hash, recovery: u.recEmail ? { email: u.recEmail, ok: !!u.recOk } : null, mail: mailOn() };
 }
 async function tooManyFails(email, ip) {
   const k = 'sf:fail:' + email + ':' + ip;
@@ -133,7 +133,7 @@ async function ownerStats() {
 }
 
 module.exports = async function handler(req, res) {
-  if (req.method === 'GET') return S.send(res, 200, { configured: S.configured(), google: S.configured() ? GOOGLE_ID() : '', emailReset: !!(String(process.env.RESEND_API_KEY || '').trim() && String(process.env.RESET_FROM || '').trim()), support: String(process.env.SUPPORT_EMAIL || '').trim().slice(0, 120) });
+  if (req.method === 'GET') return S.send(res, 200, { configured: S.configured(), google: S.configured() ? GOOGLE_ID() : '', emailReset: mailOn(), support: String(process.env.SUPPORT_EMAIL || '').trim().slice(0, 120) });
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return S.send(res, 405, { error: 'Method not allowed.' }); }
   if (!S.configured()) return S.send(res, 503, { configured: false, error: 'Accounts are not switched on for this website yet.' });
   let body;
@@ -229,24 +229,20 @@ module.exports = async function handler(req, res) {
       await S.cmd('LTRIM', 'sf:feedback', -500, -1);
       return S.send(res, 200, { ok: true });
     }
-    // Password reset by email (needs RESEND_API_KEY and RESET_FROM in Vercel). Without them, the recovery code is used instead.
+    // Password reset by email (needs an email sender, see sendMail). It also goes to the confirmed recovery email. Without them, the recovery code is used instead.
     if (action === 'reset_request') {
       const email = cleanEmail(body.email);
-      const KEY = String(process.env.RESEND_API_KEY || '').trim(), FROM = String(process.env.RESET_FROM || '').trim();
-      if (!KEY || !FROM) return S.send(res, 501, { error: 'Email reset is not switched on yet. Use your recovery code.', useCode: true });
+      if (!mailOn()) return S.send(res, 501, { error: 'Email reset is not switched on yet. Use your recovery code.', useCode: true });
       if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
       const rk = 'sf:resetrate:' + email; const rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
       const u = await S.getJSON(S.userKey(email));
       if (rn <= 3 && u && u.hash) {
         const tok = crypto.randomBytes(24).toString('hex');
         await S.cmd('SET', 'sf:reset:' + tok, email, 'EX', 3600);
-        const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'study-flow-app-ecru.vercel.app').split(',')[0].trim();
+        const host = String(process.env.SITE_HOST || 'study-flow-app-ecru.vercel.app');
         const link = 'https://' + host + '/?reset=' + tok;
-        try {
-          await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ from: FROM, to: [email], subject: 'Reset your StudyStarx password',
-              html: '<p>Hi! Someone asked to reset the password for your StudyStarx account.</p><p><a href="' + link + '" style="background:#3b3fd6;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;display:inline-block">Choose a new password</a></p><p>This link works for 1 hour. If you did not ask for this, you can ignore this email.</p>' }) });
-        } catch (e) { console.error('reset mail', e); }
+        const html = '<p>Hi! Someone asked to reset the password for your StudyStarx account.</p><p><a href="' + link + '" style="background:#1d4ed8;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;display:inline-block">Choose a new password</a></p><p>This link works for 1 hour. If you did not ask for this, you can ignore this email.</p>';
+        for (const to of [email].concat(u.recEmail && u.recOk ? [u.recEmail] : [])) { if (isTest(to)) continue; try { await sendMail(to, 'Reset your StudyStarx password', html); } catch (e) { console.error('reset mail', e && e.message); } }
       }
       return S.send(res, 200, { ok: true, sent: true });
     }
@@ -257,7 +253,7 @@ module.exports = async function handler(req, res) {
       if (!email) return S.send(res, 400, { error: 'This reset link has expired. Ask for a new one.' });
       const key = S.userKey(email); const u = await S.getJSON(key);
       if (!u) return S.send(res, 400, { error: 'This account no longer exists.' });
-      u.salt = crypto.randomBytes(16).toString('hex'); u.hash = await scrypt(pw, u.salt);
+      u.salt = crypto.randomBytes(16).toString('hex'); u.hash = await scrypt(pw, u.salt); u.pwAt = Date.now();
       await S.setJSON(key, u); await S.cmd('DEL', 'sf:reset:' + tok);
       return S.send(res, 200, { token: S.signSession(email), ...(await me(email, u)) });
     }
@@ -311,7 +307,7 @@ module.exports = async function handler(req, res) {
       if (u && !u.codeHash) return S.send(res, 401, { error: 'This account uses Sign in with Google. Press “Continue with Google”.' });
       if (!u || !code || !safeEq(await scrypt(code, u.codeSalt), u.codeHash)) { await noteFail(email, ip); return S.send(res, 401, { error: 'That recovery code does not match this email.' }); }
       const fresh = newCode();
-      u.salt = crypto.randomBytes(16).toString('hex'); u.hash = await scrypt(pw, u.salt);
+      u.salt = crypto.randomBytes(16).toString('hex'); u.hash = await scrypt(pw, u.salt); u.pwAt = Date.now();
       u.codeSalt = crypto.randomBytes(16).toString('hex'); u.codeHash = await scrypt(fresh.replace(/-/g, ''), u.codeSalt);
       await S.setJSON(key, u);
       return S.send(res, 200, { token: S.signSession(email), recoveryCode: fresh, ...(await me(email, u)) });
@@ -321,13 +317,14 @@ module.exports = async function handler(req, res) {
     if (action === 'resume') {
       // Signs this device back in from its cookie when the page lost its saved session.
       const em = S.readSession(req); const uu = em && await S.getJSON(S.userKey(em));
-      if (!uu) { S.sessCookie(res, ''); return S.send(res, 200, { token: null }); }
+      if (!uu || (uu.pwAt && S.sessionAt(req) < uu.pwAt)) { S.sessCookie(res, ''); return S.send(res, 200, { token: null }); }
       return S.send(res, 200, { token: S.signSession(em), google: !!uu.google, ...(await me(em, uu)) });
     }
     const email = S.readSession(req);
     if (!email) return S.send(res, 401, { error: 'Please log in again.', signedOut: true });
     const u = await S.getJSON(S.userKey(email));
     if (!u) return S.send(res, 401, { error: 'This account no longer exists.', signedOut: true });
+    if (u.pwAt && S.sessionAt(req) < u.pwAt) return S.send(res, 401, { error: 'Your password was changed. Please log in again.', signedOut: true });
 
     // Record the student's (or parent's) agreement to the Privacy Policy and Terms
     if (action === 'consent') {
@@ -336,6 +333,53 @@ module.exports = async function handler(req, res) {
       u.consent = { adult: !!c.adult, parentName: c.adult ? '' : t(c.parentName, 80), parentEmail: c.adult ? '' : cleanEmail(c.parentEmail).slice(0, 254), agreed: true, version: t(c.version, 20) || '2026-11', at: Number(c.at) || Date.now(), savedAt: Date.now() };
       await S.setJSON(S.userKey(email), u);
       return S.send(res, 200, { ok: true });
+    }
+    // Change the password, or set the recovery email. Both need the current password.
+    if (action === 'change_password' || action === 'recovery_set' || action === 'recovery_remove') {
+      if (!u.hash) return S.send(res, 400, { error: 'You sign in with Google, so this account has no StudyStarx password.' });
+      if (await tooManyFails(email, ip)) return S.send(res, 429, { error: 'Too many attempts. Wait 15 minutes and try again.' });
+      const cur = String(body.password || '').slice(0, 200);
+      if (!cur || !safeEq(await scrypt(cur, u.salt), u.hash)) { await noteFail(email, ip); return S.send(res, 400, { error: 'Your current password is not right.' }); }
+      if (action === 'change_password') {
+        const nw = String(body.newPassword || '');
+        if (nw.length < 8 || nw.length > 200) return S.send(res, 400, { error: 'Use a new password of at least 8 characters.' });
+        if (nw === cur) return S.send(res, 400, { error: 'Choose a password that is different from the old one.' });
+        u.salt = crypto.randomBytes(16).toString('hex'); u.hash = await scrypt(nw, u.salt); u.pwAt = Date.now();
+        await S.setJSON(S.userKey(email), u);
+        return S.send(res, 200, { token: S.signSession(email), ...(await me(email, u)) });
+      }
+      if (action === 'recovery_remove') {
+        delete u.recEmail; delete u.recOk; await S.setJSON(S.userKey(email), u); await S.cmd('DEL', 'sf:rcode:' + email);
+        return S.send(res, 200, await me(email, u));
+      }
+      const rec = cleanEmail(body.email);
+      if (!validEmail(rec)) return S.send(res, 400, { error: 'Enter a valid email address.' });
+      if (rec === email) return S.send(res, 400, { error: 'Use a different email from the one you sign in with.' });
+      u.recEmail = rec; u.recOk = false;
+      await S.setJSON(S.userKey(email), u); await S.cmd('DEL', 'sf:rcode:' + email);
+      // Saved but not used for resets until the code sent to it is typed in.
+      if (!isTest(rec) && !mailOn()) return S.send(res, 200, { waiting: true, ...(await me(email, u)) });
+      const rk = 'sf:rrate:' + email, rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
+      if (rn > 5) return S.send(res, 429, { error: 'Too many codes. Try again in an hour.' });
+      const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
+      await S.cmd('SET', 'sf:rcode:' + email, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0, to: rec }), 'EX', 600);
+      if (isTest(rec)) return S.send(res, 200, { needCode: true, testCode: code });
+      try { await sendMail(rec, 'Your StudyStarx code: ' + code, '<p>Your code to confirm this recovery email is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not ask for this, you can ignore this email.</p>'); }
+      catch (e) { console.error('recovery mail', e && e.message); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
+      return S.send(res, 200, { needCode: true });
+    }
+    if (action === 'recovery_confirm') {
+      const rk = 'sf:rcode:' + email, given = String(body.code || '').replace(/\D/g, '');
+      let v = null; try { v = JSON.parse(await S.cmd('GET', rk) || 'null'); } catch (e) {}
+      if (!v || v.to !== u.recEmail) return S.send(res, 400, { error: 'That code has expired. Ask for a new one.' });
+      if (!safeEq(await scrypt(given, v.s), v.h)) {
+        v.n = (v.n || 0) + 1;
+        if (v.n >= 5) { await S.cmd('DEL', rk); return S.send(res, 400, { error: 'Too many wrong codes. Ask for a new one.' }); }
+        await S.cmd('SET', rk, JSON.stringify(v), 'EX', 600);
+        return S.send(res, 400, { error: 'That code is not right. Check the email and try again.' });
+      }
+      u.recOk = true; await S.setJSON(S.userKey(email), u); await S.cmd('DEL', rk);
+      return S.send(res, 200, await me(email, u));
     }
     // Delete the account and every bit of study data stored for it
     if (action === 'delete') {
@@ -360,7 +404,7 @@ module.exports = async function handler(req, res) {
       do {
         const r = await S.cmd('SCAN', cur, 'COUNT', 500); cur = String(r && r[0] || '0');
         for (const k of (r && r[1] || [])) {
-          if (/^sf:(fail|ipfail|signup|errrate|resetrate|reset|appcode|fbrate):/.test(k)) continue;
+          if (/^sf:(fail|ipfail|signup|errrate|resetrate|vcode|vrate|rcode|rrate|reset|appcode|fbrate):/.test(k)) continue;
           const ty = String(await S.cmd('TYPE', k));
           if (ty === 'string') out[k] = await S.cmd('GET', k);
           else if (ty === 'hash') out[k] = { hash: await S.cmd('HGETALL', k) };

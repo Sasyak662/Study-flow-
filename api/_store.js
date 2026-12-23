@@ -114,11 +114,15 @@ const SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update(
 const b64u = b => Buffer.from(b).toString('base64url');
 
 function signSession(email, days = 365) {
-  const body = b64u(JSON.stringify({ e: email, exp: Date.now() + days * 864e5 }));
+  const body = b64u(JSON.stringify({ e: email, i: Date.now(), exp: Date.now() + days * 864e5 }));
   const sig = crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
   return body + '.' + sig;
 }
-function readSession(req) {
+// When the session was made (0 for old ones). Used to sign other devices out after a password change.
+function sessionAt(req) {
+  return readSession(req, true) || 0;
+}
+function readSession(req, when) {
   const h = String(req.headers.authorization || '');
   let tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
   // No token from the page (Safari can wipe page storage): fall back to the sign-in cookie this server set.
@@ -127,7 +131,7 @@ function readSession(req) {
   if (!body || !sig) return null;
   const want = crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
   if (want.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(want), Buffer.from(sig))) return null;
-  try { const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); return p.exp > Date.now() ? p.e : null; } catch (e) { return null; }
+  try { const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); return p.exp > Date.now() ? (when ? Number(p.i) || 0 : p.e) : null; } catch (e) { return null; }
 }
 
 const userKey = email => 'sf:user:' + email;
@@ -169,4 +173,4 @@ async function readBody(req, max = 1500000) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
-module.exports = { sessCookie, configured, cmd, getJSON, setJSON, signSession, readSession, userKey, isPlus, isLifetime, isYearly, planLimit, creditKey, grantYear, getCredits, LIMITS, today, send, readBody };
+module.exports = { sessCookie, configured, cmd, getJSON, setJSON, signSession, readSession, sessionAt, userKey, isPlus, isLifetime, isYearly, planLimit, creditKey, grantYear, getCredits, LIMITS, today, send, readBody };
