@@ -91,7 +91,6 @@ module.exports = async function handler(req, res) {
   if (body && body.action === 'sale') return S.send(res, 200, { regular: regNow(), prices: saleOn() ? Object.assign({}, SALE.prices) : regNow(), sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, after: Object.assign({}, REG_NEW) } : null });
   const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!S.configured()) return S.send(res, 503, { error: 'Accounts are not switched on for this website yet, so Plus cannot be bought.' });
-  if (!id || !secret) return S.send(res, 503, { error: 'Payments are not set up on the server yet.' });
   const email = S.readSession(req);
   if (!email) return S.send(res, 401, { error: 'Log in first so Plus can be added to your account.', signedOut: true });
   const auth = 'Basic ' + Buffer.from(id + ':' + secret).toString('base64');
@@ -116,6 +115,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (body.action === 'start') {
+      if (!id || !secret) return S.send(res, 503, { error: 'Payments are not set up on the server yet.' });
       const plan = PLANS[body.plan];
       if (!plan) return S.send(res, 400, { error: 'Choose a plan or a credit pack.' });
       const amt = priceOf(u, body.plan);
@@ -134,6 +134,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (body.action === 'verify') {
+      if (!id || !secret) return S.send(res, 503, { error: 'Payments are not set up on the server yet.' });
       const plink = String(body.plink || '');
       if (!/^[A-Za-z0-9_]{6,64}$/.test(plink)) return S.send(res, 400, { error: 'Missing payment reference.' });
       const r = await fetch('https://api.razorpay.com/v1/payment_links/' + encodeURIComponent(plink), { headers: { Authorization: auth } });
