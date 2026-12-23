@@ -29,7 +29,7 @@ function check(){if(busy||isOpen)return;var st=L('sf-inst');if(st!=='new'||!read
 function fmt(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
 function card(id){var b=document.getElementById(id);return b&&b.closest('.pp-card')}
 function setPrice(c,html,plain){if(!c)return;c.dataset.price=plain;var b=c.querySelector('.pp-price b');if(b&&b.innerHTML!==html)b.innerHTML=html;if(c.classList.contains('sel')){var bb=document.querySelector('#ppBarPrice b');if(bb&&bb.textContent!==plain)bb.textContent=plain}}
-function patch(j){var P=j.prices,G=j.regular,on=(j.offer&&j.offer.active)||(j.sale&&P.monthly<G.monthly);
+function patch(j){window.sfPlusInfo=j;var P=j.prices,G=j.regular,on=(j.offer&&j.offer.active)||(j.sale&&P.monthly<G.monthly);
  var m=card('premiumMonthly'),q=card('premiumQuarterly'),y=card('premiumAnnual');
  setPrice(m,fmt(P.monthly)+(on?' <s class="sfw-s">'+fmt(G.monthly)+'</s>':''),fmt(P.monthly));
  setPrice(q,fmt(P.quarterly)+(on?' <s class="sfw-s">'+fmt(G.quarterly)+'</s>':''),fmt(P.quarterly));
