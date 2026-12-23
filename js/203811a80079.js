@@ -21,30 +21,36 @@ window.sfWelCtx={data:function(){try{return data}catch(e){return window.data||{}
 window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||!e.data.sfWel)return;if(e.data.sfWel==='ready'){ok=true;return}var f=document.getElementById('sfWelF');if(f)f.remove();isOpen=false;infoAt=0;document.documentElement.classList.remove('sf-wel-on');
  if(e.data.sfWel==='premium'){try{go('premium')}catch(x){}}prem(true)});
 function ready(){try{var p=data.profile||{};return !!(p.onboarded&&!document.getElementById('sfOb2')&&!document.getElementById('sfOnb')&&signed()&&document.visibilityState==='visible')}catch(e){return false}}
+function loginGame(){if(busy||isOpen)return;var t=tok();if(!t||!ready())return;var seen=L('sf-game-tok');if(seen===t)return;L('sf-game-tok',t);if(plus())return;if(L('sf-inst')==='new')return;
+ busy=true;api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();if(j.canPlay&&!plus())show('game')}).catch(function(){}).then(function(){busy=false})}
 function check(){if(busy||isOpen)return;var st=L('sf-inst');if(st!=='new'||!ready())return;busy=true;
  api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();L('sf-inst','done');if(j.canPlay&&j.fresh&&!plus())show('new');else show('back')}).catch(function(){}).then(function(){busy=false})}
 /* Plus page: real prices for this account */
 function fmt(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
 function card(id){var b=document.getElementById(id);return b&&b.closest('.pp-card')}
 function setPrice(c,html,plain){if(!c)return;c.dataset.price=plain;var b=c.querySelector('.pp-price b');if(b&&b.innerHTML!==html)b.innerHTML=html;if(c.classList.contains('sel')){var bb=document.querySelector('#ppBarPrice b');if(bb&&bb.textContent!==plain)bb.textContent=plain}}
-function patch(j){var P=j.prices,G=j.regular,on=j.offer&&j.offer.active;
+function patch(j){var P=j.prices,G=j.regular,on=(j.offer&&j.offer.active)||(j.sale&&P.monthly<G.monthly);
  var m=card('premiumMonthly'),q=card('premiumQuarterly'),y=card('premiumAnnual');
  setPrice(m,fmt(P.monthly)+(on?' <s class="sfw-s">'+fmt(G.monthly)+'</s>':''),fmt(P.monthly));
  setPrice(q,fmt(P.quarterly)+(on?' <s class="sfw-s">'+fmt(G.quarterly)+'</s>':''),fmt(P.quarterly));
  var qs=q&&q.querySelector('.pp-sub');if(qs)qs.textContent=fmt(P.quarterly/3)+' a month — one exam season.';
  setPrice(y,fmt(P.annual/12),fmt(P.annual/12));var yb=y&&y.querySelector('.pp-bill');if(yb){var t=fmt(P.annual)+' billed once a year'+(on?' (normally '+fmt(G.annual)+')':'');if(yb.textContent!==t)yb.textContent=t}
  var bar=document.getElementById('sfOfferBar'),grid=document.getElementById('sfPriceGrid');if(!grid)return;
- if(!bar){bar=document.createElement('div');bar.id='sfOfferBar';grid.parentNode.insertBefore(bar,grid)}
- if(on){var ms=Math.max(0,j.offer.endsAt-Date.now()),h=Math.floor(ms/3600e3),mi=Math.floor(ms%3600e3/6e4),s=Math.floor(ms%6e4/1e3),p=function(n){return(n<10?'0':'')+n};
+ if(!bar){bar=document.createElement('div');bar.id='sfOfferBar';grid.parentNode.insertBefore(bar,grid)}bar.className='';
+ if(j.offer&&j.offer.active){var ms=Math.max(0,j.offer.endsAt-Date.now()),h=Math.floor(ms/3600e3),mi=Math.floor(ms%3600e3/6e4),s=Math.floor(ms%6e4/1e3),p=function(n){return(n<10?'0':'')+n};
   bar.hidden=false;bar.innerHTML='<b>⭐ Your welcome offer: ₹'+j.offer.pct+' off</b><span>Ends in '+p(h)+':'+p(mi)+':'+p(s)+'. After that the normal prices apply.</span>';if(!ms)infoAt=0}
+ else if(j.sale){var ms2=Math.max(0,j.sale.endsAt-Date.now()),d2=Math.floor(ms2/864e5),h2=Math.floor(ms2%864e5/3600e3),m2=Math.floor(ms2%3600e3/6e4),s2=Math.floor(ms2%6e4/1e3),q2=function(n){return(n<10?'0':'')+n};
+  bar.hidden=false;bar.className='xmas';bar.innerHTML='<b>🎄 Christmas offer: Plus '+fmt(P.monthly)+' a month <s>'+fmt(G.monthly)+'</s></b><span class="cd">Ends in '+(d2?d2+'d ':'')+q2(h2)+':'+q2(m2)+':'+q2(s2)+'</span><span class="af">After Christmas the price goes up to '+fmt(j.sale.after.monthly)+' a month.</span>'+(j.canPlay&&!plus()?'<button type="button" id="sfOfferPlay">🎁 Play to win more off</button>':'');if(!ms2)infoAt=0}
  else if(j.canPlay&&!plus()){bar.hidden=false;bar.innerHTML='<b>🎁 Unlock up to ₹800 off Plus</b><span>Play Find the Star once to get your welcome offer for 48 hours.</span><button type="button" id="sfOfferPlay">Play Find the Star</button>'}
  else if(j.out){bar.hidden=false;bar.innerHTML='<b>🎁 Up to ₹800 off Plus</b><span>Sign in, then play Find the Star once to unlock your welcome offer for 48 hours.</span>'}
  else bar.hidden=true}
-var REG0={monthly:329,quarterly:849,annual:3799};
-function prem(force){var pg=document.getElementById('page-premium');if(!pg||!pg.offsetParent)return;if(!signed()){patch({prices:REG0,regular:REG0,offer:null,canPlay:false,out:true});return}
+var REG0={monthly:329,quarterly:849,annual:3799},pub=null,pubAt=0;
+function pubSale(){if(pub&&Date.now()-pubAt<60000)return Promise.resolve(pub);return fetch('/api/plus',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"sale"}'}).then(function(r){return r.json()}).then(function(j){if(j&&j.prices){pub=j;pubAt=Date.now();window.sfSale=j}return pub})}
+window.sfSaleInfo=pubSale;
+function prem(force){var pg=document.getElementById('page-premium');if(!pg||!pg.offsetParent)return;if(!signed()){var x=pub||{prices:REG0,regular:REG0};patch({prices:x.prices,regular:x.regular,sale:x.sale,offer:null,canPlay:false,out:true});if(!pub||Date.now()-pubAt>60000)pubSale().catch(function(){});return}
  if(info&&!force&&Date.now()-infoAt<60000){patch(info);return}if(busy)return;busy=true;
  api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();patch(j)}).catch(function(){}).then(function(){busy=false})}
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#sfOfferPlay'))show('game')});
-var css=document.createElement('style');css.textContent='#sfOfferBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 16px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#fff4d6,#ffe3c2);border:1px solid #f5c76a;color:#4a2a00}#sfOfferBar[hidden]{display:none}#sfOfferBar b{font-size:15px}#sfOfferBar span{flex:1 1 220px;font-size:13.5px}#sfOfferBar button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;background:#e8452f;color:#fff;cursor:pointer}.sfw-s{font-size:.55em;opacity:.55;font-weight:600;margin-left:4px}html.sf-wel-on body{overflow:hidden}';document.head.appendChild(css);
-setInterval(function(){check();prem(false)},1000);
+var css=document.createElement('style');css.textContent='#sfOfferBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 16px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#fff4d6,#ffe3c2);border:1px solid #f5c76a;color:#4a2a00}#sfOfferBar[hidden]{display:none}#sfOfferBar b{font-size:15px}#sfOfferBar span{flex:1 1 220px;font-size:13.5px}#sfOfferBar.xmas{background:linear-gradient(135deg,#0f6b3a,#14904f);border-color:#0b5a30;color:#fff}#sfOfferBar.xmas s{opacity:.75;font-weight:600;margin-left:4px}#sfOfferBar.xmas .cd{flex:0 0 auto;font:800 14px/1 inherit;background:rgba(255,255,255,.16);padding:7px 10px;border-radius:10px;font-variant-numeric:tabular-nums}#sfOfferBar.xmas .af{flex:1 1 100%;font-size:13px;opacity:.9}#sfOfferBar.xmas button{background:#ffc21a;color:#3a2600}#sfOfferBar button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;background:#e8452f;color:#fff;cursor:pointer}.sfw-s{font-size:.55em;opacity:.55;font-weight:600;margin-left:4px}html.sf-wel-on body{overflow:hidden}';document.head.appendChild(css);
+setInterval(function(){check();loginGame();prem(false)},1000);pubSale().catch(function(){});
 })();

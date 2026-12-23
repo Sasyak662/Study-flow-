@@ -18,11 +18,26 @@ const PLANS = {
 };
 
 // Regular prices (charged once the 48-hour welcome offer has ended, or if it was never claimed).
-const REG = {
+const REG_OLD = {
   monthly: Number(process.env.PLUS_MONTHLY_REG_INR || 329),
   quarterly: Number(process.env.PLUS_QUARTERLY_REG_INR || 849),
   annual: Number(process.env.PLUS_ANNUAL_REG_INR || 3799)
 };
+// Christmas offer: lower prices until the end of 25 December (India time). After that the new regular prices apply.
+const SALE = {
+  name: 'Christmas offer',
+  endsAt: Date.parse(process.env.SALE_ENDS || '2026-12-25T23:59:59+05:30'),
+  prices: { monthly: 250, quarterly: 649, annual: 2899 }
+};
+const REG_NEW = {
+  monthly: Number(process.env.PLUS_MONTHLY_REG2_INR || 350),
+  quarterly: Number(process.env.PLUS_QUARTERLY_REG2_INR || 899),
+  annual: Number(process.env.PLUS_ANNUAL_REG2_INR || 3999)
+};
+const saleOn = () => Date.now() < SALE.endsAt;
+// The regular price: today's prices while the Christmas offer runs, the new prices once it ends.
+const REG = new Proxy({}, { get: (t, k) => (saleOn() ? REG_OLD : REG_NEW)[k], ownKeys: () => Object.keys(REG_OLD), getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
+const regNow = () => Object.assign({}, saleOn() ? REG_OLD : REG_NEW);
 // Welcome-offer prices by card won (the card shows the rupees off the yearly price; the
 // 3-month and monthly plans get the same share off). Regular is never more than ₹800 above these.
 const OFFER = {
@@ -51,13 +66,16 @@ function priceOf(u, plan) {
   if (plan === 'monthly') { const f = focusOf(u); if (f && f.active) return f.price; }
   if (!REG[plan]) return PLANS[plan] ? PLANS[plan].amount : 0;
   const o = offerOf(u);
-  return o && o.active ? OFFER[o.pct][plan] : REG[plan];
+  let p = o && o.active ? OFFER[o.pct][plan] : REG[plan];
+  if (saleOn()) p = Math.min(p, SALE.prices[plan]);
+  return p;
 }
 function offerInfo(u) {
   return {
     offer: offerOf(u),
     prices: { monthly: priceOf(u, 'monthly'), quarterly: priceOf(u, 'quarterly'), annual: priceOf(u, 'annual') },
-    regular: REG,
+    regular: regNow(),
+    sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, after: Object.assign({}, REG_NEW) } : null,
     focus: focusOf(u),
     canFocusReward: !u.focusOffer,
     fresh: Date.now() - (+u.created || 0) < 3 * 864e5,
@@ -70,10 +88,12 @@ module.exports = async function handler(req, res) {
   const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!S.configured()) return S.send(res, 503, { error: 'Accounts are not switched on for this website yet, so Plus cannot be bought.' });
   if (!id || !secret) return S.send(res, 503, { error: 'Payments are not set up on the server yet.' });
-  const email = S.readSession(req);
-  if (!email) return S.send(res, 401, { error: 'Log in first so Plus can be added to your account.', signedOut: true });
   let body;
   try { body = await S.readBody(req, 20000); } catch (e) { return S.send(res, 400, { error: 'Invalid request.' }); }
+  // Public: the prices anyone sees (no account needed), including the Christmas offer and its end time.
+  if (body && body.action === 'sale') return S.send(res, 200, { regular: regNow(), prices: saleOn() ? Object.assign({}, SALE.prices) : regNow(), sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, after: Object.assign({}, REG_NEW) } : null });
+  const email = S.readSession(req);
+  if (!email) return S.send(res, 401, { error: 'Log in first so Plus can be added to your account.', signedOut: true });
   const auth = 'Basic ' + Buffer.from(id + ':' + secret).toString('base64');
   const key = S.userKey(email);
 

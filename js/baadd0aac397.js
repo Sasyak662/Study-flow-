@@ -1,0 +1,125 @@
+/* Reminders that keep students coming back, and the Christmas offer.
+   - Phone app: handed to the phone's alarm system with the timetable reminders, so they arrive even when the app is closed.
+     They are worked out again every time the app is open, so today's study nudge is dropped once the student has studied.
+   - Browser: shown while StudyStarx is open in a tab or installed as an app.
+   - Asks once (and again after 3 days if they skipped) to turn notifications on. */
+(function(){
+  if (window.sfExtraNotifs) return;
+  function D(){ try { return data; } catch (e) { return window.data || null; } }
+  function L(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function plus(){ try { return !!(window.sfAccount && sfAccount.isPlus && sfAccount.isPlus()); } catch (e) { return false; } }
+  function streak(){ try { return +window.sfStreak() || 0; } catch (e) { return 0; } }
+  function name(){ try { var n = (D().profile || {}).name || ''; return n ? ' ' + String(n).split(' ')[0] : ''; } catch (e) { return ''; } }
+  function dayStart(t){ var x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); }
+  function at(dayOffset, h, m){ var x = new Date(dayStart(Date.now())); x.setDate(x.getDate() + dayOffset); x.setHours(h, m || 0, 0, 0); return x.getTime(); }
+  function studiedToday(){
+    try { var d = D(), t0 = dayStart(Date.now());
+      if ((d.events || []).some(function(e){ return e && +e.d >= t0; })) return true;
+      if ((d.sessions || []).some(function(s){ return s && (+s.at || +s.d || Date.parse(s.date) || 0) >= t0; })) return true;
+    } catch (e) {}
+    return false;
+  }
+  function sale(){ var s = window.sfSale; return s && s.sale && Date.now() < s.sale.endsAt ? s : null; }
+  function rs(n){ return '₹' + Math.round(n).toLocaleString('en-IN'); }
+
+  var LINES = [
+    ['📚 5 minutes is enough', 'A quick quiz now keeps your brain sharp. Tap to start.'],
+    ['🧠 Your flashcards are waiting', 'Review the cards due today before you forget them.'],
+    ['🎯 Daily quiz is ready', 'Win coins in StudyQuest with today’s questions.'],
+    ['⚡ Quick win?', 'Answer 5 questions and grow your StudyQuest island.'],
+    ['📈 Small steps, big marks', 'One short session today makes the exam easier.'],
+    ['🏆 Climb the weekly league', 'Every right answer moves you up. Tap to play.'],
+    ['✍️ Practise one exam answer', 'Mark my answer shows how to win the missing marks.']
+  ];
+
+  window.sfExtraNotifs = function(){
+    var out = [], now = Date.now(), st = streak(), done = studiedToday(), nm = name();
+    for (var k = 0; k < 7; k++) {
+      var day = new Date(at(k, 12)).getDate(), ln = LINES[(day + k) % LINES.length];
+      var t1 = at(k, 18, 30);
+      if (t1 > now && !(k === 0 && done)) out.push({ id: 'nd' + day, at: t1, title: ln[0], body: ln[1] });
+      var t2 = at(k, 21, 15);
+      if (t2 > now && !(k === 0 && done)) out.push({ id: 'ns' + day, at: t2,
+        title: st > 0 ? (k ? '🔥 Keep your streak going' + (nm ? ',' + nm : '') : '🔥 Don’t lose your ' + st + '-day streak' + (nm ? ',' + nm : '')) : '🔥 Start a streak today',
+        body: st > 0 ? 'Study for 2 minutes before midnight to keep it going.' : 'Study for 2 minutes today and your streak begins.' });
+    }
+    /* comeback: two days after the last time the app was open */
+    out.push({ id: 'cb' + new Date(at(2, 12)).getDate(), at: at(2, 17, 0), title: '👋 We miss you' + (nm ? nm : '') + '!', body: 'Your study plan and today’s quiz are ready. Come back for a quick win.' });
+    out.push({ id: 'cc' + new Date(at(4, 12)).getDate(), at: at(4, 17, 30), title: '🏝️ Your StudyQuest island needs you', body: 'Your shops are full of coins. Answer a few questions to collect them.' });
+    /* Christmas offer for students without Plus */
+    var s = sale();
+    if (s && !plus()) {
+      var end = s.sale.endsAt, p = s.prices.monthly, r = s.regular.monthly, a = s.sale.after.monthly;
+      [[-1, 10, 0, '🎄 Christmas offer: Plus ' + rs(p) + ' a month', 'Was ' + rs(r) + '. More AI help every day for every subject. Ends on Christmas night.'],
+       [0, 10, 0, '🎅 Last day: Plus for ' + rs(p) + ' a month', 'The Christmas offer ends at midnight. After that it’s ' + rs(a) + '.'],
+       [0, 20, 30, '⏰ 3 hours left on the Christmas offer', 'Get Plus for ' + rs(p) + ' a month before it goes up to ' + rs(a) + '.']
+      ].forEach(function(o, i){
+        var x = new Date(end); x.setDate(x.getDate() + o[0]); x.setHours(o[1], o[2], 0, 0); var t = x.getTime();
+        if (t > now && t < end) out.push({ id: 'xm' + i, at: t, title: o[3], body: o[4] });
+      });
+      var xa = +L('sf-xmas-now') || 0; if (!xa && now < end) { xa = Math.min(end - 60e3, now + 90 * 60e3); L('sf-xmas-now', String(xa)); } if (xa > now) { out.push({ id: 'xmn', at: xa, title: '🎄 Christmas offer is on: Plus ' + rs(p) + ' a month', body: 'Was ' + rs(r) + '. It ends on Christmas night, then goes up to ' + rs(a) + '.' }); }
+    }
+    return out.sort(function(a, b){ return a.at - b.at; });
+  };
+
+  /* ---------- browser: show them while the app is open ---------- */
+  function native(){ return !!(window.SFNative && typeof SFNative.scheduleReminders === 'function'); }
+  function webShow(n){
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      var opt = { body: n.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: n.id };
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function(r){ r.showNotification(n.title, opt); }).catch(function(){ new Notification(n.title, opt); });
+      else new Notification(n.title, opt);
+    } catch (e) {}
+  }
+  var fired = {}; try { fired = JSON.parse(L('sf-nudge-fired') || '{}'); } catch (e) {}
+  function tick(){
+    if (native()) return;
+    var now = Date.now(), list = window.sfExtraNotifs();
+    list.forEach(function(n){ if (n.at <= now && now - n.at < 5 * 60e3 && !fired[n.id + '@' + n.at]) { fired[n.id + '@' + n.at] = now; webShow(n); } });
+    Object.keys(fired).forEach(function(k){ if (now - fired[k] > 8 * 864e5) delete fired[k]; });
+    L('sf-nudge-fired', JSON.stringify(fired));
+  }
+  setInterval(tick, 30e3);
+
+  /* ---------- ask to turn notifications on ---------- */
+  function enabled(){
+    try { if (native()) return !SFNative.notifyOn || SFNative.notifyOn(); } catch (e) {}
+    return !('Notification' in window) || Notification.permission === 'granted';
+  }
+  function blocked(){ return !native() && 'Notification' in window && Notification.permission === 'denied'; }
+  function ask(){
+    if (document.getElementById('sfNudgeAsk') || enabled() || blocked()) return;
+    if (+L('sf-nudge-ask') > Date.now()) return;
+    var pg = document.querySelector('.page.active'); if (!pg || pg.id !== 'page-dashboard') return;
+    if (document.querySelector('#sfOb2,#sfWelF,#sfSyl,.lg-ov,#st2Ov,#sfSplash')) return;
+    var s = sale(), e = document.createElement('div'); e.id = 'sfNudgeAsk'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Turn on reminders');
+    e.innerHTML = '<div class="i">🔔</div><div class="t"><b>Turn on reminders</b><span>We’ll remind you to keep your streak' + (s && !plus() ? ' and tell you before the Christmas offer ends' : '') + '.</span></div><button type="button" class="y">Turn on</button><button type="button" class="n" aria-label="Not now">✕</button>';
+    document.body.appendChild(e); requestAnimationFrame(function(){ e.classList.add('on'); });
+    function close(days){ L('sf-nudge-ask', String(Date.now() + days * 864e5)); e.classList.remove('on'); setTimeout(function(){ e.remove(); }, 400); }
+    e.querySelector('.y').onclick = function(){
+      try { if (native() && SFNative.askNotify) SFNative.askNotify(); else if ('Notification' in window) Notification.requestPermission().then(function(r){ if (r === 'granted') webShow({ id: 'hello', title: '🔔 Reminders are on', body: 'We’ll nudge you at study time and keep your streak safe.' }); }); } catch (x) {}
+      close(3);
+    };
+    e.querySelector('.n').onclick = function(){ close(3); };
+  }
+  var css = document.createElement('style');
+  css.textContent = '#sfNudgeAsk{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147480000;transform:translate(-50%,140%);width:min(460px,calc(100% - 24px));display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;border-radius:20px;background:#0f1f4d;color:#fff;box-shadow:0 18px 40px rgba(0,10,40,.35);transition:transform .45s cubic-bezier(.2,1.2,.3,1);font-family:Inter,system-ui,sans-serif}' +
+    '#sfNudgeAsk.on{transform:translate(-50%,0)}#sfNudgeAsk .i{font-size:26px;animation:sfRing 1.6s ease-in-out infinite}#sfNudgeAsk .t{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13.5px;line-height:1.35}#sfNudgeAsk .t b{font-size:15px}' +
+    '#sfNudgeAsk .y{border:0;border-radius:12px;padding:10px 14px;font:700 14px Inter,sans-serif;background:#ffc21a;color:#2a1c00;cursor:pointer}#sfNudgeAsk .n{border:0;background:transparent;color:#fff;opacity:.7;font-size:18px;cursor:pointer;padding:6px}' +
+    '@keyframes sfRing{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}}@media (prefers-reduced-motion:reduce){#sfNudgeAsk{transition:none}#sfNudgeAsk .i{animation:none}}';
+  document.head.appendChild(css);
+  setTimeout(function(){ setInterval(ask, 5000); }, 25000);
+
+  /* ---------- the "Try Plus" button shows the Christmas price ---------- */
+  function chip(){
+    var s = sale(); if (!s || plus()) return;
+    document.querySelectorAll('button').forEach(function(b){
+      if (b.dataset.sfx) return;
+      if (/^\s*✨\s*Try Plus\s*$/.test(b.textContent)) { b.dataset.sfx = b.textContent; b.textContent = '🎄 Plus ' + rs(s.prices.monthly); b.title = 'Christmas offer: ' + rs(s.prices.monthly) + ' a month (was ' + rs(s.regular.monthly) + ')'; }
+    });
+  }
+  setInterval(chip, 3000);
+  function loadSale(){ if (window.sfSaleInfo) window.sfSaleInfo().catch(function(){}); else fetch('/api/plus', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"sale"}' }).then(function(r){ return r.json(); }).then(function(j){ if (j && j.prices) window.sfSale = j; }).catch(function(){}); }
+  setTimeout(loadSale, 4000); setInterval(loadSale, 30 * 60e3);
+})();
