@@ -4,7 +4,7 @@
    Classic (Settings): the star burst animation.
    In the app (build 59+) the phone plays the opening video itself. */
 (function(){
-  var o=document.documentElement,y=Date.now(),d=0,QK=0,NI=0,goAt=0,ZX=0;
+  var vR=0,o=document.documentElement,y=Date.now(),d=0,QK=0,NI=0,goAt=0,ZX=0;
   o.classList.add("sf-splash");
   /StudyFlowAndroid/.test(navigator.userAgent)&&o.classList.add("sf-app");
   try{QK=sessionStorage.getItem("sf-nointro")==="1";QK&&sessionStorage.removeItem("sf-nointro")}catch(x){}
@@ -65,14 +65,14 @@
     if(d)return;d=1;SFI();
     if(NI){done();requestAnimationFrame(function(){requestAnimationFrame(function(){try{SFNative.introReady()}catch(x){}})});return}
     var e=document.getElementById("sfSplash");if(!e||QK){done();return}
-    if(ZX){e.classList.add("zx-out");setTimeout(done,330);return}
+    if(ZX){e.classList.add("zx-out");setTimeout(done,480);return}
     e.classList.add("out");
     e.addEventListener("animationend",function(u){u.target===e&&done()});
     setTimeout(done,800);
   }
   var dcl=document.readyState!=="loading";dcl||document.addEventListener("DOMContentLoaded",function(){dcl=1});
   (function t(){if(d)return;var n=Date.now()-y;
-    if(ZX){if(vGo)return;if(vOK===1&&dcl&&ready()){play();return}if(vOK===-1&&dcl&&ready()||n>5000){reveal();return}setTimeout(t,30);return}
+    if(ZX){if(vGo)return;/* the blue screen stays as short as possible: play as soon as the video is ready, giving the app at most 0.7 s more to finish loading */if(vOK===1&&dcl&&(ready()||(vR=vR||Date.now())&&Date.now()-vR>700)){play();return}if(vOK===-1&&dcl&&ready()||n>3000){vOK===1?play():reveal();return}setTimeout(t,30);return}
     if(NI?(ready()||n>3500):(ready()&&goAt&&(ZX?n:Date.now()-goAt)>=SHOW||n>3600)){reveal();return}setTimeout(t,30)})();
   window.sfReveal=reveal;
 })();
