@@ -29,6 +29,25 @@ async function verifyGoogle(cred) {
   if (!r.ok || p.aud !== id || !okIss || Number(p.exp) * 1000 < Date.now() || String(p.email_verified) !== 'true' || !p.email) throw Object.assign(new Error('Google could not confirm this account. Please try again.'), { code: 401 });
   return { email: cleanEmail(p.email), sub: String(p.sub || ''), name: String(p.given_name || p.name || '').slice(0, 60) };
 }
+// Email sign-up codes. A 6-digit code is emailed before an account is made, so made-up emails can't sign up.
+// Sending uses Resend (RESEND_API_KEY + RESET_FROM) or a Gmail account (GMAIL_USER + GMAIL_APP_PASSWORD), set in Vercel.
+// Test addresses ending in @studystarx.test receive no email: their code is shown on screen, for testing new accounts.
+const TEST_DOMAIN = '@studystarx.test';
+const isTest = e => e.endsWith(TEST_DOMAIN);
+const mailOn = () => !!((String(process.env.RESEND_API_KEY || '').trim() && String(process.env.RESET_FROM || '').trim()) || (String(process.env.GMAIL_USER || '').trim() && String(process.env.GMAIL_APP_PASSWORD || '').trim()));
+async function sendMail(to, subject, html) {
+  const KEY = String(process.env.RESEND_API_KEY || '').trim(), FROM = String(process.env.RESET_FROM || '').trim();
+  if (KEY && FROM) {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: FROM, to: [to], subject, html }) });
+    if (!r.ok) throw new Error('mail ' + r.status);
+    return;
+  }
+  const user = String(process.env.GMAIL_USER || '').trim(), pass = String(process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+  if (!user || !pass) throw new Error('mail not set up');
+  const nodemailer = require('nodemailer');
+  const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+  await t.sendMail({ from: 'StudyStarx <' + user + '>', to, subject, html });
+}
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
 async function me(email, u) {
@@ -249,9 +268,32 @@ module.exports = async function handler(req, res) {
       if (await tooManyFails(email, ip)) return S.send(res, 429, { error: 'Too many attempts. Wait 15 minutes and try again.' });
       // Extra protection: limit failed logins from one internet address across all emails, and limit sign-ups.
       if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
-      if (action === 'signup') { const sk = 'sf:signup:' + ip; const sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600); if (sn > 10) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' }); }
+      if (action === 'signup' && body.code) { const sk = 'sf:signup:' + ip; const sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600); if (sn > 10) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' }); }
       const key = S.userKey(email);
       if (action === 'signup') {
+        // step 1: no code yet -> send one; step 2: check it
+        const vk = 'sf:vcode:' + email, given = String(body.code || '').replace(/\D/g, '');
+        if (!isTest(email) && !mailOn()) return S.send(res, 503, { error: 'Creating an account with email is not switched on yet. Use “Continue with Google”.' });
+        if (await S.cmd('EXISTS', key)) return S.send(res, 409, { error: 'An account with this email already exists. Log in instead.' });
+        if (!given) {
+          const rk = 'sf:vrate:' + email, rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
+          if (rn > 5) return S.send(res, 429, { error: 'Too many codes for this email. Try again in an hour.' });
+          const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
+          await S.cmd('SET', vk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
+          if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
+          try { await sendMail(email, 'Your StudyStarx code: ' + code, '<p>Your StudyStarx sign-up code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not try to make a StudyStarx account, you can ignore this email.</p>'); }
+          catch (e) { console.error('code mail', e && e.message); await S.cmd('DEL', vk); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
+          return S.send(res, 200, { needCode: true });
+        }
+        let v = null; try { v = JSON.parse(await S.cmd('GET', vk) || 'null'); } catch (e) {}
+        if (!v) return S.send(res, 400, { error: 'That code has expired. Ask for a new one.', codeExpired: true });
+        if (!safeEq(await scrypt(given, v.s), v.h)) {
+          v.n = (v.n || 0) + 1;
+          if (v.n >= 5) { await S.cmd('DEL', vk); return S.send(res, 400, { error: 'Too many wrong codes. Ask for a new one.', codeExpired: true }); }
+          await S.cmd('SET', vk, JSON.stringify(v), 'EX', 600);
+          return S.send(res, 400, { error: 'That code is not right. Check the email and try again.', badCode: true });
+        }
+        await S.cmd('DEL', vk);
         const salt = crypto.randomBytes(16).toString('hex'), code = newCode(), cs = crypto.randomBytes(16).toString('hex');
         const u = { salt, hash: await scrypt(pw, salt), codeSalt: cs, codeHash: await scrypt(code.replace(/-/g, ''), cs), created: Date.now(), plusUntil: null };
         const ok = await S.cmd('SET', key, JSON.stringify(u), 'NX');

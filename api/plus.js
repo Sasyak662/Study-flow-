@@ -27,7 +27,7 @@ const REG_OLD = {
 const SALE = {
   name: 'Christmas offer',
   endsAt: Date.parse(process.env.SALE_ENDS || '2026-12-25T23:59:59+05:30'),
-  prices: { monthly: 250, quarterly: 649, annual: 2899 }
+  prices: { monthly: 289, quarterly: 649, annual: 2899 } // monthly stays well above the yearly plan's ₹242 a month
 };
 const REG_NEW = {
   monthly: Number(process.env.PLUS_MONTHLY_REG2_INR || 350),
@@ -45,14 +45,23 @@ const OFFER = {
   500: { monthly: 279, quarterly: 729, annual: 3299 },
   300: { monthly: 299, quarterly: 779, annual: 3499 }
 };
+// Christmas: the game decides the price. The star card gets the Christmas price (the best one);
+// the other cards get a smaller discount; anyone who has not played pays the normal price.
+const OFFER_SALE = {
+  800: { monthly: SALE.prices.monthly, quarterly: SALE.prices.quarterly, annual: SALE.prices.annual },
+  500: { monthly: 309, quarterly: 729, annual: 3199 },
+  300: { monthly: 319, quarterly: 779, annual: 3499 }
+};
+const tiersNow = () => (saleOn() ? OFFER_SALE : OFFER);
 const OLD = { 60: 800, 50: 500, 40: 300 }; // results saved by v58 (percent cards)
 const OFFER_MS = 48 * 3600e3;
 function offerOf(u) {
   const o = u && u.offer;
   const pct = o && (OFFER[o.pct] ? o.pct : OLD[o.pct]);
   if (!pct) return null;
-  const endsAt = (+o.at || 0) + OFFER_MS;
-  return { pct, endsAt, active: Date.now() < endsAt };
+  // during Christmas a won card lasts until the offer ends, then the normal 48 hours apply
+  const endsAt = saleOn() ? Math.max(SALE.endsAt, (+o.at || 0) + OFFER_MS) : (+o.at || 0) + OFFER_MS;
+  return { pct, endsAt, active: Date.now() < endsAt, xmas: saleOn() };
 }
 // Focus Lock welcome reward (after a student's first 45-minute focus): half price on the first month, for 24 hours.
 const FOCUS_MS = 24 * 3600e3;
@@ -66,16 +75,15 @@ function priceOf(u, plan) {
   if (plan === 'monthly') { const f = focusOf(u); if (f && f.active) return f.price; }
   if (!REG[plan]) return PLANS[plan] ? PLANS[plan].amount : 0;
   const o = offerOf(u);
-  let p = o && o.active ? OFFER[o.pct][plan] : REG[plan];
-  if (saleOn()) p = Math.min(p, SALE.prices[plan]);
-  return p;
+  return o && o.active ? Math.min(REG[plan], tiersNow()[o.pct][plan]) : REG[plan];
 }
 function offerInfo(u) {
   return {
     offer: offerOf(u),
     prices: { monthly: priceOf(u, 'monthly'), quarterly: priceOf(u, 'quarterly'), annual: priceOf(u, 'annual') },
     regular: regNow(),
-    sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, after: Object.assign({}, REG_NEW) } : null,
+    sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, best: Object.assign({}, SALE.prices), after: Object.assign({}, REG_NEW) } : null,
+    tiers: tiersNow(),
     focus: focusOf(u),
     canFocusReward: !u.focusOffer,
     fresh: Date.now() - (+u.created || 0) < 3 * 864e5,
@@ -88,7 +96,7 @@ module.exports = async function handler(req, res) {
   let body;
   try { body = await S.readBody(req, 20000); } catch (e) { return S.send(res, 400, { error: 'Invalid request.' }); }
   // Public: the prices anyone sees (no account needed), including the Christmas offer and its end time.
-  if (body && body.action === 'sale') return S.send(res, 200, { regular: regNow(), prices: saleOn() ? Object.assign({}, SALE.prices) : regNow(), sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, after: Object.assign({}, REG_NEW) } : null });
+  if (body && body.action === 'sale') return S.send(res, 200, { regular: regNow(), prices: regNow(), best: saleOn() ? Object.assign({}, SALE.prices) : null, sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, best: Object.assign({}, SALE.prices), after: Object.assign({}, REG_NEW) } : null });
   const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!S.configured()) return S.send(res, 503, { error: 'Accounts are not switched on for this website yet, so Plus cannot be bought.' });
   const email = S.readSession(req);
