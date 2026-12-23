@@ -1,0 +1,39 @@
+/* Settings: one look for every section, on laptop and phone */
+#sxSet:not(#z1):not(#z2) .sx-body .btn:not(.line):not(.alt):not(.ghost):not(.link),#sxSet:not(#z1):not(#z2) #grReport button:not([class*=line]):first-of-type{background:#1d4ed8!important}
+#sxSet:not(#z1) #sfHomeTheme button[aria-pressed=true]{border-color:#2f6bff!important;outline-color:#2f6bff!important}
+#sxSet .sfi-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 14px}
+#sxSet .sfi-row>b{font-size:15px}
+#sxSet .sfi-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#eef1f9;flex:0 1 300px;min-width:240px}
+#sxSet .sfi-seg button{flex:1;border:0;background:none;border-radius:11px;padding:10px 12px;font:700 14px Inter,system-ui,sans-serif;color:#40507a;cursor:pointer;white-space:nowrap}
+#sxSet .sfi-seg button[aria-pressed=true]{background:#fff;color:#1d4ed8;box-shadow:0 2px 6px rgba(15,30,80,.18)}
+@media (max-width:600px){#sxSet .sfi-seg{flex:1 1 100%}}
+#sxSet #sfAcct{padding:12px 0 0!important}
+#sxSet .sec-r{padding:12px 0}
+/* laptop: content sits directly on the dark card */
+html.lap.lap-set:not([data-hth=focus]):not([data-hth=calm]):not([data-hth=sunset]) #sxSet:not(#z1) .sx-sec{background:rgba(9,21,64,.88)!important}
+html.lap.lap-set #sxSet:not(#z1) .sx-body{padding:6px 20px 20px!important}
+html.lap.lap-set #sxSet:not(#z1) .sx-body>.card,html.lap.lap-set #sxSet:not(#z1) .sx-body>section,html.lap.lap-set #sxSet:not(#z1) .sx-body>div{background:transparent!important;color:#eef2ff!important;border-radius:0!important;padding:14px 0 0!important;margin:0!important}
+html.lap.lap-set #sxSet:not(#z1) .sx-body :is(b,label,h3){color:#fff!important}
+html.lap.lap-set #sxSet:not(#z1) .sx-body :is(p,small,.muted,.tiny,.gr-rs,.hth-note,em){color:#b9c6ea!important}
+html.lap.lap-set #sxSet:not(#z1):not(#z2) .sx-body :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:rgba(255,255,255,.08)!important;border:1.5px solid rgba(255,255,255,.2)!important;color:#fff!important}
+html.lap.lap-set #sxSet:not(#z1) .sx-body :is(input,textarea)::placeholder{color:#93a3d0!important;opacity:1}
+html.lap.lap-set #sxSet .sx-body option{color:#16142e;background:#fff}
+html.lap.lap-set #sxSet:not(#z1):not(#z2) .sx-body :is(input,select,textarea):focus{border-color:#7fb0ff!important;outline:2px solid rgba(127,176,255,.35)}
+html.lap.lap-set #sxSet:not(#z1):not(#z2) .sx-body :is(.btn.line,.btn.alt,.btn.ghost){background:rgba(255,255,255,.12)!important;color:#fff!important}
+html.lap.lap-set #sxSet:not(#z1) .sx-body :is(.sfi-seg,.gr-seg){background:rgba(255,255,255,.08)!important}
+html.lap.lap-set #sxSet:not(#z1) .sx-body :is(.sfi-seg,.gr-seg) button{background:none!important;color:#c9d5f5!important;box-shadow:none!important}
+html.lap.lap-set #sxSet:not(#z1):not(#z2) .sx-body :is(.sfi-seg button[aria-pressed=true],.gr-seg button.on){background:#2563eb!important;color:#fff!important}
+html.lap.lap-set #sxSet:not(#z1) #sfHomeTheme .hth button{background:rgba(255,255,255,.07)!important;color:#fff!important}
+html.lap.lap-set #sxSet:not(#z1) #sfHomeTheme .hth button span{color:#fff!important}
+html.lap.lap-set #sxSet:not(#z1) #grReport .gr-rg>div{background:rgba(255,255,255,.08)!important}
+html.lap.lap-set #sxSet:not(#z1) #grReport button:last-of-type{background:rgba(255,255,255,.12)!important;color:#fff!important}
+html.lap.lap-set #sxSet:not(#z1) .gr-chart i.z{background:rgba(255,255,255,.2)!important}
+html.lap.lap-set #sxSet:not(#z1) .lg-row{border-color:rgba(255,255,255,.12)!important;color:#fff!important;background:none!important}
+html.lap.lap-set #sxSet:not(#z1) .lg-ri{background:rgba(255,255,255,.1)!important}
+html.lap.lap-set #sxSet:not(#z1):not(#z2) .lg-del b{color:#ff8f9f!important}
+html.lap.lap-set #sxSet:not(#z1):not(#z2) .mx-fb.ok,html.lap.lap-set #sxSet:not(#z1):not(#z2) .mx-fb.ok *{color:#065f46!important}
+/* phone: every page already has its own title, so drop the tiny label squeezed under the menu button */
+html:not(.lap) #dateLabel{display:none!important}
+#sxSet:not(#z1):not(#z2) #sfHomeTheme .hth button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #2f6bff!important}
+html.lap #page-lost .lo-subs button>i{margin-left:7px;opacity:.65}
+#sfTabs button>.dk3-quest{margin-bottom:3px!important}
