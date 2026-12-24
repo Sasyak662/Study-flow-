@@ -1,16 +1,37 @@
 // StudyStarx service worker: the app page is fetched fresh (up to 0.6s);
 // if the network is very slow the saved copy opens and the fresh one is saved for next time;
 // the last good copy is used only when the device is offline. API calls are never cached.
-const CACHE = 'studyflow-v163';
+const CACHE = 'studyflow-v164';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/three-r128.min.js', '/gltf-loader-r128.js',
   '/fonts/inter-latin-400-normal.woff2', '/fonts/inter-latin-500-normal.woff2', '/fonts/inter-latin-600-normal.woff2', '/fonts/inter-latin-700-normal.woff2', '/fonts/inter-latin-800-normal.woff2',
   '/intro-chime2.mp3', '/intro-bg-p2.jpg', '/intro-p6.mp4', '/intro-bg-l2.jpg', '/fonts/nunito-latin-700-normal.woff2', '/fonts/nunito-latin-800-normal.woff2', '/fonts/nunito-latin-900-normal.woff2'];
 // files worth keeping for offline use (scripts, fonts, pictures, 3D models, question banks)
 const ASSET = /\.(js|css|woff2?|png|jpe?g|webp|svg|glb|json|mp4|webm|mp3)$/i;
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))));
-  self.skipWaiting();
+  // The new version takes over only when ALL its code and style files are saved. If one can't be downloaded,
+  // the install stops, the version already on this device keeps working, and the browser tries again later.
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    const page = await get('/', { cache: 'no-store' });
+    const html = await page.clone().text();
+    const files = [...new Set(html.match(/\/js\/[0-9a-f]{12}\.(?:js|css|html)/g) || [])];
+    let i = 0;
+    await Promise.all(Array.from({ length: 8 }, async () => {
+      while (i < files.length) { const u = files[i++]; if (await c.match(u)) continue; const old = await caches.match(u); await c.put(u, old || await get(u)); }
+    }));
+    await c.put('/', page);
+    await Promise.all(SHELL.slice(2).map(u => c.add(u).catch(() => {})));
+    await self.skipWaiting();
+  })());
 });
+// download with up to 4 tries, so a short Wi-Fi drop never leaves a file missing
+async function get(u, opt) {
+  for (let n = 0; ; n++) {
+    try { const r = await fetch(u, n ? Object.assign({}, opt, { cache: 'reload' }) : opt); if (r.ok) return r; if (r.status < 500 && r.status !== 429 && r.status !== 408) throw Object.assign(new Error('HTTP ' + r.status), { stop: true }); throw new Error('HTTP ' + r.status); }
+    catch (e) { if (e.stop || n >= 3) throw e; await new Promise(k => setTimeout(k, [300, 900, 2000][n])); }
+  }
+}
+const CODE = /^\/js\/[0-9a-f]{12}\./; // the name changes whenever the content changes, so a saved copy is always right
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -46,18 +67,20 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  // pictures, fonts and scripts: open the saved copy instantly, refresh it quietly in the background
+  // app code: the saved copy is used as it is, with no download; otherwise fetch it (several tries) and save it
+  if (CODE.test(url.pathname)) {
+    e.respondWith(caches.match(url.pathname).then(hit => hit || get(url.pathname).then(res => { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(url.pathname, copy)).catch(() => {})); return res; })).catch(() => fetch(req)));
+    return;
+  }
+  // pictures and fonts: open the saved copy instantly, refresh it quietly in the background
   e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => {
     // the opening video and sound never change under the same name: a saved copy is used as it is
     if (hit && /\.(mp4|webm|mp3)$/i.test(url.pathname)) return hit;
-    const net = fetch(req).then(res => { if (res.ok && res.type === 'basic') { c.put(req, res.clone()).then(() => { if (url.pathname.startsWith('/js/')) trimJs(c); }).catch(() => {}); } return res; });
+    const net = fetch(req).then(res => { if (res.ok && res.type === 'basic') { c.put(req, res.clone()).catch(() => {}); } return res; });
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     return net.catch(() => c.match(req, { ignoreSearch: true }).then(r => r || new Response('', { status: 504, statusText: 'Offline' })));
   })));
 });
-
-// app code files have a fingerprint in their name; keep only the newest 40 so old versions don't pile up
-function trimJs(c) { c.keys().then(ks => { const js = ks.filter(k => new URL(k.url).pathname.startsWith('/js/')); if (js.length > 40) js.slice(0, js.length - 40).forEach(k => c.delete(k)); }).catch(() => {}); }
 
 // Reminders sent by the server: shown even when StudyStarx is closed.
 self.addEventListener('push', e => {

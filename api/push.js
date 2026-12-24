@@ -5,7 +5,9 @@
 //   {action:'test', sub}                   -> {ok}               sends one reminder straight away
 //   {action:'off', sub}                    -> {ok}               forget this browser
 //   {action:'run'}  (or GET)               -> {sent}             sends whatever is due. Safe for anyone to call: it only
-//                                                                sends reminders already due, once each. Called by a timer.
+//                                                                sends reminders already due, once each.
+// Timing: each time something changes, arm() books a wake-up (api/pushtick.js) for the minute the next reminder is due,
+// using Vercel Queues. Each wake-up sends what is due and books the next one. A daily cron is the safety net.
 // The signing keys are made here once and kept in the database, so there is nothing to set up.
 const crypto = require('crypto');
 const webpush = require('web-push');
@@ -44,6 +46,16 @@ async function send(sub, it) {
 const gone = e => e && (e.statusCode === 404 || e.statusCode === 410);
 async function forget(id) { await S.cmd('DEL', 'sf:push:' + id); await S.cmd('ZREM', DUE, id); }
 
+// Books one wake-up for the next reminder anyone is waiting for. The same minute is booked only once.
+async function arm() {
+  const n = await S.cmd('ZRANGE', DUE, 0, 0, 'WITHSCORES');
+  if (!n || n.length < 2) return null;
+  const now = Date.now(), minute = Math.ceil(Math.min(Math.max(+n[1], now), now + 6.5 * 864e5) / 6e4);
+  const delay = Math.max(0, Math.ceil(minute * 60 - now / 1000)), k = 'sf:pusharm:' + minute;
+  if (!(await S.cmd('SET', k, '1', 'NX', 'EX', delay + 120))) return minute * 6e4;
+  try { await require('@vercel/queue').send('reminders', { minute }, { delaySeconds: delay, retentionSeconds: Math.min(604800, delay + 7200) }); return minute * 6e4; }
+  catch (e) { await S.cmd('DEL', k); console.error('push arm', e && e.name, e && e.message); return null; }
+}
 async function run() {
   if (!(await S.cmd('SET', 'sf:pushlock', '1', 'NX', 'EX', 50))) return { busy: true, sent: 0 };
   const t0 = Date.now(); let sent = 0, failed = 0;
@@ -64,7 +76,7 @@ async function run() {
       }));
     }
   } finally { await S.cmd('DEL', 'sf:pushlock'); }
-  return { sent, failed };
+  return { sent, failed, devices: Number(await S.cmd('ZCARD', DUE)) || 0, next: await arm() };
 }
 
 module.exports = async function handler(req, res) {
@@ -91,8 +103,11 @@ module.exports = async function handler(req, res) {
       if (!items.length) { await forget(id); return S.send(res, 200, { ok: true, next: null }); }
       await S.cmd('SET', 'sf:push:' + id, JSON.stringify({ sub, items }), 'EX', KEEP);
       await S.cmd('ZADD', DUE, items[0].at, id);
+      await arm();
       return S.send(res, 200, { ok: true, next: items[0].at, count: items.length });
     }
     return S.send(res, 400, { error: 'Unknown action.' });
   } catch (e) { console.error('push error', e && e.message); return S.send(res, 502, { error: 'Reminders are busy. Try again.' }); }
 };
+module.exports.run = run;
+module.exports.arm = arm;
