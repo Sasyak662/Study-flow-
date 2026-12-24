@@ -41,9 +41,9 @@ const regNow = () => Object.assign({}, saleOn() ? REG_OLD : REG_NEW);
 // Welcome-offer prices by card won (the card shows the rupees off the yearly price; the
 // 3-month and monthly plans get the same share off). Regular is never more than ₹800 above these.
 const OFFER = {
-  800: { monthly: 249, quarterly: 649, annual: 2999 },
-  500: { monthly: 279, quarterly: 729, annual: 3299 },
-  300: { monthly: 299, quarterly: 779, annual: 3499 }
+  800: { monthly: 289, quarterly: 819, annual: 3199 }, // never under ₹250 a month
+  500: { monthly: 309, quarterly: 849, annual: 3499 },
+  300: { monthly: 329, quarterly: 879, annual: 3699 }
 };
 // Christmas: the game decides the price. The star card gets the Christmas price (the best one);
 // the other cards get a smaller discount; anyone who has not played pays the normal price.
@@ -69,7 +69,7 @@ function focusOf(u) {
   const f = u && u.focusOffer;
   if (!f || !f.at) return null;
   const endsAt = +f.at + FOCUS_MS;
-  return { endsAt, active: Date.now() < endsAt && !f.used, price: Math.round(REG.monthly / 2), regular: REG.monthly };
+  return { endsAt, active: Date.now() < endsAt && !f.used, price: Math.max(250, Math.round(REG.monthly / 2)), regular: REG.monthly };
 }
 function priceOf(u, plan) {
   if (plan === 'monthly') { const f = focusOf(u); if (f && f.active) return f.price; }
@@ -158,7 +158,7 @@ module.exports = async function handler(req, res) {
         else u.plusUntil = Math.max(Date.now(), u.plusUntil || 0) + plan.days * 864e5;
         u.plusHistory = (u.plusHistory || []).concat({ plink, plan: j.notes.plus, at: Date.now() }).slice(-24);
         // the half-price first month can only be used once
-        if (j.notes.plus === 'monthly' && u.focusOffer && !u.focusOffer.used && Number(j.notes.amt) <= Math.round(REG.monthly / 2)) u.focusOffer.used = Date.now();
+        if (j.notes.plus === 'monthly' && u.focusOffer && !u.focusOffer.used && Number(j.notes.amt) <= Math.max(250, Math.round(REG.monthly / 2))) u.focusOffer.used = Date.now();
         await S.setJSON(key, u);
         await S.grantYear(u, email);
       }
