@@ -17,6 +17,8 @@ $G --es which usage --es style oplus --ei freeze 0 --ef at 0.5; snap "card-usage
 $G --es which acc --es style stock --ei freeze 3 --ef at 0.5; snap "card-acc-allow"
 $G --es which appinfo --es style stock --ei freeze 1 --ef at 0.5; snap "card-restricted"
 $G --es which media --es style stock --ei freeze 0 --ef at 0.5; snap "card-media"
+$G --es which usage --es style oplus --ez small true --ei freeze 0 --ef at 0.5; snap "small-usage-oplus"
+$G --es which acc --es style stock --ez small true --ei freeze 3 --ef at 0.5; snap "small-acc-allow"
 # the real thing, started from inside the app like a student does
 real(){ # which
   adb shell am force-stop com.android.settings; adb shell am force-stop $P

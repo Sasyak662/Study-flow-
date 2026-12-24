@@ -125,18 +125,20 @@ public class GuideView extends View {
     }
 
     private void onePage(Canvas c, Step s, float f, float y) {
-        float m = small ? 8 : 14, ic = small ? 44 : 58; y += small ? 4 : 12;
-        icon(c, appIcon, W / 2 - ic / 2, y, ic); y += ic + (small ? 15 : 20);
-        center(c, appName, W / 2, y, small ? 17 : 20, ink, true, W - 40); y += small ? 14 : 18;
+        float m = small ? 8 : 14, ic = small ? 30 : 58; y += small ? 2 : 12;
+        if (small) { // icon and name side by side, so the switch always fits
+            tx.setTextSize(17); tx.setTypeface(Typeface.DEFAULT_BOLD); float w = Math.min(tx.measureText(appName), W - 70), x = W / 2 - (ic + 9 + w) / 2;
+            icon(c, appIcon, x, y, ic); text(c, appName, x + ic + 9, y + ic / 2, 17, ink, true, w + 2); y += ic + 3;
+        } else { icon(c, appIcon, W / 2 - ic / 2, y, ic); y += ic + 20; center(c, appName, W / 2, y, 20, ink, true, W - 40); y += 18; }
         if (!small && !version.isEmpty()) { center(c, version, W / 2, y + 4, 12.5f, dim, false, W); y += 18; }
         y += 6; float on = s.act == SWITCH ? clamp((f - .55f) / .1f) : 0;
         tx.setTextSize(small ? 15 : 16); tx.setTypeface(Typeface.DEFAULT); // long labels go onto two lines
-        List<String> ls = wrap(s.page.label, W - 2 * m - 76, 3); float lh = small ? 19 : 21, rh = Math.max(small ? 50 : 56, ls.size() * lh + 20);
+        List<String> ls = wrap(s.page.label, W - 2 * m - 76, 3); float lh = small ? 19 : 21, rh = Math.max(small ? 48 : 56, ls.size() * lh + (small ? 14 : 20));
         box(c, m, y, W - m, y + rh, 16, card); ring(c, m, y, W - m, y + rh, 16);
         for (int i = 0; i < ls.size(); i++) text(c, ls.get(i), m + 14, y + rh / 2 + (i - (ls.size() - 1) / 2f) * lh, small ? 15 : 16, ink, false, W);
         toggle(c, W - m - 52, y + rh / 2, on); tgt.set(W - m - 52, y, W - m - 14, y + rh);
         y += rh + 14;
-        if (!s.page.note.isEmpty()) { tx.setTextSize(12.5f); for (String l : wrap(s.page.note, W - 2 * m - 28, 3)) { text(c, l, m + 14, y, 12.5f, dim, false, W); y += 17; } }
+        if (!small && !s.page.note.isEmpty()) { tx.setTextSize(12.5f); for (String l : wrap(s.page.note, W - 2 * m - 28, 3)) { text(c, l, m + 14, y, 12.5f, dim, false, W); y += 17; } }
     }
 
     private void rows(Canvas c, Step s, float y) {

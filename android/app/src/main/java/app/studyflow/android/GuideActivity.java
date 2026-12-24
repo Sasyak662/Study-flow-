@@ -211,7 +211,7 @@ public class GuideActivity extends Activity {
         if (floating || finished) return; floating = true; look();
         boolean pip = false;
         if (Build.VERSION.SDK_INT >= 26) try {
-            PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(1, 1));
+            PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(8, 9));
             Rect r = new Rect(); if (holder.getGlobalVisibleRect(r)) b.setSourceRectHint(r);
             pip = enterPictureInPictureMode(b.build());
         } catch (Exception ignored) {}
