@@ -20,6 +20,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
+        <package android:name="com.android.settings" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -68,7 +69,7 @@
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:theme="@style/BlockedTheme" />
+            android:theme="@style/GuideTheme" />
         <activity android:name=".BlockerActivity" android:exported="false" android:label="Block apps" />
         <activity
             android:name=".BlockedActivity"

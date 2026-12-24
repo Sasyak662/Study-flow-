@@ -6,13 +6,13 @@
   var $ = function(s, r){ return (r || document).querySelector(s); };
   function rs(n){ return '₹' + Math.round(n).toLocaleString('en-IN'); }
   function plus(){ try { return !!(window.sfAccount && sfAccount.isPlus && sfAccount.isPlus()); } catch (e) { return false; } }
-  var DEF = { prices: { monthly: 350, quarterly: 899, annual: 3999 }, regular: { monthly: 350, quarterly: 899, annual: 3999 } };
+  var DEF = { prices: { monthly: 329, quarterly: 849, annual: 3799 }, regular: { monthly: 329, quarterly: 849, annual: 3799 } };
   function info(){ return window.sfPlusInfo || window.sfSale || DEF; }
   var sel = 'annual';
   var PLANS = [
     { k: 'quarterly', name: '3 Months', per: '3 months', btn: 'premiumQuarterly', note: 'One exam season' },
     { k: 'annual', name: 'Yearly', per: 'year', btn: 'premiumAnnual', note: 'The whole school year', best: true },
-    { k: 'monthly', name: 'Monthly', per: 'month', btn: 'premiumMonthly', note: 'No automatic renewal' }
+    { k: 'monthly', name: 'Monthly', per: 'month', btn: 'premiumMonthly', note: 'One payment, no renewal' }
   ];
   var FEAT = [
     ['✍️', 'Exam-style marking', 'Up to 12 answers marked a day, with the marks you missed and how to win them.'],
@@ -38,43 +38,6 @@
     ['What happens when Plus ends?', 'You go back to the free plan. Your notes, decks, progress and StudyQuest island are all kept.'],
     ['What if I run out of markings?', 'Top up with AI credits at any time. Credits never expire and work on any plan.']
   ];
-  /* what each plan gives, in plain words. d = days, m = answers marked over the whole plan */
-  var ADV = [
-    { k: 'monthly', n: 'Monthly', who: 'Best for trying Plus, or the weeks before a test.', mo: 1, l: ['12 answers marked every day', 'AI Quiz Builder and StudyQuest worlds 6–10', 'Smallest amount to pay at once'] },
-    { k: 'quarterly', n: '3 Months', who: 'Best for one exam season.', mo: 3, l: ['Everything in Monthly, for 93 days', 'Costs less a month than Monthly', 'One payment covers the whole season'] },
-    { k: 'annual', n: 'Yearly', who: 'Best for the whole school year.', mo: 12, l: ['No daily limit: about 5,400 answers marked, whenever you like', 'Everything in Monthly', 'Adaptive study plans and mistake patterns'] }
-  ];
-  function dt(t){ var x = new Date(t), h = x.getHours(), M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], D = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; return D[x.getDay()] + ' ' + x.getDate() + ' ' + M[x.getMonth()] + ', ' + (h % 12 || 12) + ':' + String(x.getMinutes()).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
-  /* the offer this student has right now: the one that decides the monthly price, or one they could still get */
-  function live(I){
-    var now = Date.now(), P = I.prices, G = I.regular, S = I.sale && now < I.sale.endsAt ? I.sale : null, w = I.offer && I.offer.active && now < I.offer.endsAt ? I.offer : null, f = I.focus && I.focus.active && now < I.focus.endsAt ? I.focus : null;
-    var y = (I.why && I.why.monthly && I.why.monthly.from) || (w ? 'welcome' : S && S.auto ? 'event' : 'regular');
-    if (y === 'focus' && f) return { kind: 'focus', icon: '🔒', name: 'Focus Lock reward', end: f.endsAt, have: true, why: 'you finished your first 45-minute focus session', after: G.monthly };
-    if (y === 'welcome' && w) return { kind: 'welcome', icon: S && !S.auto ? S.icon || '🎄' : '⭐', name: S && !S.auto ? S.name : 'Your welcome offer', end: w.endsAt, have: true, why: w.pct === 800 ? 'you found the star' : 'you played Find the Star', after: S && !S.auto ? S.after.monthly : S ? S.best.monthly : G.monthly };
-    if (S && S.auto) return { kind: 'event', icon: S.icon, name: S.name, end: S.endsAt, have: true, why: 'the ' + S.name + ' is on for everyone', after: S.after.monthly };
-    if (S) return { kind: 'play', icon: S.icon || '🎄', name: S.name, end: S.endsAt, have: false, from: S.best.monthly, after: S.after.monthly };
-    if (I.canPlay || !I.offer) return { kind: 'play', icon: '⭐', name: 'Welcome offer', end: 0, have: false, from: ((I.tiers || {})[800] || {}).monthly || 0, after: G.monthly };
-    return null;
-  }
-  function how(I){
-    var P = I.prices, G = I.regular, o = live(I), T = I.tiers || {}, S = I.sale && Date.now() < I.sale.endsAt ? I.sale : null, xm = S && !S.auto;
-    var after = xm ? S.after : G, now;
-    if (o && o.have) now = '<p class="hn"><b>You pay ' + rs(P.monthly) + ' a month instead of ' + rs(G.monthly) + '</b> because ' + o.why + '. This price ends <b>' + dt(o.end) + '</b>. After that, Monthly is ' + rs(o.after) + '.</p>';
-    else now = '<p class="hn"><b>You pay the normal price today: ' + rs(G.monthly) + ' a month.</b> ' + (o && o.from && I.canPlay !== false ? 'Play Find the Star once to get it from ' + rs(o.from) + ' a month.' : 'We send you a reminder when the next offer starts.') + '</p>';
-    var t8 = T[800], t3 = T[300];
-    return now + '<ol class="hs">' +
-      '<li><i>🏷️</i><div><b>Normal price</b><p>What Plus costs on an ordinary day' + (xm ? ' after ' + dt(S.endsAt) : '') + ': ' + rs(after.monthly) + ' a month, ' + rs(after.quarterly) + ' for 3 months or ' + rs(after.annual) + ' for a year.</p></div></li>' +
-      '<li><i>🎉</i><div><b>Event offers</b><p>A lower price for a few days on days like New Year, Holi, exam season and Diwali. Everyone gets it by itself: no code, no game. Some offers are bigger than others.</p></div></li>' +
-      '<li><i>⭐</i><div><b>Find the Star</b><p>One go for each account. ' + (t8 ? 'The star card gives ' + rs(t8.monthly) + ' a month' + (t3 ? ' and the other cards ' + rs(T[500].monthly) + ' or ' + rs(t3.monthly) : '') + '. ' : '') + (xm ? 'Your price lasts until the offer ends.' : 'Your price lasts 48 hours.') + '</p></div></li></ol>' +
-      '<ul class="hr"><li><b>You always get your lowest price.</b> If two offers are on, we use the cheaper one. They don’t add up.</li><li><b>When the timer ends, the price goes back up.</b> We remind you the day before and again in the last hours, if reminders are on.</li><li><b>You pay once.</b> Plus does not renew by itself, and a price change never affects time you already paid for.</li></ul>';
-  }
-  function adv(I){
-    var P = I.prices;
-    return ADV.map(function(a){
-      var pm = P[a.k] / a.mo, sv = a.mo > 1 ? P.monthly * a.mo - P[a.k] : 0;
-      return '<div class="av' + (a.k === 'annual' ? ' avb' : '') + '"><h3>' + a.n + '</h3><p class="aw">' + a.who + '</p><p class="ap"><b>' + rs(P[a.k]) + '</b> ' + (a.mo > 1 ? 'works out at ' + rs(pm) + ' a month' : 'for one month') + '</p>' + (sv > 0 ? '<p class="as">' + rs(sv) + ' less than paying monthly ' + a.mo + ' times</p>' : '') + '<ul>' + a.l.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
-    }).join('');
-  }
   function cell(v){ return v === true ? '<i class="ok" aria-label="Included">✓</i>' : v === false ? '<i class="no" aria-label="Not included">—</i>' : '<span>' + v + '</span>'; }
 
   function build(){
@@ -87,8 +50,6 @@
       '<section class="pl" id="pp2pl"><h2>Choose your plan</h2><div class="cards" role="radiogroup" aria-label="Plans">' +
         PLANS.map(function(p){ return '<button type="button" class="c' + (p.best ? ' best' : '') + '" role="radio" data-k="' + p.k + '">' + (p.best ? '<span class="bd">⭐ Best value</span>' : '') + '<span class="n">' + p.name + '</span><span class="pr"><b data-p></b><s data-r></s></span><span class="pe" data-pe></span><span class="nt">' + p.note + '</span><i class="dot" aria-hidden="true"></i></button>'; }).join('') +
       '</div><div class="cta"><button type="button" class="go" id="pp2go"></button><p class="sec">🔒 Secure payment by Razorpay · UPI, cards and net banking</p></div></section>' +
-      '<section class="a"><h2>Which plan is right for you?</h2><div class="ag" id="pp2adv"></div></section>' +
-      '<section class="w"><h2>How the price works</h2><div class="wb" id="pp2how"></div></section>' +
       '<section class="f"><h2>Everything you get</h2><div class="fg">' + FEAT.map(function(f, i){ return '<div class="ft" style="--i:' + i + '"><span class="e">' + f[0] + '</span><b>' + f[1] + '</b><p>' + f[2] + '</p></div>'; }).join('') + '</div></section>' +
       '<section class="t"><h2>Free vs Plus</h2><div class="tw"><table><thead><tr><th></th><th>Free</th><th>Plus</th><th class="y">Plus Yearly</th></tr></thead><tbody>' +
         ROWS.map(function(r){ return '<tr><th scope="row">' + r[0] + '</th><td>' + cell(r[1]) + '</td><td>' + cell(r[2]) + '</td><td class="y">' + cell(r[3]) + '</td></tr>'; }).join('') +
@@ -109,30 +70,27 @@
   function render(force){
     var w = document.getElementById('pp2'); if (!w) return;
     var I = info(), P = I.prices || DEF.prices, G = I.regular || DEF.regular, S = I.sale && Date.now() < I.sale.endsAt ? I.sale : null, isP = plus();
-    var key = JSON.stringify([P, G, !!S, sel, isP, I.offer && I.offer.active, I.focus && I.focus.active, I.canPlay]);
+    var key = JSON.stringify([P, G, !!S, sel, isP]);
     if (force || key !== last) {
       last = key;
       w.querySelectorAll('.c[data-k]').forEach(function(c){
         var k = c.dataset.k, p = P[k], g = G[k];
         $('[data-p]', c).textContent = rs(p);
         var r = $('[data-r]', c); r.textContent = g > p ? rs(g) : ''; r.hidden = !(g > p);
-        $('[data-pe]', c).textContent = k === 'annual' ? rs(p / 12) + ' a month · one payment' : k === 'quarterly' ? rs(p / 3) + ' a month · one payment' : 'one payment, 31 days';
+        $('[data-pe]', c).textContent = k === 'annual' ? rs(p / 12) + ' a month · one payment' : k === 'quarterly' ? rs(p / 3) + ' a month · one payment' : '31 days of Plus';
         c.setAttribute('aria-checked', String(k === sel)); c.classList.toggle('sel', k === sel);
       });
       var pl = PLANS.filter(function(x){ return x.k === sel; })[0];
       $('#pp2go').innerHTML = 'Get Plus ' + pl.name + ' <span>' + rs(P[sel]) + '</span>';
-      $('#pp2pl').hidden = isP; $('#pp2done').hidden = !isP; $('#pp2how').innerHTML = how(I); $('#pp2adv').innerHTML = adv(I); $('#pp2 .w').hidden = $('#pp2 .a').hidden = isP;
+      $('#pp2pl').hidden = isP; $('#pp2done').hidden = !isP;
     }
-    var x = $('#pp2x'), o = isP ? null : live(I);
-    if (o && !(o.kind === 'play' && !o.from)) {
-      x.className = 'x k-' + (o.icon === '🎄' ? 'xmas' : o.kind);
-      var lapse = o.end ? 'It ends ' + dt(o.end) + '. ' : '';
-      var html = '<div class="xl"><span class="xk">' + o.icon + ' ' + o.name + '</span>' + (o.have ?
-          '<b>Plus is ' + rs(P.monthly) + ' a month for you</b><span class="xs">Normally ' + rs(G.monthly) + '. ' + lapse + 'Then it goes up to ' + rs(o.after) + '.</span>' :
-          '<b>Play Find the Star for Plus from ' + rs(o.from) + ' a month</b><span class="xs">' + (I.canPlay ? 'One go for each account. The star card gets the best price. ' : 'Sign in, then play once. ') + (o.end ? lapse + 'Then Plus is ' + rs(o.after) + '.' : 'Your price lasts 48 hours.') + '</span>' + (I.canPlay ? '<button type="button" id="sfOfferPlay" class="xp">🎁 Play Find the Star</button>' : '')) + '</div>';
-      if (o.end) { var ms = Math.max(0, o.end - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), sc = Math.floor(ms % 6e4 / 1e3);
-        html += '<div class="cd" role="timer" aria-label="Offer ends in">' + [[d, 'days'], [h, 'hrs'], [m, 'min'], [sc, 'sec']].map(function(t){ return '<span><b>' + String(t[0]).padStart(2, '0') + '</b><small>' + t[1] + '</small></span>'; }).join('') + '</div>'; }
-      if (x._h !== html) { x._h = html; x.innerHTML = html; } x.hidden = false;
+    var x = $('#pp2x');
+    if (S && !isP) {
+      var won = !!(I.offer && I.offer.active), best = (S.best || {}).monthly || P.monthly;
+      var ms = Math.max(0, S.endsAt - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3);
+      var html = '<div class="xl"><span class="xk">🎄 ' + (S.name || 'Christmas offer') + '</span>' + (won ? '<b>Your Christmas price: Plus ' + rs(P.monthly) + ' a month</b><span class="xs">Was ' + rs(G.monthly) + '. After Christmas it goes up to ' + rs(S.after.monthly) + '.</span>' : '<b>Play Find the Star for Plus from ' + rs(best) + ' a month</b><span class="xs">' + (I.canPlay ? 'One go per account. The star card gets the best price. After Christmas the price goes up to ' + rs(S.after.monthly) + '.' : 'Sign in, then play Find the Star once. After Christmas the price goes up to ' + rs(S.after.monthly) + '.') + '</span>' + (I.canPlay ? '<button type="button" id="sfOfferPlay" class="xp">🎁 Play Find the Star</button>' : '')) + '</div><div class="cd" role="timer" aria-label="Offer ends in">' +
+        [[d, 'days'], [h, 'hrs'], [m, 'min'], [s, 'sec']].map(function(t){ return '<span><b>' + String(t[0]).padStart(2, '0') + '</b><small>' + t[1] + '</small></span>'; }).join('') + '</div>';
+      if (x.innerHTML !== html) x.innerHTML = html; x.hidden = false;
     } else x.hidden = true;
   }
   var css = document.createElement('style'); css.id = 'pp2-css';
@@ -164,9 +122,6 @@
   '#pp2 .go span{margin-left:6px;padding:4px 9px;border-radius:10px;background:rgba(0,0,0,.1)}#pp2 .go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--gd)}#pp2 .go:focus-visible{outline:3px solid var(--b);outline-offset:3px}' +
   '#pp2 .go::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);animation:ppSh 3.2s ease-in-out infinite}@keyframes ppSh{0%,60%{left:-60%}100%{left:130%}}' +
   '#pp2 .sec{margin:0;font-size:12.5px;color:var(--m)}' +
-  '#pp2 .x.k-event{background:linear-gradient(120deg,#b45309,#d97706)}#pp2 .x.k-event .xk{color:#fff}#pp2 .x.k-event .xs{color:#fff3dc}#pp2 .x.k-welcome,#pp2 .x.k-focus,#pp2 .x.k-play{background:linear-gradient(120deg,#12389f,#1d5be0)}#pp2 .x.k-welcome .xs,#pp2 .x.k-focus .xs,#pp2 .x.k-play .xs{color:#dbe6ff}' +
-  '#pp2 .a[hidden],#pp2 .w[hidden]{display:none}#pp2 .ag{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}#pp2 .av{padding:20px;border-radius:20px;background:#fff;border:1px solid #e3e9f6;display:flex;flex-direction:column}#pp2 .av.avb{border:2px solid var(--g);background:linear-gradient(180deg,#fffaf0,#fff)}#pp2 .av h3{margin:0;font:800 18px "Plus Jakarta Sans",Inter,sans-serif}#pp2 .av p{margin:0}#pp2 .aw{margin-top:3px!important;font-size:14px;color:var(--m);line-height:1.4}#pp2 .ap{margin-top:12px!important;font-size:14px;color:var(--m)}#pp2 .ap b{font:800 20px "Plus Jakarta Sans",Inter;color:var(--t)}#pp2 .as{margin-top:4px!important;font:700 13px Inter;color:#0b7a45}#pp2 .av ul{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid #edf1fa;display:grid;gap:8px}#pp2 .av li{position:relative;padding-left:24px;font-size:14px;line-height:1.4}#pp2 .av li::before{content:"✓";position:absolute;left:2px;color:#0f9a55;font-weight:900}' +
-  '#pp2 .wb{padding:22px;border-radius:22px;background:#fff;border:1px solid #e3e9f6}#pp2 .hn{margin:0;padding:14px 16px;border-radius:14px;background:#eef3ff;font-size:15px;line-height:1.5}#pp2 .hs{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}#pp2 .hs li{display:flex;gap:12px}#pp2 .hs i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#eef3ff;font-size:20px;font-style:normal}#pp2 .hs b{font:800 15px Inter}#pp2 .hs p{margin:3px 0 0;font-size:14px;line-height:1.5;color:var(--m)}#pp2 .hr{list-style:none;margin:18px 0 0;padding:16px 0 0;border-top:1px solid #edf1fa;display:grid;gap:9px;font-size:14px;line-height:1.5;color:var(--m)}#pp2 .hr b{color:var(--t)}@media (max-width:760px){#pp2 .ag,#pp2 .hs{grid-template-columns:1fr}#pp2 .av.avb{order:-1}#pp2 .wb{padding:18px}}' +
   '#pp2 .fg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#pp2 .ft{padding:18px;border-radius:20px;background:#fff;border:1px solid #e3e9f6}#pp2 .ft .e{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#eef3ff;font-size:22px;margin-bottom:10px}#pp2 .ft b{display:block;font:800 15px Inter;margin-bottom:4px}#pp2 .ft p{margin:0;font-size:13.5px;line-height:1.45;color:var(--m)}' +
 '#pp2 .th>p{margin:-6px 0 12px;color:var(--m);font-size:14px}#pp2 .tg{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}#pp2 .tc b{display:block;margin-top:7px;font:700 13px Inter;text-align:center}#pp2 .tv{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;box-shadow:0 10px 22px -14px rgba(10,30,90,.6);display:flex;flex-direction:column;justify-content:flex-end;padding:9px;transition:transform .25s}#pp2 .tc:hover .tv{transform:translateY(-4px) scale(1.03)}#pp2 .tq{position:absolute;top:9px;left:9px;font:800 10px Inter;color:#fff;background:rgba(0,0,0,.25);padding:3px 6px;border-radius:6px}#pp2 .ta{display:grid;grid-template-columns:1fr 1fr;gap:4px}#pp2 .ta i{font:800 10px Inter;font-style:normal;color:#fff;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:3px 0;text-align:center}#pp2 .tl,#pp2 .tf{position:absolute;top:8px;right:8px;font:800 10px Inter;padding:3px 7px;border-radius:999px;background:var(--g);color:#2a1c00}#pp2 .tf{background:#fff;color:#0b5a32}' +
     '#pp2 .tw{overflow-x:auto;border-radius:20px;border:1px solid #e3e9f6;background:#fff}#pp2 table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}#pp2 th,#pp2 td{padding:13px 14px;text-align:center;border-bottom:1px solid #eef2fa}#pp2 tbody th{text-align:left;font-weight:600}#pp2 thead th{font:800 13px Inter;color:var(--m);background:#f6f8fd}#pp2 tr:last-child>*{border-bottom:0}' +
