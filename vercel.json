@@ -25,6 +25,15 @@
     },
     "api/push.js": {
       "maxDuration": 60
+    },
+    "api/pushtick.js": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "reminders"
+        }
+      ]
     }
   },
   "headers": [
