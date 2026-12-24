@@ -302,14 +302,9 @@
     if (up && stateNow() === 'blocked' && !document.querySelector('#page-dashboard.active')) return shut(up);
     if (up || step) return paint();
     if (!stateNow() || +L('sf-nudge-ask2') > Date.now()) return;
-<<<<<<< /tmp/o.js
     var pg = document.querySelector('.page.active'); if (!pg || !(native() ? /^page-dashboard$/ : /^page-(dashboard|exams|mark|progress|timetable)$/).test(pg.id)) return;
-    if (document.querySelector('#sfOb2,#sfWelF,#sfSyl,.lg-ov,#st2Ov,#sfSplash')) return;
-=======
-    var pg = document.querySelector('.page.active'); if (!pg || !(native() ? /^page-dashboard$/ : /^page-(dashboard|exams|mark|premium|progress|timetable)$/).test(pg.id)) return;
     if (document.querySelector('#sfOb2,#sfWelF,#sfSyl,.lg-ov,#st2Ov,#sfSplash,#sfNG')) return;
     if (blocked() && pg.id !== 'page-dashboard') return;
->>>>>>> /tmp/m.js
     paint();
   }
   var css = document.createElement('style');
