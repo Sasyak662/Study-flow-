@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34]
+        api: ${{ fromJSON(github.event.inputs.script == 'guidetest.sh' && '[30, 34, 35, 36]' || '[30, 34]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

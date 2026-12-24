@@ -34,6 +34,6 @@ sleep 5; H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f
 sleep 3; adb shell pkill -2 screenrecord; sleep 3; adb pull /sdcard/v.mp4 shots/demo.mp4
 adb shell appops set $P SYSTEM_ALERT_WINDOW default
 real usage
-adb logcat -d | grep -E "AndroidRuntime|FATAL" | tail -30 > shots/crashes.txt
+adb logcat -d | grep -E "FATAL|E AndroidRuntime|Background activity|BAL|ActivityTaskManager: START.*Guide" | tail -30 > shots/crashes.txt
 adb shell dumpsys package $P | grep versionName > shots/version.txt
 exit 0
