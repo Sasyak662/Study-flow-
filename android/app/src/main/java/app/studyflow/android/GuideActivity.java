@@ -193,16 +193,10 @@ public class GuideActivity extends Activity {
         setContentView(root);
         if (in.hasExtra("freeze")) { view.freeze = in.getIntExtra("freeze", 0); view.freezeAt = in.getFloatExtra("at", .5f); }
         if (in.getBooleanExtra("small", false)) { floating = true; look(); } // tests
-        h.post(light); h.postDelayed(check, 800); h.postDelayed(onTop, 400);
+        h.post(light); h.postDelayed(check, 800);
     }
-    /** Some Settings apps (Android 16 for one) finish opening after this card and cover it. For the first seconds the card
-     *  notices that and comes back on top. Pressing Home still leaves: Android then refuses to bring it back. */
-    private final long born = android.os.SystemClock.uptimeMillis(); private boolean front = false; private int again = 0;
-    private final Runnable onTop = new Runnable() { @Override public void run() {
-        if (finished || floating || android.os.SystemClock.uptimeMillis() - born > 7000) return;
-        if (!front && again < 4) { again++; try { startActivity(new Intent(GuideActivity.this, GuideActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Exception ignored) {} }
-        h.postDelayed(this, 450);
-    } };
+    // Some Settings apps finish opening a little after this card and cover it. open() watches for that and brings it back.
+    private static boolean front = false, over = false; private static int turn = 0;
     @Override protected void onResume() { super.onResume(); front = true; }
     @Override protected void onPause() { super.onPause(); front = false; }
 
@@ -222,7 +216,7 @@ public class GuideActivity extends Activity {
 
     /** The real page is already open behind this card: get out of the way and stay as a small floating picture. */
     private void shrink() {
-        if (floating || finished) return; floating = true; look();
+        if (floating || finished) return; floating = true; over = true; look();
         boolean pip = false;
         if (Build.VERSION.SDK_INT >= 26) try {
             PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(2, 1));
@@ -233,7 +227,7 @@ public class GuideActivity extends Activity {
         h.postDelayed(() -> { if (!finished && floating) { finished = true; finishAndRemoveTask(); } }, 300_000);
     }
     private void back() {
-        if (finished) return; finished = true;
+        if (finished) return; finished = true; over = true;
         try { startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)); } catch (Exception ignored) {}
         finishAndRemoveTask();
     }
@@ -252,7 +246,12 @@ public class GuideActivity extends Activity {
         if (pip || finished || !floating) return;
         h.postDelayed(() -> { if (finished) return; if (hasWindowFocus()) { floating = false; look(); } else { finished = true; finishAndRemoveTask(); } }, 500);
     }
-    @Override protected void onDestroy() { finished = true; h.removeCallbacksAndMessages(null); super.onDestroy(); }
+    /** Asked for again while still open (another permission): show the new one. */
+    @Override protected void onNewIntent(Intent in) {
+        super.onNewIntent(in);
+        if (!String.valueOf(in.getStringExtra(EXTRA_WHICH)).equals(which) || floating) { setIntent(in); floating = false; finished = false; recreate(); }
+    }
+    @Override protected void onDestroy() { if (finished) over = true; finished = true; h.removeCallbacksAndMessages(null); super.onDestroy(); }
 
     /** Opens the guide for a Settings page. Returns false when there is no guide for it (then just open Settings). */
     static boolean open(Context c, String which, Intent settings) {
@@ -262,14 +261,22 @@ public class GuideActivity extends Activity {
                 String me = new android.content.ComponentName(c, BlockService.class).flattenToString(); Bundle b = new Bundle(); b.putString(":settings:fragment_args_key", me);
                 settings.putExtra(":settings:fragment_args_key", me).putExtra(":settings:show_fragment_args", b);
             }
-            Intent guide = new Intent(c, GuideActivity.class).putExtra(EXTRA_WHICH, which).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+            Intent guide = new Intent(c, GuideActivity.class).putExtra(EXTRA_WHICH, which).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             // Settings starts fresh, so an old page left open there never shows instead of the right one
             settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             Intent plain = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             // the right Settings page straight away...
             try { c.startActivity(settings); } catch (android.content.ActivityNotFoundException e) { c.startActivity(plain); }
-            // ...and a moment later, when that page is up, the steps on top of it (sooner, and Settings covers them on Android 14+)
-            new Handler(Looper.getMainLooper()).postDelayed(() -> { try { c.startActivity(guide); } catch (Exception ignored) {} }, 650);
+            // ...and a moment later the steps on top of it. For the first seconds, if Settings covers the steps, they come
+            // back on top. (If the student presses Home, Android refuses that, so it never gets in the way.)
+            final int me = ++turn; front = false; over = false;
+            final Handler h = new Handler(Looper.getMainLooper());
+            final int[] n = {0};
+            h.postDelayed(new Runnable() { @Override public void run() {
+                if (me != turn || over || n[0]++ > 9) return;
+                if (!front) try { c.startActivity(guide); } catch (Exception ignored) {}
+                h.postDelayed(this, 500);
+            } }, 600);
             return true;
         } catch (Exception e) { return false; }
     }
