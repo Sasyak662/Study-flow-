@@ -193,8 +193,19 @@ public class GuideActivity extends Activity {
         setContentView(root);
         if (in.hasExtra("freeze")) { view.freeze = in.getIntExtra("freeze", 0); view.freezeAt = in.getFloatExtra("at", .5f); }
         if (in.getBooleanExtra("small", false)) { floating = true; look(); } // tests
-        h.post(light); h.postDelayed(check, 800);
+        h.post(light); h.postDelayed(check, 800); h.postDelayed(onTop, 400);
     }
+    /** Some Settings apps (Android 16 for one) finish opening after this card and cover it. For the first seconds the card
+     *  notices that and comes back on top. Pressing Home still leaves: Android then refuses to bring it back. */
+    private final long born = android.os.SystemClock.uptimeMillis(); private boolean front = false; private int again = 0;
+    private final Runnable onTop = new Runnable() { @Override public void run() {
+        if (finished || floating || android.os.SystemClock.uptimeMillis() - born > 7000) return;
+        if (!front && again < 4) { again++; try { startActivity(new Intent(GuideActivity.this, GuideActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Exception ignored) {} }
+        h.postDelayed(this, 450);
+    } };
+    @Override protected void onResume() { super.onResume(); front = true; }
+    @Override protected void onPause() { super.onPause(); front = false; }
+
     private void margins(int top, int bottom) { ((FrameLayout.LayoutParams) card.getLayoutParams()).setMargins(dp(20), top + dp(56), dp(20), bottom + dp(20)); card.requestLayout(); }
 
     /** Lights up the written step that the picture is showing. */
