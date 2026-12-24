@@ -126,26 +126,26 @@ public class GuideActivity extends Activity {
     /** The phone's real list: its own apps with their icons, in the same order, so the student sees where StudyStarx is. */
     private void list(String title, String label, String perm) {
         PackageManager pm = getPackageManager(); GuideView.Page g = page(title, label, ""); g.kind = GuideView.LIST;
-        g.tabs = "oplus".equals(style); g.inline = "samsung".equals(style) || "vivo".equals(style);
+        g.tabs = "oplus".equals(style); g.inline = "samsung".equals(style) || "vivo".equals(style); g.under = "stock".equals(style);
         java.text.Collator order = java.text.Collator.getInstance(); order.setStrength(java.text.Collator.SECONDARY);
         TreeMap<String, String> apps = new TreeMap<>((x, y) -> { int d = order.compare(x.split("\u0000")[0], y.split("\u0000")[0]); return d != 0 ? d : x.compareTo(y); });
         try {
             for (PackageInfo pi : pm.getPackagesHoldingPermissions(new String[]{perm}, 0)) {
                 if (pi.applicationInfo == null) continue;
+                if (pi.applicationInfo.uid < 10000) continue; // the phone's own parts (Settings, SIM) are not in this list
                 boolean system = (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
                 if (system && pm.getLaunchIntentForPackage(pi.packageName) == null) continue;
                 apps.put(pm.getApplicationLabel(pi.applicationInfo) + "\u0000" + pi.packageName, pi.packageName);
             }
         } catch (Exception ignored) {}
         if (!apps.containsValue(getPackageName())) apps.put("StudyStarx\u0000" + getPackageName(), getPackageName());
-        String before = null, prev = null;
         for (Map.Entry<String, String> e : apps.entrySet()) {
             boolean me = e.getValue().equals(getPackageName()); String name = e.getKey().split("\u0000")[0];
-            if (me) { g.me = g.apps.size(); before = prev; }
+            if (me) g.me = g.apps.size();
             android.graphics.drawable.Drawable ic = null; try { ic = pm.getApplicationIcon(e.getValue()); } catch (Exception ignored) {}
-            g.apps.add(new GuideView.App(name, ic, me)); prev = name;
+            g.apps.add(new GuideView.App(name, ic, me));
         }
-        if (g.apps.size() > 5) view.steps.add(new GuideView.Step(g, GuideView.SCROLL, "Scroll to StudyStarx", before == null ? "Near the top" : "It’s just below " + before));
+        if (g.apps.size() > 5) view.steps.add(new GuideView.Step(g, GuideView.SCROLL, "Scroll to StudyStarx", "A to Z, look under S"));
         if (g.inline) view.steps.add(new GuideView.Step(g, GuideView.SWITCH, "Turn on the switch", "Next to StudyStarx"));
         else {
             view.steps.add(new GuideView.Step(g, GuideView.TAP, "Tap StudyStarx", ""));
@@ -161,6 +161,7 @@ public class GuideActivity extends Activity {
         style = in.getStringExtra("style") != null ? in.getStringExtra("style") : styleOf(Build.MANUFACTURER + " " + Build.BRAND);
         english = "en".equals(Locale.getDefault().getLanguage());
         try { sys = createPackageContext("com.android.settings", 0).getResources(); } catch (Exception ignored) {}
+        getWindow().setStatusBarColor(0xFF060D26); getWindow().setNavigationBarColor(0xFF060D26);
         view = new GuideView(this);
         view.dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (in.hasExtra("dark")) view.dark = in.getBooleanExtra("dark", false);
@@ -210,7 +211,7 @@ public class GuideActivity extends Activity {
         if (floating || finished) return; floating = true; look();
         boolean pip = false;
         if (Build.VERSION.SDK_INT >= 26) try {
-            PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(5, 6));
+            PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(1, 1));
             Rect r = new Rect(); if (holder.getGlobalVisibleRect(r)) b.setSourceRectHint(r);
             pip = enterPictureInPictureMode(b.build());
         } catch (Exception ignored) {}

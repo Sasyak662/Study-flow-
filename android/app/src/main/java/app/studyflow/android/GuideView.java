@@ -25,7 +25,7 @@ public class GuideView extends View {
     /** One page of Settings. */
     static class Page {
         int kind; String title, label, note = "", ok = "", no = "";
-        boolean tabs, inline; // tabs: All / Allowed / Not allowed (OnePlus, Oppo, Realme). inline: the switch is in the list (Samsung, Vivo)
+        boolean tabs, inline, under; // under: Allowed / Not allowed is written under the app's name (Pixel and similar). tabs: All / Allowed / Not allowed (OnePlus, Oppo, Realme). inline: the switch is in the list (Samsung, Vivo)
         List<App> apps = new ArrayList<>(); int me; List<String> rows = new ArrayList<>(); int row;
     }
     /** One thing to do on a page. */
@@ -50,21 +50,21 @@ public class GuideView extends View {
     void restart() { t0 = SystemClock.uptimeMillis(); invalidate(); }
     private static long dur(Step s) { return s.act == SCROLL ? 3000 : s.act == TAP ? 2300 : 3000; }
     /** The step being shown now, so the written list can light up the same one. */
-    int current() { if (freeze >= 0) return freeze; long n = now(); for (int i = 0; i < steps.size(); i++) { n -= dur(steps.get(i)); if (n < 0) return i; } return 0; }
+    int current() { if (freeze >= 0) return Math.min(freeze, steps.size() - 1); long n = now(); for (int i = 0; i < steps.size(); i++) { n -= dur(steps.get(i)); if (n < 0) return i; } return 0; }
     private long now() { long all = 0; for (Step s : steps) all += dur(s); return all == 0 ? 0 : (SystemClock.uptimeMillis() - t0) % all; }
 
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c);
         if (steps.isEmpty() || getWidth() == 0) return;
-        W = small ? 250 : 330; float k = getWidth() / W; H = getHeight() / k;
+        W = small ? 212 : 330; float k = getWidth() / W; H = getHeight() / k;
         c.save(); c.scale(k, k);
         bg = dark ? 0xFF000000 : 0xFFF2F3F7; card = dark ? 0xFF1C1C1F : 0xFFFFFFFF; ink = dark ? 0xFFF1F1F4 : 0xFF17181C; dim = dark ? 0xFF9A9BA3 : 0xFF7D808A; line = dark ? 0x1FFFFFFF : 0x14000000;
         c.drawColor(bg);
         int i = 0; float f;
-        if (freeze >= 0) { i = freeze; f = freezeAt; }
+        if (freeze >= 0) { i = current(); f = freezeAt; }
         else { long n = now(); while (i < steps.size() - 1 && n >= dur(steps.get(i))) { n -= dur(steps.get(i)); i++; } f = (float) n / dur(steps.get(i)); }
         Step s = steps.get(i);
-        float cap = small ? 66 : 0; // the caption bar in the floating window
+        float cap = small ? 58 : 0; // the caption bar in the floating window
         boolean fresh = i == 0 || steps.get(i - 1).page != s.page;
         c.save(); c.clipRect(0, 0, W, H - cap);
         if (fresh && f < .1f && freeze < 0) c.translate((1 - ease(f / .1f)) * W * .35f, 0); // a new page slides in, like on the phone
@@ -114,8 +114,11 @@ public class GuideView extends View {
             boolean on = a.me && s.act == SWITCH && f > .55f;
             float right = W - m - 12;
             if (g.inline) { toggle(c, right - 38, ry + rh / 2, a.me ? (s.act == SWITCH ? clamp((f - .55f) / .1f) : 0) : (i % 3 == 0 ? 1 : 0)); if (a.me) tgt.set(right - 38, ry, right, ry + rh); right -= 46; }
+            else if (g.under) { if (a.me) tgt.set(m + 70, ry, W * .8f, ry + rh); }
             else { chevron(c, right - 4, ry + rh / 2); if (a.me) { float w = small ? 0 : right(c, tNo, right - 14, ry + rh / 2, 13, dim); right -= w + 20; tgt.set(m + 90, ry, W * .72f, ry + rh); } else right -= 18; }
-            text(c, a.name, m + 12 + ic + 11, ry + rh / 2, small ? 16 : 16, ink, a.me, right - (m + 12 + ic + 11) - 4);
+            float nx = m + 12 + ic + 11, up = g.under ? 9 : 0;
+            text(c, a.name, nx, ry + rh / 2 - up, 16, ink, a.me, right - nx - 4);
+            if (g.under) text(c, tNo, nx, ry + rh / 2 + 10, 12.5f, dim, false, right - nx);
             if (i < g.apps.size() - 1 && !hot) { p.setColor(line); c.drawRect(m + 52, ry + rh - 1, W - m - 12, ry + rh, p); }
         }
         c.restore();
@@ -196,10 +199,10 @@ public class GuideView extends View {
     private void caption(Canvas c, Step s, int i, float cap) {
         float y = H - cap; p.setColor(done ? GREEN : BLUE); c.drawRect(0, y, W, H, p);
         if (done) { center(c, "Done ✓", W / 2, y + cap / 2, 22, 0xFFFFFFFF, true, W); return; }
-        p.setColor(0xFFFFFFFF); c.drawCircle(25, y + cap / 2, 14, p); center(c, String.valueOf(i + 1), 25, y + cap / 2, 17, BLUE, true, 30);
-        tx.setTextSize(16.5f); tx.setTypeface(Typeface.DEFAULT_BOLD); boolean sub = !s.sub.isEmpty(); List<String> ls = wrap(s.text, W - 56, sub ? 1 : 2);
-        if (sub) { text(c, ls.get(0), 48, y + cap / 2 - 10, 16.5f, 0xFFFFFFFF, true, W - 54); text(c, s.sub, 48, y + cap / 2 + 12, 13.5f, 0xFFE3ECFF, false, W - 54); }
-        else for (int j = 0; j < ls.size(); j++) text(c, ls.get(j), 48, y + cap / 2 + (j - (ls.size() - 1) / 2f) * 20, 16.5f, 0xFFFFFFFF, true, W - 54);
+        p.setColor(0xFFFFFFFF); c.drawCircle(21, y + cap / 2, 12.5f, p); center(c, String.valueOf(i + 1), 21, y + cap / 2, 16, BLUE, true, 30);
+        tx.setTextSize(16.5f); tx.setTypeface(Typeface.DEFAULT_BOLD); boolean sub = !s.sub.isEmpty(); List<String> ls = wrap(s.text, W - 46, sub ? 1 : 2);
+        if (sub) { text(c, ls.get(0), 40, y + cap / 2 - 10, 16.5f, 0xFFFFFFFF, true, W - 44); text(c, s.sub, 40, y + cap / 2 + 11, 13, 0xFFE3ECFF, false, W - 44); }
+        else for (int j = 0; j < ls.size(); j++) text(c, ls.get(j), 40, y + cap / 2 + (j - (ls.size() - 1) / 2f) * 20, 16.5f, 0xFFFFFFFF, true, W - 44);
     }
 
     // ---------------------------------------------------------------- small helpers
