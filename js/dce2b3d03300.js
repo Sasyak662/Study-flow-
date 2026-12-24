@@ -190,6 +190,56 @@
      off, blocked, allowed but not connected to the server, or a test that did not pop up. */
   var joinErr = false, step = '', mac = /Mac/.test(navigator.platform || '');
   function appWin(){ try { return matchMedia('(display-mode: standalone),(display-mode: window-controls-overlay),(display-mode: minimal-ui)').matches; } catch (e) { return false; } }
+  var win = /Win/.test(navigator.platform || ''), ua = navigator.userAgent;
+  var BR = /Edg\//.test(ua) ? 'Microsoft Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Google Chrome' : /Safari\//.test(ua) ? 'Safari' : 'your browser';
+  /* On a Mac, "blocked" nearly always means the browser is switched off in the Mac's own settings. On other computers it is the website's own switch. */
+  function first(){ return mac && BR !== 'Safari' ? 'sys' : 'app'; }
+  /* ---------- picture guide: what to click, drawn like the real screen ---------- */
+  function guide(kind, still){
+    var old = document.getElementById('sfNG'); if (old) old.remove();
+    var sys = kind === 'sys', aw = appWin(), o = document.createElement('div'); o.id = 'sfNG'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Turn on reminders');
+    var ic = BR === 'Google Chrome' ? '<i class="cr"></i>' : '<i class="gl">🌐</i>', hand = '<svg class="hd" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 11V4.5a1.7 1.7 0 0 1 3.4 0V10l5.7 1.1c1.4.3 2.3 1.5 2.1 2.9l-.7 4.6A4 4 0 0 1 14.600 22h-2.300a5 5 0 0 1-4-2l-3.700-5c-.6-.9-.4-2 .4-2.500.8-.5 1.800-.3 2.400.4L8 13.500z" fill="#fff" stroke="#111" stroke-width="1.400" stroke-linejoin="round"/></svg>';
+    var row = function(i, n, st, on){ return '<div class="rw' + (on ? ' on' : '') + '">' + i + '<span><b>' + n + '</b><small>' + st + '</small></span><em>›</em>' + (on ? hand : '') + '</div>'; };
+    var bar = '<div class="tb"><s></s><s></s><s></s>', sw = '<span class="sw"><u></u></span>', p1, p2, t1, t2, go = '';
+    if (sys && mac) {
+      go = '<a class="go" href="x-apple.systempreferences:com.apple.Notifications-Settings.extension">Open Mac settings</a><p class="hn">If a box asks, press <b>Open System Settings</b>.</p>';
+      t1 = 'Click <b>' + BR + '</b>' + '.<small>If it is there twice, do both.' + (aw ? ' If you see StudyStarx too, do that as well.' : '') + '</small>'; t2 = 'Turn on <b>Allow notifications</b>.';
+      p1 = bar + '<b>Notifications</b></div>' + row('<i class="gl">🎮</i>', 'Game Center', 'Badges, Sounds') + row(ic, BR, 'Off', 1) + row('<i class="gl">🏠</i>', 'Home', 'Badges, Sounds');
+      p2 = bar + '<b>' + BR + '</b></div><div class="rw sr on"><span><b>Allow notifications</b></span>' + sw + hand + '</div>';
+    } else if (sys) {
+      go = '<a class="go" href="ms-settings:notifications">Open Windows settings</a><p class="hn">If a box asks, press <b>Open</b>.</p>';
+      t1 = 'Turn on <b>Notifications</b> at the top.'; t2 = 'Lower down, turn on <b>' + BR + '</b>' + (aw ? ' and <b>StudyStarx</b>' : '') + '.';
+      p1 = bar + '<b>Notifications</b></div><div class="rw sr on"><span><b>Notifications</b><small>From apps and other senders</small></span>' + sw + hand + '</div>';
+      p2 = bar + '<b>Notifications</b></div><div class="rw sr on">' + ic + '<span><b>' + BR + '</b></span>' + sw + hand + '</div>';
+    } else {
+      t1 = aw ? 'Click the <b>3 dots</b> at the top right of this window, then <b>App info</b>.' : 'Click the small icon <b>left of the web address</b>.';
+      t2 = 'Turn on <b>Notifications</b>.';
+      p1 = aw ? '<div class="tb dk"><s></s><s></s><s></s><b>StudyStarx</b><span class="dt">⋮' + hand + '</span></div><div class="mn"><div class="on">App info</div><div>Copy link</div><div>Zoom</div></div>' : bar + '</div><div class="ad"><span class="tn">⚙' + hand + '</span>' + location.host + '</div>';
+      p2 = bar + '<b>' + (aw ? 'App info' : 'This website') + '</b></div><div class="rw sr on"><i class="gl">🔔</i><span><b>Notifications</b></span>' + sw + hand + '</div>';
+    }
+    o.innerHTML = '<div class="bx"><button type="button" class="cl" data-g="x" aria-label="Close">✕</button><h2>' + (still ? 'One more switch to turn on' : 'Turn on reminders') + '</h2><p class="sb">' + (still ? 'Your ' + (mac ? 'Mac' : 'computer') + ' is ready. Now allow StudyStarx too.' : sys ? 'Your ' + (mac ? 'Mac' : 'computer') + ' is hiding messages from ' + BR + '. Switch them on like this:' : 'StudyStarx is switched off here. Switch it on like this:') + '</p>' + go +
+      '<div class="ps"><figure><div class="sc">' + p1 + '</div><figcaption><i>1</i><span>' + t1 + '</span></figcaption></figure><figure><div class="sc">' + p2 + '</div><figcaption><i>2</i><span>' + t2 + '</span></figcaption></figure></div>' +
+      '<div class="ft"><button type="button" class="go" data-g="ok">I did it, test it now</button><button type="button" class="lk" data-g="alt">Mine looks different</button></div></div>';
+    document.body.appendChild(o);
+    function end(){ removeEventListener('focus', back); removeEventListener('keydown', esc); o.remove(); }
+    function check(quiet){
+      if (Notification.permission === 'granted') { end(); return test2(); }
+      if (quiet) return;
+      if (Notification.permission === 'default') { end(); return act('on'); }
+      L('sf-ng', kind + '|' + Date.now()); location.reload(); /* the new setting is read when the app opens */
+    }
+    function back(){ setTimeout(function(){ if (document.body.contains(o)) check(true); }, 600); }
+    function esc(e){ if (e.key === 'Escape') end(); }
+    addEventListener('focus', back); addEventListener('keydown', esc);
+    o.addEventListener('click', function(e){ var g = e.target === o ? 'x' : (e.target.closest('[data-g]') || { dataset: {} }).dataset.g; if (g === 'x') end(); if (g === 'ok') check(); if (g === 'alt') { end(); guide(sys ? 'app' : 'sys'); } });
+    (o.querySelector('.go') || o).focus();
+  }
+  /* after "test it now" the app opens again: test at once, or show the other switch */
+  setTimeout(function(){
+    var g = String(L('sf-ng') || '').split('|'); if (!g[1]) return; try { localStorage.removeItem('sf-ng'); } catch (e) {}
+    if (Date.now() - g[1] > 120e3 || native()) return;
+    if (enabled()) test2(); else guide(g[0] === 'sys' ? 'app' : 'sys', g[0] === 'sys');
+  }, 5000);
   function stateNow(){
     if (native()) return !enabled() ? 'noff' : batteryBad() ? 'nbat' : !flReady() ? 'nlock' : '';
     if (step) return step;
@@ -201,11 +251,10 @@
   function view(k){
     var s = sale(), of = s && !plus() ? ', plus when an offer is about to end' : '';
     if (k === 'off') return ['🔔', 'Reminders are off', 'Turn them on, then press Allow. You get your daily goal, streak and exam reminders' + of + '.', [['on', 'Turn on']]];
-    if (k === 'blocked') return ['🔕', 'Reminders are blocked', appWin() ? 'Click ⋮ at the top right of this window → App info → Notifications → Allow. Then close StudyStarx and open it again.' : 'Click the icon to the left of the web address → Site settings → Notifications → Allow. Then reload this page.', []];
+    if (k === 'blocked') return ['🔔', 'Want study reminders?', 'Your ' + (mac ? 'Mac' : 'computer') + ' has them switched off. It takes 2 clicks to turn them on.', [['guide', 'Show me how']]];
     if (k === 'join') return ['⚠️', 'Reminders are not connected yet', 'They are allowed, but this ' + (mac ? 'Mac' : 'computer') + ' could not join. Check your internet and try again.', [['on', 'Try again']]];
     if (k === 'busy') return ['⏳', 'Sending a test…', 'It pops up at the ' + (mac ? 'top right' : 'corner') + ' of your screen.', []];
     if (k === 'check') return ['👀', 'Did a test reminder just pop up?', 'Look at the ' + (mac ? 'top right' : 'corner') + ' of your screen.', [['yes', 'Yes'], ['no', 'No']]];
-    if (k === 'fix') return ['🛠️', mac ? 'Your Mac is hiding them' : 'Your computer is hiding them', mac ? 'Open System Settings → Notifications → ' + (appWin() ? '“StudyStarx”' : 'your browser') + ' → turn on Allow notifications. Turn off Do Not Disturb too. Then test again.' : 'Open Settings → System → Notifications, turn them on for ' + (appWin() ? 'StudyStarx' : 'your browser') + ', then test again.', [['test', 'Test again']]];
     if (k === 'done') return ['✅', 'Reminders are on', 'They arrive even when StudyStarx is closed.', []];
     return null;
   }
@@ -224,7 +273,8 @@
     }
     if (a === 'on') { if (Notification.permission === 'granted') return test2(); return Notification.requestPermission().then(function(r){ if (r === 'granted') return test2(); step = ''; paint(); }); }
     if (a === 'test') return test2();
-    if (a === 'no') { step = 'fix'; return paint(); }
+    if (a === 'no') { step = ''; shut(); return guide(mac || win ? 'sys' : 'app'); }
+    if (a === 'guide') { shut(); hush(1); return guide(first()); }
     if (a === 'yes') { step = 'done'; paint(); setTimeout(function(){ step = ''; hush(0); shut(); }, 2200); }
   }
   function paint(){
@@ -249,10 +299,17 @@
   function ask(){
     var up = document.getElementById('sfNudgeAsk');
     if (up && native() && !document.querySelector('#page-dashboard.active')) return shut(up);
+    if (up && stateNow() === 'blocked' && !document.querySelector('#page-dashboard.active')) return shut(up);
     if (up || step) return paint();
     if (!stateNow() || +L('sf-nudge-ask2') > Date.now()) return;
+<<<<<<< /tmp/o.js
     var pg = document.querySelector('.page.active'); if (!pg || !(native() ? /^page-dashboard$/ : /^page-(dashboard|exams|mark|progress|timetable)$/).test(pg.id)) return;
     if (document.querySelector('#sfOb2,#sfWelF,#sfSyl,.lg-ov,#st2Ov,#sfSplash')) return;
+=======
+    var pg = document.querySelector('.page.active'); if (!pg || !(native() ? /^page-dashboard$/ : /^page-(dashboard|exams|mark|premium|progress|timetable)$/).test(pg.id)) return;
+    if (document.querySelector('#sfOb2,#sfWelF,#sfSyl,.lg-ov,#st2Ov,#sfSplash,#sfNG')) return;
+    if (blocked() && pg.id !== 'page-dashboard') return;
+>>>>>>> /tmp/m.js
     paint();
   }
   var css = document.createElement('style');
@@ -262,6 +319,14 @@
     '#sfNudgeAsk.two{flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px}#sfNudgeAsk .hd{display:flex;align-items:center;justify-content:space-between;font-size:15px}#sfNudgeAsk .row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08)}#sfNudgeAsk .row .i{font-size:22px}#sfNudgeAsk .row.ok{opacity:.75}#sfNudgeAsk .row em{font-style:normal;font:700 13px Inter,sans-serif;color:#7ee2a8;white-space:nowrap}' +
     'html:not(.lap) #sfNudgeAsk{bottom:calc(92px + env(safe-area-inset-bottom))}' +
     '@keyframes sfRing{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}}@media (prefers-reduced-motion:reduce){#sfNudgeAsk{transition:none}#sfNudgeAsk .i{animation:none}}';
+  css.textContent += '#sfNG{position:fixed;inset:0;z-index:2147483500;background:rgba(5,10,32,.72);display:grid;place-items:center;padding:16px;overflow:auto;font-family:Inter,system-ui,sans-serif;color:#0d1b3d}#sfNG *{box-sizing:border-box}#sfNG .bx{position:relative;width:min(780px,100%);background:#fff;border-radius:26px;padding:28px 30px 26px;text-align:center}#sfNG h2{margin:0 34px 6px;font:800 28px/1.15 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em;color:#0d1b3d}#sfNG .sb{margin:0 0 18px;font-size:16px;line-height:1.45;color:#46547c}#sfNG .cl{position:absolute;top:18px;right:18px;width:40px;height:40px;border:0;border-radius:12px;background:#eef2fb;font-size:16px;cursor:pointer;color:#0d1b3d}' +
+    '#sfNG .go{display:inline-block;border:0;border-radius:15px;padding:15px 28px;background:#1d4ed8;color:#fff;font:800 17px Inter,sans-serif;text-decoration:none;cursor:pointer}#sfNG .go:focus-visible,#sfNG .lk:focus-visible,#sfNG .cl:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}#sfNG .hn{margin:8px 0 0;font-size:14px;color:#46547c}' +
+    '#sfNG .ps{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0 22px}#sfNG figure{margin:0;display:flex;flex-direction:column}#sfNG .sc{height:196px;border-radius:14px;overflow:hidden;background:#26272b;color:#f2f2f4;text-align:left;border:1px solid #c9d3ea}#sfNG .tb{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;background:#323338;font-size:13px}#sfNG .tb s{width:10px;height:10px;border-radius:50%;background:#ff5f57}#sfNG .tb s:nth-child(2){background:#febc2e}#sfNG .tb s:nth-child(3){background:#28c840}#sfNG .tb b{margin-left:8px}' +
+    '#sfNG .rw{position:relative;display:flex;align-items:center;gap:10px;margin:6px 10px;padding:7px 10px;border-radius:10px;opacity:.45}#sfNG .rw.on{opacity:1;background:#3a3c44;box-shadow:0 0 0 3px #ffc21a}#sfNG .rw>i{flex:none;width:28px;height:28px;display:grid;place-items:center;font-style:normal;font-size:19px}#sfNG .cr{border-radius:50%;background:radial-gradient(circle,#4285f4 0 27%,#fff 28% 38%,transparent 39%),conic-gradient(from -60deg,#ea4335 0 120deg,#fbbc05 0 240deg,#34a853 0)}#sfNG .rw span{flex:1;min-width:0}#sfNG .rw b{display:block;font-size:14px;line-height:1.25}#sfNG .rw small{font-size:12px;color:#b9bbc4}#sfNG .rw em{font-style:normal;color:#9a9ca6;font-size:18px}#sfNG .sr{margin:44px 14px 0;padding:14px}' +
+    '#sfNG .hd{position:absolute;right:16px;top:50%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));animation:sfNGt 1.9s ease-in-out infinite}@keyframes sfNGt{0%,100%{transform:translate(8px,12px)}45%,60%{transform:translate(0,0) scale(.92)}}#sfNG .rw .sw{flex:none;width:46px;height:27px;border-radius:99px;background:#6a6c75;padding:3px;animation:sfNGs 1.9s step-end infinite}#sfNG .sw u{display:block;width:21px;height:21px;border-radius:50%;background:#fff;animation:sfNGu 1.9s ease-in-out infinite}@keyframes sfNGs{0%{background:#6a6c75}52%{background:#2f80ff}}@keyframes sfNGu{0%,48%{transform:none}60%,100%{transform:translateX(19px)}}' +
+    '#sfNG .dk{background:#0b0d1c}#sfNG .dt{position:relative;margin-left:auto;padding:0 9px;font-size:20px;border-radius:8px;box-shadow:0 0 0 3px #ffc21a}#sfNG .mn{width:170px;margin:8px 12px 0 auto;padding:6px;border-radius:10px;background:#3a3c44;font-size:14px}#sfNG .mn div{padding:8px 10px;border-radius:7px;opacity:.5}#sfNG .mn .on{opacity:1;box-shadow:0 0 0 3px #ffc21a}#sfNG .ad{display:flex;align-items:center;gap:10px;margin:40px 12px 0;padding:9px 12px;border-radius:99px;background:#17181c;font-size:13px;white-space:nowrap;overflow:visible}#sfNG .tn{position:relative;padding:3px 9px;border-radius:99px;background:#3a3c44;box-shadow:0 0 0 3px #ffc21a}#sfNG .dt .hd,#sfNG .tn .hd{right:-14px}' +
+    '#sfNG figcaption{display:flex;gap:10px;margin-top:12px;text-align:left;font-size:16px;line-height:1.4}#sfNG figcaption i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ffc21a;color:#2a1c00;font:800 15px Inter;font-style:normal}#sfNG figcaption small{display:block;margin-top:3px;font-size:13.5px;color:#46547c}#sfNG .ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px}#sfNG .lk{border:0;background:none;padding:12px;font:700 15px Inter;color:#1d4ed8;cursor:pointer;text-decoration:underline;text-underline-offset:4px}' +
+    '@media(max-width:640px){#sfNG .ps{grid-template-columns:1fr}#sfNG .sc{height:170px}#sfNG .bx{padding:22px 18px}}@media(prefers-reduced-motion:reduce){#sfNG .hd,#sfNG .sw,#sfNG .sw u{animation:none}#sfNG .sw{background:#2f80ff!important}#sfNG .sw u{transform:translateX(19px)}}';
   document.head.appendChild(css);
   setTimeout(function(){ ask(); setInterval(ask, 1500); }, 9000);
 
@@ -274,10 +339,10 @@
   function test(){
     note = 'Sending…'; card();
     if (native()) { testAt = Date.now() + 60e3; try { StudyFlowReminders.sync(); } catch (e) {} note = 'Close StudyStarx now and lock your phone. A test reminder comes in 1 minute.'; card(); return Promise.resolve(); }
-    return subscribe().then(function(x){ if (!x) throw 0; return post({ action: 'test', sub: x.toJSON() }); }).then(function(){ note = 'Sent! ' + (/Mac/.test(navigator.platform) ? 'Nothing popped up? On your Mac open System Settings → Notifications, choose your browser and turn on Allow notifications.' : 'Nothing popped up? Check that notifications are on for your browser in your computer’s settings.'); }).catch(function(j){ if (j && j.gone) sub = null; note = (j && j.error) || 'The test could not be sent. Check your internet and try again.'; }).then(card);
+    return subscribe().then(function(x){ if (!x) throw 0; return post({ action: 'test', sub: x.toJSON() }); }).then(function(){ note = 'Sent! Nothing popped up? Press “Show me how”.'; nope = true; }).catch(function(j){ if (j && j.gone) sub = null; note = (j && j.error) || 'The test could not be sent. Check your internet and try again.'; }).then(card);
   }
   /* ---------- Settings: study reminders ---------- */
-  var note = '', cardH = '';
+  var note = '', cardH = '', nope = false;
   function card(){
     var pg = document.getElementById('page-settings'); if (!pg) return;
     var c = document.getElementById('sfRemCard'), n = native(), on = enabled(), st, btn = '', ex = '';
@@ -286,9 +351,9 @@
       btn = (on ? '<button type="button" class="btn sm" data-r="test">Send a test</button>' : '<button type="button" class="btn sm" data-r="on">Turn on</button>') + (batteryBad() ? '<button type="button" class="btn sm" data-r="bat">Fix battery saver</button>' : '') + (SFNative.openAutostart ? '<button type="button" class="btn alt sm" data-r="auto">Allow auto-start</button>' : '');
       ex = 'Still nothing? On OnePlus, Oppo, Realme, Xiaomi and Vivo phones, hold the StudyStarx icon → App info → Battery → allow background activity and auto-launch.';
     } else if (!('Notification' in window)) { st = 'This browser cannot show reminders. Try Chrome, Edge or Safari.'; }
-    else if (Notification.permission === 'denied') { st = 'Blocked in this browser.'; ex = 'To allow them: click the icon to the left of the web address → Site settings → Notifications → Allow. Then reload this page.'; }
+    else if (Notification.permission === 'denied') { st = 'Off. Your ' + (mac ? 'Mac' : 'computer') + ' has them switched off.'; btn = '<button type="button" class="btn sm" data-r="guide">Show me how to turn them on</button>'; }
     else if (Notification.permission !== 'granted') { st = 'Off. Turn them on to get your daily goal, streak and exam reminders.'; btn = '<button type="button" class="btn sm" data-r="on">Turn on</button>'; }
-    else { st = canPush() ? 'On. They arrive even when StudyStarx is closed, as long as your browser is running.' : 'On while StudyStarx is open.'; btn = canPush() ? '<button type="button" class="btn sm" data-r="test">Send a test</button>' : ''; }
+    else { st = canPush() ? 'On. They arrive even when StudyStarx is closed, as long as your browser is running.' : 'On while StudyStarx is open.'; btn = canPush() ? '<button type="button" class="btn sm" data-r="test">Send a test</button>' + (nope ? '<button type="button" class="btn alt sm" data-r="guide">Show me how</button>' : '') : ''; }
     var h = '<p class="rs">' + st + '</p>' + (btn ? '<div class="rb">' + btn + '</div>' : '') + (note ? '<p class="rn" role="status">' + note + '</p>' : '') + (ex ? '<p class="tiny muted rx">' + ex + '</p>' : '');
     var S = document.getElementById('sxSet'); if (!c && !S) return; /* Settings builds its list of sections first */
     if (!c) { c = document.createElement('div'); c.id = 'sfRemCard'; c.className = 'card sx-card'; cardH = '';
@@ -298,7 +363,7 @@
       sec.addEventListener('toggle', function(){ if (sec.open) S.querySelectorAll('.sx-sec[open]').forEach(function(o){ if (o !== sec) o.open = false; }); });
       var first = S.querySelector('.sx-sec'); first ? first.insertAdjacentElement('afterend', sec) : S.appendChild(sec);
       c.addEventListener('click', function(e){ var b = e.target.closest('[data-r]'); if (!b) return; var a = b.dataset.r;
-        if (a === 'test') test(); else if (a === 'on') { if (native()) { try { SFNative.askNotify(); } catch (x) {} } else turnOn(); } else if (a === 'bat') { try { SFNative.openPerm('battery'); } catch (x) {} } else if (a === 'auto') { try { SFNative.openAutostart(); } catch (x) {} } }); }
+        if (a === 'guide') guide(first()); else if (a === 'test') test(); else if (a === 'on') { if (native()) { try { SFNative.askNotify(); } catch (x) {} } else turnOn(); } else if (a === 'bat') { try { SFNative.openPerm('battery'); } catch (x) {} } else if (a === 'auto') { try { SFNative.openAutostart(); } catch (x) {} } }); }
     if (h !== cardH) { cardH = h; c.innerHTML = h; var sm = c.closest('.sx-sec') && c.closest('.sx-sec').querySelector('.sx-s2'); if (sm) sm.textContent = /^On/.test(st) ? (/may stop/.test(st) ? 'On, needs a fix' : 'On') : st.split('.')[0]; }
   }
   setInterval(function(){ var p = document.getElementById('page-settings'); if (p && p.classList.contains('active')) card(); }, 1000);
