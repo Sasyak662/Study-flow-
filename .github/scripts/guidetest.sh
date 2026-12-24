@@ -25,7 +25,7 @@ import re;s=open('w.xml').read()
 m=re.search(r'text=\"$1\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); [ -n "$B" ] && adb shell input tap $B; }
 real(){ # exactly what the app does when a student taps "Turn on"
   adb shell am force-stop com.android.settings; adb shell am force-stop $P; adb shell input keyevent KEYCODE_HOME; sleep 1
-  adb shell am start -n $P/.BlockerActivity; sleep 2; adb shell am start -n $P/.BlockerActivity --es guide $1; sleep 4; adb exec-out screencap -p > "shots/real-$1-0-card.png"; sleep 3
+  adb shell am start -n $P/.BlockerActivity --es guide $1; sleep 4; adb exec-out screencap -p > "shots/real-$1-0-card.png"; sleep 3
   tap "Got it"; sleep 3; adb exec-out screencap -p > "shots/real-$1-1.png"; sleep 2; adb exec-out screencap -p > "shots/real-$1-2.png"
 }
 adb shell screenrecord --time-limit 60 --size 540x1140 /sdcard/v.mp4 & sleep 1
