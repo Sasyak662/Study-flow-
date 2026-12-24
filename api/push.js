@@ -41,7 +41,7 @@ function cleanItems(l) {
 }
 async function send(sub, it) {
   const k = await keys();
-  return webpush.sendNotification(sub, JSON.stringify({ title: it.t, body: it.b, tag: it.id, go: it.go || '' }), { TTL: 3 * 3600, urgency: 'high', timeout: 8000, vapidDetails: { subject: SITE(), publicKey: k.publicKey, privateKey: k.privateKey } });
+  return webpush.sendNotification(sub, JSON.stringify({ title: it.t, body: it.b, tag: it.id, go: it.go || '' }), { TTL: 3 * 3600, topic: 'studystarx', urgency: 'high', timeout: 8000, vapidDetails: { subject: SITE(), publicKey: k.publicKey, privateKey: k.privateKey } });
 }
 const gone = e => e && (e.statusCode === 404 || e.statusCode === 410);
 async function forget(id) { await S.cmd('DEL', 'sf:push:' + id); await S.cmd('ZREM', DUE, id); }
@@ -72,6 +72,11 @@ async function run() {
         else await forget(id);
         const it = due.filter(i => now - i.at < LATE).pop(); // only the newest, never a pile of old ones
         if (!it) return;
+        // A hard limit whatever the app asks for: at most 6 a day for one browser, and 20 minutes apart.
+        const dk = 'sf:pushday:' + id + ':' + Math.floor((now + 5.5 * 3600e3) / 864e5), gk = 'sf:pushgap:' + id;
+        if (!(await S.cmd('SET', gk, '1', 'NX', 'EX', 1200))) return;
+        const c = Number(await S.cmd('INCR', dk)) || 0; if (c === 1) await S.cmd('EXPIRE', dk, 90000);
+        if (c > 6) return;
         try { await send(r.sub, it); sent++; } catch (e) { failed++; if (gone(e)) await forget(id); else console.error('push', e && e.statusCode, e && e.message); }
       }));
     }
