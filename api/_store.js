@@ -123,15 +123,18 @@ function sessionAt(req) {
   return readSession(req, true) || 0;
 }
 function readSession(req, when) {
-  const h = String(req.headers.authorization || '');
-  let tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
-  // No token from the page (Safari can wipe page storage): fall back to the sign-in cookie this server set.
-  if (!tok) { const m = /(?:^|;\s*)sf_s=([A-Za-z0-9_.-]+)/.exec(String(req.headers.cookie || '')); if (m) tok = m[1]; }
-  const [body, sig] = tok.split('.');
-  if (!body || !sig) return null;
-  const want = crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
-  if (want.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(want), Buffer.from(sig))) return null;
-  try { const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); return p.exp > Date.now() ? (when ? Number(p.i) || 0 : p.e) : null; } catch (e) { return null; }
+  const h = String(req.headers.authorization || ''), toks = [];
+  if (h.startsWith('Bearer ')) toks.push(h.slice(7).trim());
+  // The sign-in cookie is the second chance: when the page has no token (Safari can wipe page storage) or an old one.
+  const m = /(?:^|;\s*)sf_s=([A-Za-z0-9_.-]+)/.exec(String(req.headers.cookie || '')); if (m) toks.push(m[1]);
+  for (const tok of toks) {
+    const [body, sig] = tok.split('.');
+    if (!body || !sig) continue;
+    const want = crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
+    if (want.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(want), Buffer.from(sig))) continue;
+    try { const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); if (p.exp > Date.now()) return when ? Number(p.i) || 0 : p.e; } catch (e) {}
+  }
+  return null;
 }
 
 const userKey = email => 'sf:user:' + email;
