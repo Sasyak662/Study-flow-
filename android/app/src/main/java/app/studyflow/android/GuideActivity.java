@@ -130,8 +130,9 @@ public class GuideActivity extends Activity {
         java.text.Collator order = java.text.Collator.getInstance(); order.setStrength(java.text.Collator.SECONDARY);
         TreeMap<String, String> apps = new TreeMap<>((x, y) -> { int d = order.compare(x.split("\u0000")[0], y.split("\u0000")[0]); return d != 0 ? d : x.compareTo(y); });
         try {
-            for (PackageInfo pi : pm.getPackagesHoldingPermissions(new String[]{perm}, 0)) {
-                if (pi.applicationInfo == null) continue;
+            // every app that asks for this permission, switched on or not (just like the real list)
+            for (PackageInfo pi : pm.getInstalledPackages(PackageManager.GET_PERMISSIONS)) {
+                if (pi.applicationInfo == null || pi.requestedPermissions == null || !java.util.Arrays.asList(pi.requestedPermissions).contains(perm)) continue;
                 if (pi.applicationInfo.uid < 10000) continue; // the phone's own parts (Settings, SIM) are not in this list
                 boolean system = (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
                 if (system && pm.getLaunchIntentForPackage(pi.packageName) == null) continue;
