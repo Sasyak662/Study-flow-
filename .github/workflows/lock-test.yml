@@ -51,5 +51,5 @@ jobs:
         if: always()
         run: |
           cd shots && git init -q && git config user.name bot && git config user.email bot@users.noreply.github.com
-          S="${{ github.event.inputs.script }}"; B=lock-test-${{ matrix.api }}; [ "$S" = popuptest.sh ] && B=popup-test-${{ matrix.api }}; [ "$S" = splittest.sh ] && B=split-test-${{ matrix.api }}; git checkout -q -b $B && git add . && git commit -q -m "lock test ${{ github.run_number }}"
+          S="${{ github.event.inputs.script }}"; B=lock-test-${{ matrix.api }}; [ "$S" = popuptest.sh ] && B=popup-test-${{ matrix.api }}; [ "$S" = splittest.sh ] && B=split-test-${{ matrix.api }}; [ "$S" = guidetest.sh ] && B=guide-test-${{ matrix.api }}; git checkout -q -b $B && git add . && git commit -q -m "lock test ${{ github.run_number }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B

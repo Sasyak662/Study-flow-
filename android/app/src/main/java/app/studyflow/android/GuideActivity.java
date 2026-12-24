@@ -2,266 +2,257 @@ package app.studyflow.android;
 
 import android.app.Activity;
 import android.app.PictureInPictureParams;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.Rational;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
- * Small floating "how to" video (picture-in-picture, like Regain) shown while the student is in Android Settings
- * turning on a Focus Lock permission. It shows the Settings list with a finger tapping the StudyStarx switch.
- * When the permission is on, it says "Done" and brings StudyStarx back by itself.
+ * Shows how to turn on a permission. First a big card: a moving picture of this phone's Settings page and the steps in
+ * words. "Open Settings" then shrinks the picture into a small floating window that stays on top of the real page.
+ * When the permission is on it says "Done" and brings StudyStarx back by itself.
  */
 public class GuideActivity extends Activity {
     static final String EXTRA_WHICH = "which", EXTRA_TARGET = "target";
     private final Handler h = new Handler(Looper.getMainLooper());
-    private String which = "usage";
+    private String which = "usage", style = "stock";
     private Intent target;
-    private boolean launched = false, finished = false;
-    private View dot, knob, track;
-    private TextView stepLbl;
-    private int step = 0, meIndex = 0, total = 0;
-    private String mode = "list", prevName = null;
-    private android.widget.ScrollView scroller;
-    private View meRow, accFirst;
-    private View makeSwitch() {
-        FrameLayout sw = new FrameLayout(this);
-        track = new View(this); track.setBackground(round(0xFFC9CDD8, 99));
-        sw.addView(track, new FrameLayout.LayoutParams(dp(34), dp(20), Gravity.CENTER_VERTICAL));
-        knob = new View(this); GradientDrawable k = new GradientDrawable(); k.setShape(GradientDrawable.OVAL); k.setColor(0xFFFFFFFF); knob.setBackground(k);
-        FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER_VERTICAL); kp.leftMargin = dp(2);
-        sw.addView(knob, kp);
-        return sw;
-    }
-    /** Centre of a view inside the guide's frame. */
-    private float[] at(View v) {
-        int[] a = new int[2], f = new int[2]; v.getLocationInWindow(a); ((View) dot.getParent()).getLocationInWindow(f);
-        return new float[]{a[0] - f[0] + v.getWidth() / 2f - dp(13), a[1] - f[1] + v.getHeight() / 2f - dp(13)};
-    }
+    private boolean floating = false, finished = false, english = true;
+    private GuideView view;
+    private LinearLayout card, list;
+    private FrameLayout root, holder;
+    private Resources sys;
 
     private int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density); }
-    private GradientDrawable round(int color, float r) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(r)); return g; }
+    private static GradientDrawable round(int color, float r) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(r); return g; }
     private TextView tv(String s, int color, float size, boolean bold) { TextView t = new TextView(this); t.setText(s); t.setTextColor(color); t.setTextSize(size); if (bold) t.setTypeface(Typeface.DEFAULT_BOLD); return t; }
 
-    private String title() {
-        switch (which) {
-            case "overlay": return "Display over other apps";
-            case "acc": return "Accessibility";
-            default: return "Usage access";
-        }
-    }
     private boolean granted() {
         switch (which) {
             case "overlay": return Lock.hasOverlay(this);
             case "acc": return Lock.serviceEnabled(this);
+            case "media": return MediaWatch.enabled(this);
+            case "appinfo": return false;
             default: return Lock.hasUsage(this);
         }
     }
 
+    // ---------------------------------------------------------------- what this phone's Settings look like
+    /** Which kind of Settings app this phone has. The pages are laid out differently on each. */
+    static String styleOf(String maker) {
+        String m = String.valueOf(maker).toLowerCase(Locale.ROOT);
+        if (m.contains("oneplus") || m.contains("oppo") || m.contains("realme")) return "oplus";
+        if (m.contains("samsung")) return "samsung";
+        if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) return "xiaomi";
+        if (m.contains("vivo") || m.contains("iqoo")) return "vivo";
+        return "stock";
+    }
+    /** The phone's own words for something, in the phone's language, read from its Settings app. */
+    private String word(String fallback, String... names) {
+        if (sys != null) for (String n : names) try {
+            int id = sys.getIdentifier(n, "string", "com.android.settings");
+            if (id != 0) { String s = sys.getString(id).replaceAll("<[^>]+>", "").trim(); if (!s.isEmpty() && !s.contains("%") && s.length() < 60) return s; }
+        } catch (Exception ignored) {}
+        return fallback;
+    }
+    private String known(String oplusWords, String fallback, String... names) { return english && "oplus".equals(style) ? oplusWords : word(fallback, names); }
+
+    private void build() {
+        view.steps.clear();
+        PackageManager pm = getPackageManager();
+        view.appName = "StudyStarx";
+        try { view.appIcon = pm.getApplicationIcon(getPackageName()); view.version = pm.getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
+        view.tAll = word("All", "filter_all_apps_short", "accessibility_all"); if (english) view.tAll = "All";
+        view.tYes = word("Allowed", "app_permission_summary_allowed"); view.tNo = word("Not allowed", "app_permission_summary_not_allowed");
+        if ("overlay".equals(which)) {
+            String title = known("Display over other apps", "samsung".equals(style) ? "Appear on top" : "Display over other apps", "draw_overlay", "system_alert_window_settings");
+            String label = known("Display over other apps", "samsung".equals(style) ? "Appear on top" : "Allow display over other apps", "permit_draw_overlay");
+            list(title, label, "android.permission.SYSTEM_ALERT_WINDOW");
+        } else if ("media".equals(which)) {
+            String title = word("Notification access", "manage_notification_access_title"), label = word("Allow notification access", "notification_access_detail_switch");
+            if (Build.VERSION.SDK_INT >= 30) {
+                GuideView.Page g = page(title, label, "");
+                view.steps.add(new GuideView.Step(g, GuideView.SWITCH, "Turn on this switch", label));
+            } else rows(title, new String[]{"StudyStarx"}, 0, "Tap StudyStarx");
+            view.steps.add(new GuideView.Step(dialog("Allow notification access for StudyStarx?"), GuideView.TAP, "Tap " + q(word("Allow", "allow")), ""));
+        } else if ("appinfo".equals(which)) {
+            GuideView.Page a = page(word("App info", "application_info_label"), word("Allow restricted settings", "app_restricted_settings_lockscreen_title_menu", "allow_restricted_settings"), ""); a.kind = GuideView.MENU; a.row = 0;
+            GuideView.Page b = page(a.title, a.label, ""); b.kind = GuideView.MENU; b.row = 1;
+            view.steps.add(new GuideView.Step(a, GuideView.TAP, "Tap the 3 dots", "At the top right"));
+            view.steps.add(new GuideView.Step(b, GuideView.TAP, "Tap this", a.label));
+        } else if ("acc".equals(which)) {
+            String title = word("Accessibility", "accessibility_settings"), group = word("samsung".equals(style) ? "Installed apps" : "Downloaded apps", "user_installed_services_category_title", "accessibility_menu_item_settings_downloaded");
+            rows(title, new String[]{group}, 0, "Scroll down to " + q(group));
+            rows(group, new String[]{"StudyStarx Focus Lock"}, 0, "Tap StudyStarx Focus Lock");
+            GuideView.Page g = page("StudyStarx Focus Lock", "Use StudyStarx Focus Lock", "");
+            view.steps.add(new GuideView.Step(g, GuideView.SWITCH, "Turn on the switch", ""));
+            view.steps.add(new GuideView.Step(dialog("Allow StudyStarx Focus Lock to have full control of your device?"), GuideView.TAP, "Tap " + q(word("Allow", "accessibility_dialog_button_allow", "allow")), ""));
+        } else {
+            String title = known("Usage access", "Usage access", "usage_access", "usage_access_title"), label = known("Permit access to app usage data", "samsung".equals(style) ? "Usage data access" : "Permit usage access", "permit_usage_access");
+            // Android 10 and newer open StudyStarx's own page straight away; older phones open the list
+            if (Build.VERSION.SDK_INT >= 29) view.steps.add(new GuideView.Step(page(title, label, "This is already StudyStarx’s own page. There is only one switch."), GuideView.SWITCH, "Turn on this switch", label));
+            else list(title, label, "android.permission.PACKAGE_USAGE_STATS");
+        }
+    }
+    private static String q(String s) { return "“" + s + "”"; }
+    private GuideView.Page page(String title, String label, String note) { GuideView.Page g = new GuideView.Page(); g.kind = GuideView.PAGE; g.title = title; g.label = label; g.note = note; return g; }
+    private GuideView.Page dialog(String title) { GuideView.Page g = page(title, "", ""); g.kind = GuideView.DIALOG; g.ok = word("Allow", "accessibility_dialog_button_allow", "allow"); g.no = word("Deny", "accessibility_dialog_button_deny", "deny"); return g; }
+    private void rows(String title, String[] names, int hot, String text) { GuideView.Page g = page(title, "", ""); g.kind = GuideView.ROWS; for (String n : names) g.rows.add(n); g.row = hot; view.steps.add(new GuideView.Step(g, GuideView.TAP, text, "")); }
+
+    /** The phone's real list: its own apps with their icons, in the same order, so the student sees where StudyStarx is. */
+    private void list(String title, String label, String perm) {
+        PackageManager pm = getPackageManager(); GuideView.Page g = page(title, label, ""); g.kind = GuideView.LIST;
+        g.tabs = "oplus".equals(style); g.inline = "samsung".equals(style) || "vivo".equals(style);
+        java.text.Collator order = java.text.Collator.getInstance(); order.setStrength(java.text.Collator.SECONDARY);
+        TreeMap<String, String> apps = new TreeMap<>((x, y) -> { int d = order.compare(x.split("\u0000")[0], y.split("\u0000")[0]); return d != 0 ? d : x.compareTo(y); });
+        try {
+            for (PackageInfo pi : pm.getPackagesHoldingPermissions(new String[]{perm}, 0)) {
+                if (pi.applicationInfo == null) continue;
+                boolean system = (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+                if (system && pm.getLaunchIntentForPackage(pi.packageName) == null) continue;
+                apps.put(pm.getApplicationLabel(pi.applicationInfo) + "\u0000" + pi.packageName, pi.packageName);
+            }
+        } catch (Exception ignored) {}
+        if (!apps.containsValue(getPackageName())) apps.put("StudyStarx\u0000" + getPackageName(), getPackageName());
+        String before = null, prev = null;
+        for (Map.Entry<String, String> e : apps.entrySet()) {
+            boolean me = e.getValue().equals(getPackageName()); String name = e.getKey().split("\u0000")[0];
+            if (me) { g.me = g.apps.size(); before = prev; }
+            android.graphics.drawable.Drawable ic = null; try { ic = pm.getApplicationIcon(e.getValue()); } catch (Exception ignored) {}
+            g.apps.add(new GuideView.App(name, ic, me)); prev = name;
+        }
+        if (g.apps.size() > 5) view.steps.add(new GuideView.Step(g, GuideView.SCROLL, "Scroll to StudyStarx", before == null ? "Near the top" : "It’s just below " + before));
+        if (g.inline) view.steps.add(new GuideView.Step(g, GuideView.SWITCH, "Turn on the switch", "Next to StudyStarx"));
+        else {
+            view.steps.add(new GuideView.Step(g, GuideView.TAP, "Tap StudyStarx", ""));
+            view.steps.add(new GuideView.Step(page(title, label, ""), GuideView.SWITCH, "Turn on this switch", label));
+        }
+    }
+
+    // ---------------------------------------------------------------- the card
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        which = String.valueOf(getIntent().getStringExtra(EXTRA_WHICH));
-        target = getIntent().getParcelableExtra(EXTRA_TARGET);
-        FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(0xFF0C1124);
-        frame.setPadding(dp(8), dp(8), dp(8), dp(8));
-        LinearLayout screen = new LinearLayout(this);
-        screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setBackground(round(0xFFF1F2F6, 14));
-        screen.setPadding(dp(12), dp(12), dp(12), dp(12));
-        screen.addView(tv(title(), 0xFF1A1C22, 15, true));
-        // What the guide shows = what the phone really shows next:
-        //  - "page": Android opens StudyStarx's own page straight away (Usage access on Android 10+): just the switch
-        //  - "list": Android opens a list of apps (Display over other apps, older Usage access): the phone's REAL list,
-        //            in the same order, scrolled down to StudyStarx so the student knows exactly where it is
-        //  - "acc":  Accessibility: "Installed apps", then StudyStarx Focus Lock, then the switch
-        mode = "acc".equals(which) ? "acc" : ("usage".equals(which) && Build.VERSION.SDK_INT >= 29) ? "page" : "list";
-        if ("list".equals(mode)) {
-            String perm = "overlay".equals(which) ? "android.permission.SYSTEM_ALERT_WINDOW" : "android.permission.PACKAGE_USAGE_STATS";
-            java.util.TreeMap<String, String> apps = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            android.content.pm.PackageManager pm = getPackageManager();
-            try {
-                for (android.content.pm.PackageInfo pi : pm.getPackagesHoldingPermissions(new String[]{perm}, 0)) {
-                    if (pi.applicationInfo == null) continue;
-                    boolean sys = (pi.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
-                    if (sys && pm.getLaunchIntentForPackage(pi.packageName) == null && !pi.packageName.equals(getPackageName())) continue;
-                    apps.put(String.valueOf(pm.getApplicationLabel(pi.applicationInfo)) + "\u0000" + pi.packageName, pi.packageName);
-                }
-            } catch (Exception ignored) {}
-            if (!apps.containsValue(getPackageName())) apps.put("StudyStarx\u0000" + getPackageName(), getPackageName());
-            scroller = new android.widget.ScrollView(this); scroller.setVerticalScrollBarEnabled(false);
-            LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
-            int idx = 0; String before = null;
-            for (java.util.Map.Entry<String, String> en : apps.entrySet()) {
-                String pkg = en.getValue(), label = en.getKey().split("\u0000")[0];
-                boolean me = pkg.equals(getPackageName());
-                LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL);
-                r.setBackground(round(me ? 0xFFE6EEFF : 0xFFFFFFFF, 10)); r.setPadding(dp(10), dp(8), dp(10), dp(8));
-                android.widget.ImageView ic = new android.widget.ImageView(this);
-                try { ic.setImageDrawable(pm.getApplicationIcon(pkg)); } catch (Exception e) { ic.setBackground(round(0xFFD9DCE4, 6)); }
-                r.addView(ic, new LinearLayout.LayoutParams(dp(20), dp(20)));
-                TextView n = tv(label, 0xFF1A1C22, 12.5f, me); n.setPadding(dp(10), 0, 0, 0); n.setSingleLine(true);
-                r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-                if (me) { r.addView(makeSwitch(), new LinearLayout.LayoutParams(dp(34), dp(20))); meRow = r; meIndex = idx; prevName = before; }
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(6);
-                col.addView(r, lp);
-                before = label; idx++;
-            }
-            total = idx;
-            scroller.addView(col);
-            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1f); sp.topMargin = dp(4); sp.bottomMargin = dp(54);
-            screen.addView(scroller, sp);
-        } else if ("page".equals(mode)) {
-            LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setBackground(round(0xFFFFFFFF, 10)); r.setPadding(dp(10), dp(10), dp(10), dp(10));
-            TextView n = tv("Permit access to app usage data", 0xFF1A1C22, 12.5f, false);
-            r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-            r.addView(makeSwitch(), new LinearLayout.LayoutParams(dp(34), dp(20)));
-            meRow = r;
-            TextView app = tv("StudyStarx", 0xFF1A1C22, 14, true); app.setGravity(Gravity.CENTER); app.setPadding(0, dp(14), 0, dp(10));
-            screen.addView(app);
-            screen.addView(r, new LinearLayout.LayoutParams(-1, -2));
-        } else {
-            String[] names = {"Installed apps", "StudyStarx Focus Lock"};
-            for (int i = 0; i < 2; i++) {
-                LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL);
-                r.setBackground(round(0xFFFFFFFF, 10)); r.setPadding(dp(10), dp(10), dp(10), dp(10));
-                TextView n = tv(names[i], 0xFF1A1C22, 13, i == 1); r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-                if (i == 1) { r.addView(makeSwitch(), new LinearLayout.LayoutParams(dp(34), dp(20))); meRow = r; } else { r.addView(tv("\u203A", 0xFF8A8F9E, 16, false)); accFirst = r; }
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8);
-                screen.addView(r, lp);
-            }
+        Intent in = getIntent();
+        which = String.valueOf(in.getStringExtra(EXTRA_WHICH)); target = in.getParcelableExtra(EXTRA_TARGET);
+        style = in.getStringExtra("style") != null ? in.getStringExtra("style") : styleOf(Build.MANUFACTURER + " " + Build.BRAND);
+        english = "en".equals(Locale.getDefault().getLanguage());
+        try { sys = createPackageContext("com.android.settings", 0).getResources(); } catch (Exception ignored) {}
+        view = new GuideView(this);
+        view.dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (in.hasExtra("dark")) view.dark = in.getBooleanExtra("dark", false);
+        build();
+
+        root = new FrameLayout(this); root.setBackgroundColor(0xFF060D26);
+        card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setBackground(round(0xFF0F1B45, dp(28))); card.setClipToOutline(true);
+        holder = new FrameLayout(this); card.addView(holder, new LinearLayout.LayoutParams(-1, 0, 1f));
+        holder.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(dp(20), dp(18), dp(20), dp(4));
+        for (int i = 0; i < view.steps.size(); i++) {
+            GuideView.Step s = view.steps.get(i);
+            LinearLayout r = new LinearLayout(this); r.setPadding(0, 0, 0, dp(12)); r.setGravity(Gravity.CENTER_VERTICAL);
+            TextView n = tv(String.valueOf(i + 1), 0xFF17181C, 15, true); n.setGravity(Gravity.CENTER); n.setBackground(round(0xFFFFC21A, dp(14))); r.addView(n, new LinearLayout.LayoutParams(dp(28), dp(28)));
+            LinearLayout w = new LinearLayout(this); w.setOrientation(LinearLayout.VERTICAL); w.setPadding(dp(14), 0, 0, 0);
+            w.addView(tv(s.text, 0xFFFFFFFF, 18, true)); if (!s.sub.isEmpty()) w.addView(tv(s.sub, 0xFFB9C7F2, 14.5f, false));
+            r.addView(w, new LinearLayout.LayoutParams(0, -2, 1f)); list.addView(r);
         }
-        frame.addView(screen, new FrameLayout.LayoutParams(-1, -1));
-        dot = new View(this);
-        GradientDrawable d = new GradientDrawable(); d.setShape(GradientDrawable.OVAL); d.setColor(0x402459E0); d.setStroke(dp(2), 0xFF2459E0); dot.setBackground(d);
-        frame.addView(dot, new FrameLayout.LayoutParams(dp(26), dp(26)));
-        stepLbl = tv("", 0xFFFFFFFF, 14, true);
-        stepLbl.setGravity(Gravity.CENTER); stepLbl.setLineSpacing(0, 1.05f);
-        stepLbl.setBackground(round(0xFF2459E0, 12)); stepLbl.setPadding(dp(10), dp(8), dp(10), dp(8));
-        frame.addView(stepLbl, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        ((FrameLayout.LayoutParams) stepLbl.getLayoutParams()).setMargins(dp(6), 0, dp(6), dp(6));
-        setContentView(frame);
-        h.post(anim);
-        h.postDelayed(check, 800);
+        card.addView(list);
+        TextView go = tv("Open Settings", 0xFF17181C, 18, true); go.setGravity(Gravity.CENTER); go.setBackground(round(0xFFFFC21A, dp(28))); go.setClickable(true); go.setFocusable(true); go.setOnClickListener(v -> openSettings());
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, dp(56)); gp.setMargins(dp(20), dp(4), dp(20), 0); card.addView(go, gp);
+        TextView no = tv("Not now", 0xFFB9C7F2, 16, false); no.setGravity(Gravity.CENTER); no.setClickable(true); no.setFocusable(true); no.setOnClickListener(v -> back());
+        card.addView(no, new LinearLayout.LayoutParams(-1, dp(50)));
+        root.addView(card, new FrameLayout.LayoutParams(-1, -1));
+        root.setOnApplyWindowInsetsListener((v, x) -> { if (!floating) margins(x.getSystemWindowInsetTop(), x.getSystemWindowInsetBottom()); return x; });
+        margins(dp(28), dp(16));
+        setContentView(root);
+        if (in.hasExtra("freeze")) { view.freeze = in.getIntExtra("freeze", 0); view.freezeAt = in.getFloatExtra("at", .5f); }
+        if (in.getBooleanExtra("small", false)) { floating = true; look(); } // tests
+        h.post(light); h.postDelayed(check, 800);
+    }
+    private void margins(int top, int bottom) { ((FrameLayout.LayoutParams) card.getLayoutParams()).setMargins(dp(14), top + dp(10), dp(14), bottom + dp(10)); card.requestLayout(); }
+
+    /** Lights up the written step that the picture is showing. */
+    private final Runnable light = new Runnable() { @Override public void run() {
+        if (finished) return; int c = view.current(); for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setAlpha(i == c ? 1f : .5f); h.postDelayed(this, 150);
+    } };
+
+    /** Big card or small floating picture. */
+    private void look() {
+        view.small = floating; ViewGroup was = (ViewGroup) view.getParent(); if (was != null) was.removeView(view);
+        card.setVisibility(floating ? View.GONE : View.VISIBLE);
+        (floating ? root : holder).addView(view, new FrameLayout.LayoutParams(-1, -1)); view.restart();
     }
 
-    /** The tap animation: 1) find StudyStarx 2) tap it 3) the switch turns on. Repeats until the permission is on. */
-    private final Runnable anim = new Runnable() {
-        @Override public void run() {
-            if (finished || knob == null || meRow == null) return;
-            View root = (View) dot.getParent();
-            if (root.getWidth() == 0) { h.postDelayed(this, 100); return; }
-            String sw = "overlay".equals(which) ? "Allow display over other apps" : "Permit usage access";
-            dot.animate().cancel(); dot.setScaleX(1f); dot.setScaleY(1f);
-            if ("page".equals(mode)) {
-                step = step % 2 + 1;
-                stepLbl.setText(step == 1 ? "Your StudyStarx page is open" : "Turn on \u201CPermit access to app usage data\u201D");
-                if (step == 1) { setSwitch(false); float[] p = at(meRow); dot.setX(p[0] - dp(60)); dot.setY(p[1] + dp(40)); }
-                else { float[] p = at(track); dot.animate().x(p[0]).y(p[1]).setDuration(700).withEndAction(() -> { tapPulse(); setSwitch(true); }).start(); }
-                h.postDelayed(this, step == 2 ? 2600 : 1400);
-                return;
-            }
-            if ("acc".equals(mode)) {
-                step = step % 3 + 1;
-                stepLbl.setText(step == 1 ? "Step 1 of 3\nTap \u201CInstalled apps\u201D (or \u201CDownloaded apps\u201D)" : step == 2 ? "Step 2 of 3\nTap \u201CStudyStarx Focus Lock\u201D" : "Step 3 of 3\nTurn it on, then tap Allow");
-                if (step == 1) { setSwitch(false); float[] p = at(accFirst); dot.setX(p[0]); dot.setY(p[1] + dp(30)); dot.animate().y(p[1]).setDuration(600).withEndAction(GuideActivity.this::tapPulse).start(); }
-                else if (step == 2) { float[] p = at(meRow); dot.animate().x(p[0]).y(p[1]).setDuration(700).withEndAction(GuideActivity.this::tapPulse).start(); }
-                else { setSwitch(true); }
-                h.postDelayed(this, step == 3 ? 2400 : 1900);
-                return;
-            }
-            // list: scroll down to StudyStarx, tap it, turn the switch on
-            step = step % 3 + 1;
-            String where = prevName != null ? "It comes after \u201C" + prevName + "\u201D" : "It\u2019s near the top";
-            stepLbl.setText(step == 1 ? "Step 1 of 3 \u00B7 Scroll down to StudyStarx\n" + where
-                    : step == 2 ? "Step 2 of 3 \u00B7 Tap StudyStarx" : "Step 3 of 3 \u00B7 Turn on \u201C" + sw + "\u201D");
-            if (step == 1) {
-                setSwitch(false);
-                scroller.scrollTo(0, 0);
-                float[] p0 = at(scroller); dot.setX(p0[0]); dot.setY(p0[1] + scroller.getHeight() / 3f);
-                // a finger swiping up while the list scrolls down to StudyStarx
-                int y = Math.max(0, meRow.getTop() - scroller.getHeight() / 2 + meRow.getHeight() / 2);
-                android.animation.ObjectAnimator.ofInt(scroller, "scrollY", 0, y).setDuration(Math.min(2600, 600 + y * 3L)).start();
-                dot.animate().y(p0[1] - scroller.getHeight() / 4f).setDuration(Math.min(2600, 600 + y * 3L)).start();
-                h.postDelayed(this, Math.min(3400, 1400 + y * 3L));
-            } else if (step == 2) {
-                float[] p = at(meRow); dot.animate().x(p[0] - dp(40)).y(p[1]).setDuration(600).withEndAction(GuideActivity.this::tapPulse).start();
-                h.postDelayed(this, 1700);
-            } else {
-                float[] p = at(track); dot.animate().x(p[0]).y(p[1]).setDuration(500).withEndAction(() -> { tapPulse(); setSwitch(true); }).start();
-                h.postDelayed(this, 2600);
-            }
-        }
-    };
-    private void tapPulse() { dot.animate().scaleX(.7f).scaleY(.7f).setDuration(140).withEndAction(() -> dot.animate().scaleX(1f).scaleY(1f).setDuration(160).start()).start(); }
-    private void setSwitch(boolean on) {
-        track.setBackground(round(on ? 0xFF2459E0 : 0xFFC9CDD8, 99));
-        knob.animate().translationX(on ? dp(14) : 0).setDuration(220).start();
+    private void openSettings() {
+        if (floating || finished) return; floating = true; look();
+        boolean pip = false;
+        if (Build.VERSION.SDK_INT >= 26) try {
+            PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(5, 6));
+            Rect r = new Rect(); if (holder.getGlobalVisibleRect(r)) b.setSourceRectHint(r);
+            pip = enterPictureInPictureMode(b.build());
+        } catch (Exception ignored) {}
+        final boolean ok = pip;
+        h.postDelayed(() -> {
+            try { if (target != null) startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} }
+            if (!ok) finish(); // this phone has floating windows switched off: the card was already read
+        }, pip ? 350 : 0);
+        h.postDelayed(() -> { if (!finished && floating) { finished = true; finishAndRemoveTask(); } }, 300_000);
     }
+    private void back() {
+        if (finished) return; finished = true;
+        try { startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)); } catch (Exception ignored) {}
+        finishAndRemoveTask();
+    }
+    @Override public void onBackPressed() { back(); }
 
     /** When the permission is on: say "Done" and bring StudyStarx back. */
-    private final Runnable check = new Runnable() {
-        @Override public void run() {
-            if (finished) return;
-            if (granted()) {
-                finished = true;
-                stepLbl.setText("Done ✓"); stepLbl.setBackground(round(0xFF1F9D63, 99)); setSwitch(true);
-                h.postDelayed(() -> {
-                    try { startActivity(new Intent(GuideActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)); } catch (Exception ignored) {}
-                    finishAndRemoveTask();
-                }, 900);
-                return;
-            }
-            h.postDelayed(this, 700);
-        }
-    };
+    private final Runnable check = new Runnable() { @Override public void run() {
+        if (finished) return;
+        if (granted() && view.freeze < 0) { view.done = true; view.invalidate(); h.postDelayed(GuideActivity.this::back, 900); return; }
+        h.postDelayed(this, 700);
+    } };
 
-    @Override protected void onResume() {
-        super.onResume();
-        if (launched) return;
-        launched = true;
-        // shrink into a small floating window first, then open the Settings page underneath it
-        if (Build.VERSION.SDK_INT >= 26) {
-            try { enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio("list".equals(mode) ? new Rational(3, 5) : new Rational(3, 4)).build()); } catch (Exception ignored) {}
-        }
-        h.postDelayed(() -> {
-            if (target != null) try { startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) {
-                try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
-            }
-        }, 350);
-        // stop showing the guide after 3 minutes
-        h.postDelayed(() -> { if (!finished) { finished = true; finishAndRemoveTask(); } }, 180_000);
-    }
-
-    /** Tapping the floating video makes it big: close it and go back to StudyStarx instead. */
-    @Override public void onPictureInPictureModeChanged(boolean pip, android.content.res.Configuration c) {
+    /** Made big again: show the full card with the steps. Closed with its X: just stop. */
+    @Override public void onPictureInPictureModeChanged(boolean pip, Configuration c) {
         super.onPictureInPictureModeChanged(pip, c);
-        if (!pip && launched && !finished) {
-            finished = true;
-            try { startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Exception ignored) {}
-            finishAndRemoveTask();
-        }
+        if (pip || finished || !floating) return;
+        h.postDelayed(() -> { if (finished) return; if (hasWindowFocus()) { floating = false; look(); } else { finished = true; finishAndRemoveTask(); } }, 500);
     }
-
     @Override protected void onDestroy() { finished = true; h.removeCallbacksAndMessages(null); super.onDestroy(); }
 
-    /** Open a Settings page with the floating guide on top (falls back to just Settings on old phones). */
-    static boolean open(android.content.Context c, String which, Intent settings) {
-        if (Build.VERSION.SDK_INT < 26 || !("usage".equals(which) || "overlay".equals(which) || "acc".equals(which))) return false;
+    /** Opens the guide for a Settings page. Returns false when there is no guide for it (then just open Settings). */
+    static boolean open(Context c, String which, Intent settings) {
+        if (Build.VERSION.SDK_INT < 26 || !java.util.Arrays.asList("usage", "overlay", "acc", "media", "appinfo").contains(which)) return false;
         try {
-            Intent g = new Intent(c, GuideActivity.class).putExtra(EXTRA_WHICH, which).putExtra(EXTRA_TARGET, settings)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
-            c.startActivity(g);
+            if ("acc".equals(which)) { // asks Settings to scroll to StudyStarx and light it up, where the phone supports it
+                String me = new android.content.ComponentName(c, BlockService.class).flattenToString(); Bundle b = new Bundle(); b.putString(":settings:fragment_args_key", me);
+                settings.putExtra(":settings:fragment_args_key", me).putExtra(":settings:show_fragment_args", b);
+            }
+            c.startActivity(new Intent(c, GuideActivity.class).putExtra(EXTRA_WHICH, which).putExtra(EXTRA_TARGET, settings).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
             return true;
         } catch (Exception e) { return false; }
     }
