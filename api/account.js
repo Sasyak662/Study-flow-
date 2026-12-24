@@ -257,6 +257,47 @@ module.exports = async function handler(req, res) {
       await S.setJSON(key, u); await S.cmd('DEL', 'sf:reset:' + tok);
       return S.send(res, 200, { token: S.signSession(email), ...(await me(email, u)) });
     }
+    // Sign in with a code sent to the email: no password and no Google window needed. Works for every account,
+    // also ones made with Google (both prove the same thing: this person owns the email address).
+    if (action === 'code_request' || action === 'code_login') {
+      const email = cleanEmail(body.email);
+      if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
+      if (!isTest(email) && !mailOn()) return S.send(res, 503, { error: 'Codes by email are not switched on yet.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
+      const lk = 'sf:lcode:' + email;
+      if (action === 'code_request') {
+        const rk = 'sf:lrate:' + email, rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
+        const nk = 'sf:lrateip:' + ip, nn = Number(await S.cmd('INCR', nk)) || 0; if (nn === 1) await S.cmd('EXPIRE', nk, 3600);
+        if (rn > 5) return S.send(res, 429, { error: 'Too many codes for this email. Try again in an hour.' });
+        if (nn > 30) return S.send(res, 429, { error: 'Too many codes from this network. Try again in an hour.' });
+        const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
+        await S.cmd('SET', lk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
+        if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
+        try { await sendMail(email, 'Your StudyStarx code: ' + code, '<p>Your StudyStarx sign-in code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works once, for 10 minutes. Never share it: StudyStarx will not ask you for it. If you did not try to sign in, you can ignore this email.</p>'); }
+        catch (e) { console.error('login code mail', e && e.message); await S.cmd('DEL', lk); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
+        return S.send(res, 200, { needCode: true });
+      }
+      const given = String(body.code || '').replace(/\D/g, '');
+      let v = null; try { v = JSON.parse(await S.cmd('GET', lk) || 'null'); } catch (e) {}
+      if (!v) return S.send(res, 400, { error: 'That code has expired. Ask for a new one.', codeExpired: true });
+      if (given.length !== 6 || !safeEq(await scrypt(given, v.s), v.h)) {
+        await S.cmd('INCR', 'sf:ipfail:' + ip); await S.cmd('EXPIRE', 'sf:ipfail:' + ip, 900);
+        v.n = (v.n || 0) + 1;
+        if (v.n >= 5) { await S.cmd('DEL', lk); return S.send(res, 400, { error: 'Too many wrong codes. Ask for a new one.', codeExpired: true }); }
+        await S.cmd('SET', lk, JSON.stringify(v), 'EX', 600);
+        return S.send(res, 400, { error: 'That code is not right. Check the email and try again.', badCode: true });
+      }
+      await S.cmd('DEL', lk);
+      const key = S.userKey(email);
+      let u = await S.getJSON(key);
+      if (!u) {
+        const sk = 'sf:signup:' + ip, sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600);
+        if (sn > 10) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' });
+        await S.cmd('SET', key, JSON.stringify({ created: Date.now(), plusUntil: null }), 'NX');
+        u = await S.getJSON(key);
+      }
+      return S.send(res, 200, { token: S.signSession(email), google: !!u.google, ...(await me(email, u)) });
+    }
     if (action === 'signup' || action === 'login' || action === 'recover') {
       const email = cleanEmail(body.email), pw = String(body.password || '');
       if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
@@ -298,13 +339,13 @@ module.exports = async function handler(req, res) {
       }
       const u = await S.getJSON(key);
       if (action === 'login') {
-        if (u && !u.hash) return S.send(res, 401, { error: 'This account uses Sign in with Google. Press “Continue with Google”.' });
+        if (u && !u.hash) return S.send(res, 401, { error: 'This account has no password. Press “Email me a code”, or “Continue with Google”.' });
         if (!u || !safeEq(await scrypt(pw, u.salt), u.hash)) { await noteFail(email, ip); return S.send(res, 401, { error: 'Email or password is incorrect.' }); }
         return S.send(res, 200, { token: S.signSession(email), ...(await me(email, u)) });
       }
       // recover: the one-time recovery code shown at sign-up resets the password
       const code = String(body.recoveryCode || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
-      if (u && !u.codeHash) return S.send(res, 401, { error: 'This account uses Sign in with Google. Press “Continue with Google”.' });
+      if (u && !u.codeHash) return S.send(res, 401, { error: 'This account has no password. Press “Email me a code”, or “Continue with Google”.' });
       if (!u || !code || !safeEq(await scrypt(code, u.codeSalt), u.codeHash)) { await noteFail(email, ip); return S.send(res, 401, { error: 'That recovery code does not match this email.' }); }
       const fresh = newCode();
       u.salt = crypto.randomBytes(16).toString('hex'); u.hash = await scrypt(pw, u.salt); u.pwAt = Date.now();
@@ -322,8 +363,9 @@ module.exports = async function handler(req, res) {
     }
     const email = S.readSession(req);
     if (!email) return S.send(res, 401, { error: 'Please log in again.', signedOut: true });
-    const u = await S.getJSON(S.userKey(email));
-    if (!u) return S.send(res, 401, { error: 'This account no longer exists.', signedOut: true });
+    let u = await S.getJSON(S.userKey(email));
+    if (!u) { await new Promise(r => setTimeout(r, 400)); u = await S.getJSON(S.userKey(email)); } // ask twice before saying an account is gone
+    if (!u) { console.error('account missing for a valid session', action); return S.send(res, 401, { error: 'This account no longer exists.', signedOut: true }); }
     if (u.pwAt && S.sessionAt(req) < u.pwAt) return S.send(res, 401, { error: 'Your password was changed. Please log in again.', signedOut: true });
 
     // Record the student's (or parent's) agreement to the Privacy Policy and Terms
