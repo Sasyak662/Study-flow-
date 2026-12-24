@@ -655,7 +655,10 @@ public class MainActivity extends Activity {
             if (!trusted()) return false;
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
             android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            return nm == null || Build.VERSION.SDK_INT < 24 || nm.areNotificationsEnabled();
+            if (nm == null || Build.VERSION.SDK_INT < 24) return true;
+            if (!nm.areNotificationsEnabled()) return false;
+            if (Build.VERSION.SDK_INT >= 26) { android.app.NotificationChannel ch = nm.getNotificationChannel(Lock.CH_NUDGE); if (ch != null && ch.getImportance() == android.app.NotificationManager.IMPORTANCE_NONE) return false; }
+            return true;
         }
         @JavascriptInterface public void askNotify() {
             if (!trusted()) return;
@@ -750,6 +753,7 @@ public class MainActivity extends Activity {
             if (!trusted()) return;
             Lock.nudge(MainActivity.this, title == null ? "StudyStarx" : title, body == null ? "" : body);
         }
+        @JavascriptInterface public String remindInfo() { return trusted() ? Reminders.info(MainActivity.this) : "{}"; }
         @JavascriptInterface public void scheduleReminders(String json) {
             if (!trusted()) return; Reminders.schedule(MainActivity.this, json); }
         @JavascriptInterface public void updateWidget(int mins, String status) {

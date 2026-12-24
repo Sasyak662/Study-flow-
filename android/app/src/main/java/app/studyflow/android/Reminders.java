@@ -41,14 +41,38 @@ public class Reminders extends BroadcastReceiver {
                 if (at <= now) continue;
                 int code = 5000 + (o.optString("id", String.valueOf(k)).hashCode() & 0x7ffff);
                 PendingIntent pi = intent(c, code, o.optString("title", "Time to study"), o.optString("body", ""), key(o));
-                if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-                else am.set(AlarmManager.RTC_WAKEUP, at, pi);
+                set(am, at, pi);
                 codes.append(code).append(',');
                 n++;
             }
             p(c).edit().putString("json", json).putString("codes", codes.toString()).apply();
         } catch (Exception ignored) {}
         ReminderJob.keep(c);
+    }
+
+    /** On the minute when the phone allows it (always, once StudyStarx may run in the background), otherwise as near as it lets us. */
+    static boolean exact(AlarmManager am) { return Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms(); }
+    private static void set(AlarmManager am, long at, PendingIntent pi) {
+        try {
+            if (Build.VERSION.SDK_INT < 23) am.setExact(AlarmManager.RTC_WAKEUP, at, pi);
+            else if (exact(am)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); }
+    }
+
+    /** What the Settings page shows: the next reminder, the last one that was really shown, and what may delay them. */
+    static String info(Context c) {
+        JSONObject o = new JSONObject();
+        try {
+            long now = System.currentTimeMillis(), next = 0; int n = 0; String t = "";
+            JSONArray a = new JSONArray(p(c).getString("json", "[]"));
+            for (int k = 0; k < a.length(); k++) { long at = a.getJSONObject(k).optLong("at", 0); if (at <= now) continue; n++; if (next == 0 || at < next) { next = at; t = a.getJSONObject(k).optString("title", ""); } }
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            o.put("count", n); o.put("next", next); o.put("title", t); o.put("last", p(c).getLong("shownAt", 0)); o.put("lastTitle", p(c).getString("shown", ""));
+            o.put("exact", am != null && exact(am)); o.put("battery", Lock.batteryOk(c));
+            if (Build.VERSION.SDK_INT >= 28) { android.app.ActivityManager m = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE); o.put("limited", m != null && m.isBackgroundRestricted()); }
+        } catch (Exception ignored) {}
+        return o.toString();
     }
 
     private static String key(JSONObject o) { return o.optString("id", "") + "@" + o.optLong("at", 0); }
@@ -64,6 +88,7 @@ public class Reminders extends BroadcastReceiver {
             p(c).edit().putString("done", b.toString().trim()).commit();
         }
         Lock.nudge(c, title, body);
+        p(c).edit().putLong("shownAt", System.currentTimeMillis()).putString("shown", title == null ? "" : title).apply();
     }
 
     /** Some phones delay or drop alarms to save battery. This shows the newest reminder that was missed in the last
