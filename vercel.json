@@ -22,6 +22,9 @@
     },
     "api/quizbank.js": {
       "maxDuration": 60
+    },
+    "api/push.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
@@ -109,6 +112,12 @@
       "source": "/q/:id",
       "destination": "/?sq=:id",
       "permanent": false
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/push",
+      "schedule": "0 2 * * *"
     }
   ]
 }

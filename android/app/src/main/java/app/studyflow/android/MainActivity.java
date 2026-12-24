@@ -653,8 +653,9 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public boolean notifyOn() {
             if (!trusted()) return false;
-            if (Build.VERSION.SDK_INT >= 33) return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
-            return true;
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            return nm == null || Build.VERSION.SDK_INT < 24 || nm.areNotificationsEnabled();
         }
         @JavascriptInterface public void askNotify() {
             if (!trusted()) return;
@@ -664,9 +665,29 @@ public class MainActivity extends Activity {
                         Lock.p(MainActivity.this).edit().putBoolean("asked_notif", true).apply();
                         requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
                     } else {
-                        try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (Exception ignored) {}
+                        openNotifySettings();
                     }
-                }
+                } else if (!notifyOn()) openNotifySettings();
+            });
+        }
+        private void openNotifySettings() {
+            try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); }
+            catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {} }
+        }
+        /** Opens the phone maker's "start by itself" list, where some phones stop apps from sending reminders. */
+        @JavascriptInterface public void openAutostart() {
+            if (!trusted()) return;
+            runOnUiThread(() -> {
+                String[][] all = {
+                    {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+                    {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+                    {"com.oplus.safecenter", "com.oplus.safecenter.startupapp.StartupAppListActivity"},
+                    {"com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"},
+                    {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+                    {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}
+                };
+                for (String[] x : all) try { startActivity(new Intent().setComponent(new android.content.ComponentName(x[0], x[1]))); return; } catch (Exception ignored) {}
+                try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
             });
         }
         @JavascriptInterface public void openAccessibility() {

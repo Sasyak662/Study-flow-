@@ -1,7 +1,7 @@
 // StudyStarx service worker: the app page is fetched fresh (up to 0.6s);
 // if the network is very slow the saved copy opens and the fresh one is saved for next time;
 // the last good copy is used only when the device is offline. API calls are never cached.
-const CACHE = 'studyflow-v162';
+const CACHE = 'studyflow-v163';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/three-r128.min.js', '/gltf-loader-r128.js',
   '/fonts/inter-latin-400-normal.woff2', '/fonts/inter-latin-500-normal.woff2', '/fonts/inter-latin-600-normal.woff2', '/fonts/inter-latin-700-normal.woff2', '/fonts/inter-latin-800-normal.woff2',
   '/intro-chime2.mp3', '/intro-bg-p2.jpg', '/intro-p6.mp4', '/intro-bg-l2.jpg', '/fonts/nunito-latin-700-normal.woff2', '/fonts/nunito-latin-800-normal.woff2', '/fonts/nunito-latin-900-normal.woff2'];
@@ -59,10 +59,16 @@ self.addEventListener('fetch', e => {
 // app code files have a fingerprint in their name; keep only the newest 40 so old versions don't pile up
 function trimJs(c) { c.keys().then(ks => { const js = ks.filter(k => new URL(k.url).pathname.startsWith('/js/')); if (js.length > 40) js.slice(0, js.length - 40).forEach(k => c.delete(k)); }).catch(() => {}); }
 
+// Reminders sent by the server: shown even when StudyStarx is closed.
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Time to study', { body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag || 'sf', data: { go: d.go || '' } }));
+});
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const go = String((e.notification.data || {}).go || '').replace(/[^a-z]/g, '');
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) { if ('focus' in c) return c.focus(); }
-    return self.clients.openWindow('/?go=focus');
+    for (const c of list) { if ('focus' in c) { if (go) c.postMessage({ type: 'sf-go', go }); return c.focus(); } }
+    return self.clients.openWindow(go ? '/?go=' + go : '/');
   }));
 });
