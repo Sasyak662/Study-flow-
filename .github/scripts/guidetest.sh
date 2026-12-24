@@ -9,7 +9,7 @@ G="adb shell am start -S -n $P/.GuideActivity"
 snap(){ sleep 3; adb exec-out screencap -p > "shots/$1.png"; }
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 # still moments of the picture, as each phone maker lays it out
-for st in oplus samsung xiaomi stock; do
+for st in oplus samsung stock; do
   $G --es which overlay --es style $st --ei freeze 0 --ef at 0.95; snap "card-overlay-$st"
   $G --es which overlay --es style $st --ez small true --ei freeze 1 --ef at 0.5; snap "small-overlay-$st"
 done
