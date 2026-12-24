@@ -11,4 +11,10 @@
         <item name="android:statusBarColor">#14513F</item>
         <item name="android:windowBackground">@drawable/blocked_bg</item>
     </style>
+    <style name="GuideTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
 </resources>

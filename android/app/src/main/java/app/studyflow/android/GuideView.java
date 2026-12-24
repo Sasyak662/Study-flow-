@@ -56,7 +56,7 @@ public class GuideView extends View {
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c);
         if (steps.isEmpty() || getWidth() == 0) return;
-        W = small ? 212 : 330; float k = getWidth() / W; H = getHeight() / k;
+        W = small ? 292 : 330; float k = getWidth() / W; H = getHeight() / k;
         c.save(); c.scale(k, k);
         bg = dark ? 0xFF000000 : 0xFFF2F3F7; card = dark ? 0xFF1C1C1F : 0xFFFFFFFF; ink = dark ? 0xFFF1F1F4 : 0xFF17181C; dim = dark ? 0xFF9A9BA3 : 0xFF7D808A; line = dark ? 0x1FFFFFFF : 0x14000000;
         c.drawColor(bg);
@@ -64,7 +64,7 @@ public class GuideView extends View {
         if (freeze >= 0) { i = current(); f = freezeAt; }
         else { long n = now(); while (i < steps.size() - 1 && n >= dur(steps.get(i))) { n -= dur(steps.get(i)); i++; } f = (float) n / dur(steps.get(i)); }
         Step s = steps.get(i);
-        float cap = small ? 58 : 0; // the caption bar in the floating window
+        float cap = small ? 50 : 0; // the caption bar in the floating window
         boolean fresh = i == 0 || steps.get(i - 1).page != s.page;
         c.save(); c.clipRect(0, 0, W, H - cap);
         if (fresh && f < .1f && freeze < 0) c.translate((1 - ease(f / .1f)) * W * .35f, 0); // a new page slides in, like on the phone
@@ -81,7 +81,8 @@ public class GuideView extends View {
     private void page(Canvas c, Step s, float f, float h) {
         Page g = s.page; float y = small ? 8 : 12; float hd = small ? 38 : 44;
         tgt.setEmpty();
-        if (g.kind != DIALOG) { back(c, 20, y + hd / 2); text(c, g.title, 40, y + hd / 2, small ? 17 : 18, ink, true, W - 40 - (g.kind == MENU ? 44 : 12)); }
+        if (small && g.kind != MENU) hd = 0; // the floating strip shows only what to tap
+        else if (g.kind != DIALOG) { back(c, 20, y + hd / 2); text(c, g.title, 40, y + hd / 2, small ? 17 : 18, ink, true, W - 40 - (g.kind == MENU ? 44 : 12)); }
         y += hd;
         switch (g.kind) {
             case LIST: list(c, s, f, y, h); break;
@@ -94,7 +95,7 @@ public class GuideView extends View {
 
     private void list(Canvas c, Step s, float f, float y, float h) {
         Page g = s.page; float rh = small ? 50 : 54, m = small ? 8 : 14;
-        if (g.tabs) {
+        if (g.tabs && !small) {
             float th = small ? 30 : 34; box(c, m, y, W - m, y + th, 15, card);
             float w = (W - 2 * m) / 3; box(c, m + 3, y + 3, m + w - 3, y + th - 3, 12, dark ? 0xFF3A3A40 : 0xFFE9EAEF);
             String[] t = {tAll, tYes, tNo};
@@ -166,11 +167,11 @@ public class GuideView extends View {
 
     private void dialog(Canvas c, Step s, float h) {
         c.drawColor(0x66000000); Page g = s.page; float m = small ? 10 : 18;
-        tx.setTextSize(small ? 16 : 18); tx.setTypeface(Typeface.DEFAULT_BOLD); List<String> ls = wrap(g.title, W - 2 * m - 36, 4);
-        float lh = small ? 21 : 24, bh = 24 + ls.size() * lh + 74, y = Math.max(8, h / 2 - bh / 2);
+        tx.setTextSize(small ? 16 : 18); tx.setTypeface(Typeface.DEFAULT_BOLD); List<String> ls = wrap(g.title, W - 2 * m - 36, small ? 1 : 4);
+        float lh = small ? 21 : 24, bh = small ? 88 : 24 + ls.size() * lh + 74, y = Math.max(6, h / 2 - bh / 2);
         box(c, m, y, W - m, y + bh, 22, card);
-        for (int i = 0; i < ls.size(); i++) center(c, ls.get(i), W / 2, y + 28 + i * lh, small ? 16 : 18, ink, true, W);
-        float by = y + bh - 54, mid = W / 2;
+        for (int i = 0; i < ls.size(); i++) center(c, ls.get(i), W / 2, y + (small ? 19 : 28) + i * lh, small ? 16 : 18, ink, true, W);
+        float by = y + bh - (small ? 50 : 54), mid = W / 2;
         box(c, m + 12, by, mid - 5, by + 40, 20, dark ? 0xFF303036 : 0xFFECEDF2); center(c, g.no, (m + 12 + mid - 5) / 2, by + 20, 14.5f, dim, false, mid - m - 24);
         box(c, mid + 5, by, W - m - 12, by + 40, 20, BLUE); center(c, g.ok, (mid + 5 + W - m - 12) / 2, by + 20, 14.5f, 0xFFFFFFFF, true, mid - m - 24);
         ring(c, mid + 5, by, W - m - 12, by + 40, 20); tgt.set(mid + 5, by, W - m - 12, by + 40);
