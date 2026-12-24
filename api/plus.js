@@ -4,11 +4,12 @@
 //   {action:'verify', plink}                    -> {plan, plusUntil, ...}
 //   {action:'offer'}                            -> {offer, prices, regular, fresh, canPlay}
 //   {action:'claim', pct:300|500|800}           -> stores the welcome-game result (rupees off yearly) once per account
-//   {action:'focusreward'}                      -> Focus Lock reward: 50% off the first month for 24 hours, once per account
+//   {action:'focusreward'}                      -> Focus Lock reward: the first month for ₹250 for 24 hours, once per account
 // Welcome offer: the Find the Star game result (₹300/₹500/₹800 off the regular yearly price) lasts 48 hours
 // from the moment it is claimed. After that the regular price applies. The price is decided here, never by the app.
 // Needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and the Redis/KV env vars.
 const S = require('./_store.js');
+const E = require('./_offers.js'); // offers through the year, and the ₹250-a-month floor
 const PLANS = {
   monthly: { amount: Number(process.env.PLUS_MONTHLY_INR || 249), days: 31, label: 'StudyStarx Plus (1 month)' },
   quarterly: { amount: Number(process.env.PLUS_QUARTERLY_INR || 649), days: 93, label: 'StudyStarx Plus (3 months)' },
@@ -41,9 +42,9 @@ const regNow = () => Object.assign({}, saleOn() ? REG_OLD : REG_NEW);
 // Welcome-offer prices by card won (the card shows the rupees off the yearly price; the
 // 3-month and monthly plans get the same share off). Regular is never more than ₹800 above these.
 const OFFER = {
-  800: { monthly: 249, quarterly: 649, annual: 2999 },
-  500: { monthly: 279, quarterly: 729, annual: 3299 },
-  300: { monthly: 299, quarterly: 779, annual: 3499 }
+  800: E.floor({ monthly: 289, quarterly: 819, annual: 3199 }),
+  500: E.floor({ monthly: 309, quarterly: 849, annual: 3499 }),
+  300: E.floor({ monthly: 329, quarterly: 879, annual: 3699 })
 };
 // Christmas: the game decides the price. The star card gets the Christmas price (the best one);
 // the other cards get a smaller discount; anyone who has not played pays the normal price.
@@ -52,7 +53,8 @@ const OFFER_SALE = {
   500: { monthly: 309, quarterly: 729, annual: 3199 },
   300: { monthly: 319, quarterly: 779, annual: 3499 }
 };
-const tiersNow = () => (saleOn() ? OFFER_SALE : OFFER);
+// A card won during Christmas keeps its Christmas price for its full 48 hours, even just after the offer ends.
+const tiersNow = u => (saleOn() || (u && u.offer && +u.offer.at < SALE.endsAt) ? OFFER_SALE : OFFER);
 const OLD = { 60: 800, 50: 500, 40: 300 }; // results saved by v58 (percent cards)
 const OFFER_MS = 48 * 3600e3;
 function offerOf(u) {
@@ -63,27 +65,47 @@ function offerOf(u) {
   const endsAt = saleOn() ? Math.max(SALE.endsAt, (+o.at || 0) + OFFER_MS) : (+o.at || 0) + OFFER_MS;
   return { pct, endsAt, active: Date.now() < endsAt, xmas: saleOn() };
 }
-// Focus Lock welcome reward (after a student's first 45-minute focus): half price on the first month, for 24 hours.
+// Focus Lock welcome reward (after a student's first 45-minute focus): the lowest price we ever charge on one month, for 24 hours.
 const FOCUS_MS = 24 * 3600e3;
 function focusOf(u) {
   const f = u && u.focusOffer;
   if (!f || !f.at) return null;
   const endsAt = +f.at + FOCUS_MS;
-  return { endsAt, active: Date.now() < endsAt && !f.used, price: Math.round(REG.monthly / 2), regular: REG.monthly };
+  return { endsAt, active: Date.now() < endsAt && !f.used, price: E.FLOOR, regular: REG.monthly };
+}
+// The offer that everyone gets right now (Christmas 2026 is won in the game, so it is not in here).
+const eventNow = () => (saleOn() ? null : E.current());
+// Offers never add up: the student simply pays the lowest price that is open to them.
+function best(u, plan) {
+  const list = [{ from: 'regular', price: REG[plan] }];
+  const e = eventNow(), o = offerOf(u), f = plan === 'monthly' ? focusOf(u) : null;
+  if (e) list.push({ from: 'event', price: e.prices[plan], endsAt: e.endsAt });
+  if (o && o.active) list.push({ from: 'welcome', price: tiersNow(u)[o.pct][plan], endsAt: o.endsAt });
+  if (f && f.active) list.push({ from: 'focus', price: f.price, endsAt: f.endsAt });
+  return list.reduce((a, b) => (b.price < a.price || (b.price === a.price && (b.endsAt || 0) > (a.endsAt || Infinity)) ? b : a));
 }
 function priceOf(u, plan) {
-  if (plan === 'monthly') { const f = focusOf(u); if (f && f.active) return f.price; }
   if (!REG[plan]) return PLANS[plan] ? PLANS[plan].amount : 0;
-  const o = offerOf(u);
-  return o && o.active ? Math.min(REG[plan], tiersNow()[o.pct][plan]) : REG[plan];
+  return best(u, plan).price;
 }
+const PK = ['monthly', 'quarterly', 'annual'];
+const each = fn => PK.reduce((o, k) => (o[k] = fn(k), o), {});
+// What the app shows about the offer running now. auto: everyone gets it, no game needed.
+function saleInfo() {
+  if (saleOn()) return { name: SALE.name, icon: '🎄', auto: false, endsAt: SALE.endsAt, best: Object.assign({}, SALE.prices), after: Object.assign({}, REG_NEW) };
+  const e = eventNow();
+  return e ? { name: e.name, icon: e.icon, auto: true, endsAt: e.endsAt, best: e.prices, after: regNow() } : null;
+}
+// The next offer (within 14 days), so the app can set its "starts today" reminder. Not shown on the page.
+function comingInfo() { const c = E.coming(); return c ? { name: c.name, icon: c.icon, startsAt: c.startsAt, endsAt: c.endsAt, prices: c.prices, regular: Object.assign({}, REG_NEW) } : null; }
 function offerInfo(u) {
   return {
     offer: offerOf(u),
-    prices: { monthly: priceOf(u, 'monthly'), quarterly: priceOf(u, 'quarterly'), annual: priceOf(u, 'annual') },
+    prices: each(k => priceOf(u, k)),
+    why: each(k => { const b = best(u, k); return { from: b.from, endsAt: b.endsAt || null }; }),
     regular: regNow(),
-    sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, best: Object.assign({}, SALE.prices), after: Object.assign({}, REG_NEW) } : null,
-    tiers: tiersNow(),
+    sale: saleInfo(), coming: comingInfo(), floor: E.FLOOR,
+    tiers: tiersNow(u),
     focus: focusOf(u),
     canFocusReward: !u.focusOffer,
     fresh: Date.now() - (+u.created || 0) < 3 * 864e5,
@@ -96,7 +118,7 @@ module.exports = async function handler(req, res) {
   let body;
   try { body = await S.readBody(req, 20000); } catch (e) { return S.send(res, 400, { error: 'Invalid request.' }); }
   // Public: the prices anyone sees (no account needed), including the Christmas offer and its end time.
-  if (body && body.action === 'sale') return S.send(res, 200, { regular: regNow(), prices: regNow(), best: saleOn() ? Object.assign({}, SALE.prices) : null, sale: saleOn() ? { name: SALE.name, endsAt: SALE.endsAt, best: Object.assign({}, SALE.prices), after: Object.assign({}, REG_NEW) } : null });
+  if (body && body.action === 'sale') { const sl = saleInfo(); return S.send(res, 200, { regular: regNow(), prices: sl && sl.auto ? sl.best : regNow(), best: sl ? sl.best : null, sale: sl, coming: comingInfo(), tiers: tiersNow(), floor: E.FLOOR }); }
   const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!S.configured()) return S.send(res, 503, { error: 'Accounts are not switched on for this website yet, so Plus cannot be bought.' });
   const email = S.readSession(req);
@@ -158,7 +180,7 @@ module.exports = async function handler(req, res) {
         else u.plusUntil = Math.max(Date.now(), u.plusUntil || 0) + plan.days * 864e5;
         u.plusHistory = (u.plusHistory || []).concat({ plink, plan: j.notes.plus, at: Date.now() }).slice(-24);
         // the half-price first month can only be used once
-        if (j.notes.plus === 'monthly' && u.focusOffer && !u.focusOffer.used && Number(j.notes.amt) <= Math.round(REG.monthly / 2)) u.focusOffer.used = Date.now();
+        if (j.notes.plus === 'monthly' && u.focusOffer && !u.focusOffer.used && Number(j.notes.amt) <= E.FLOOR) u.focusOffer.used = Date.now();
         await S.setJSON(key, u);
         await S.grantYear(u, email);
       }
