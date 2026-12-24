@@ -22,7 +22,7 @@ public class Reminders extends BroadcastReceiver {
     }
 
     /** json: [{"id":"...","at":epochMillis,"title":"...","body":"..."}] — replaces every reminder set before. */
-    static void schedule(Context c, String json) {
+    static synchronized void schedule(Context c, String json) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         String old = p(c).getString("codes", "");
@@ -90,6 +90,8 @@ public class Reminders extends BroadcastReceiver {
         Lock.nudge(c, title, body);
         p(c).edit().putLong("shownAt", System.currentTimeMillis()).putString("shown", title == null ? "" : title).apply();
     }
+
+    static void again(Context c) { final Context a = c.getApplicationContext(); new Thread(() -> { try { schedule(a, p(a).getString("json", "[]")); } catch (Exception ignored) {} }).start(); }
 
     /** Some phones delay or drop alarms to save battery. This shows the newest reminder that was missed in the last
      *  3 hours, then sets the coming alarms again. */

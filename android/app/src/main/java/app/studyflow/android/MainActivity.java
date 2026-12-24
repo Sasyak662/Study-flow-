@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Reminders.again(this); // a force-stop wipes the phone's alarms: set them again as soon as the app opens, even offline
         Lock.channels(this);
         root = new FrameLayout(this);
         web = new WebView(this);
