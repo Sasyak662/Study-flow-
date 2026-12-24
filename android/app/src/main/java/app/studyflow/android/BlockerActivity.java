@@ -50,6 +50,8 @@ public class BlockerActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        String tg = getIntent().getStringExtra("guide"); // used by the emulator test: opens a permission the way the app does
+        if (tg != null) { GuideActivity.open(this, tg, new android.content.Intent("usage".equals(tg) ? android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS : android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); finish(); return; }
         d = getResources().getDisplayMetrics().density;
         chosen = Lock.blocked(this);
 

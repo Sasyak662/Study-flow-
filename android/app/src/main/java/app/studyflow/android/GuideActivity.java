@@ -32,20 +32,21 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Shows how to turn on a permission. First a big card: a moving picture of this phone's Settings page and the steps in
- * words. "Open Settings" then shrinks the picture into a small floating window that stays on top of the real page.
+ * Shows how to turn on a permission. The real Settings page opens straight away, and this card lies on top of it: a
+ * moving picture of that page and the steps in words. "Got it" shrinks the picture into a small floating window, and the
+ * student is already in the right place.
  * When the permission is on it says "Done" and brings StudyStarx back by itself.
  */
 public class GuideActivity extends Activity {
-    static final String EXTRA_WHICH = "which", EXTRA_TARGET = "target";
+    static final String EXTRA_WHICH = "which";
     private final Handler h = new Handler(Looper.getMainLooper());
     private String which = "usage", style = "stock";
-    private Intent target;
     private boolean floating = false, finished = false, english = true;
     private GuideView view;
     private LinearLayout card, list;
     private FrameLayout root, holder;
     private Resources sys;
+    private static final int DIM = 0xA6000000; // the real page stays visible behind the card
 
     private int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density); }
     private static GradientDrawable round(int color, float r) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(r); return g; }
@@ -158,17 +159,17 @@ public class GuideActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Intent in = getIntent();
-        which = String.valueOf(in.getStringExtra(EXTRA_WHICH)); target = in.getParcelableExtra(EXTRA_TARGET);
+        which = String.valueOf(in.getStringExtra(EXTRA_WHICH));
         style = in.getStringExtra("style") != null ? in.getStringExtra("style") : styleOf(Build.MANUFACTURER + " " + Build.BRAND);
         english = "en".equals(Locale.getDefault().getLanguage());
         try { sys = createPackageContext("com.android.settings", 0).getResources(); } catch (Exception ignored) {}
-        getWindow().setStatusBarColor(0xFF060D26); getWindow().setNavigationBarColor(0xFF060D26);
+        getWindow().setStatusBarColor(0); getWindow().setNavigationBarColor(0);
         view = new GuideView(this);
         view.dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (in.hasExtra("dark")) view.dark = in.getBooleanExtra("dark", false);
         build();
 
-        root = new FrameLayout(this); root.setBackgroundColor(0xFF060D26);
+        root = new FrameLayout(this); root.setBackgroundColor(DIM);
         card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setBackground(round(0xFF0F1B45, dp(28))); card.setClipToOutline(true);
         holder = new FrameLayout(this); card.addView(holder, new LinearLayout.LayoutParams(-1, 0, 1f));
         holder.addView(view, new FrameLayout.LayoutParams(-1, -1));
@@ -182,7 +183,7 @@ public class GuideActivity extends Activity {
             r.addView(w, new LinearLayout.LayoutParams(0, -2, 1f)); list.addView(r);
         }
         card.addView(list);
-        TextView go = tv("Open Settings", 0xFF17181C, 18, true); go.setGravity(Gravity.CENTER); go.setBackground(round(0xFFFFC21A, dp(28))); go.setClickable(true); go.setFocusable(true); go.setOnClickListener(v -> openSettings());
+        TextView go = tv("Got it", 0xFF17181C, 18, true); go.setGravity(Gravity.CENTER); go.setBackground(round(0xFFFFC21A, dp(28))); go.setClickable(true); go.setFocusable(true); go.setOnClickListener(v -> shrink());
         LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, dp(56)); gp.setMargins(dp(20), dp(4), dp(20), 0); card.addView(go, gp);
         TextView no = tv("Not now", 0xFFB9C7F2, 16, false); no.setGravity(Gravity.CENTER); no.setClickable(true); no.setFocusable(true); no.setOnClickListener(v -> back());
         card.addView(no, new LinearLayout.LayoutParams(-1, dp(50)));
@@ -194,7 +195,7 @@ public class GuideActivity extends Activity {
         if (in.getBooleanExtra("small", false)) { floating = true; look(); } // tests
         h.post(light); h.postDelayed(check, 800);
     }
-    private void margins(int top, int bottom) { ((FrameLayout.LayoutParams) card.getLayoutParams()).setMargins(dp(14), top + dp(10), dp(14), bottom + dp(10)); card.requestLayout(); }
+    private void margins(int top, int bottom) { ((FrameLayout.LayoutParams) card.getLayoutParams()).setMargins(dp(20), top + dp(56), dp(20), bottom + dp(20)); card.requestLayout(); }
 
     /** Lights up the written step that the picture is showing. */
     private final Runnable light = new Runnable() { @Override public void run() {
@@ -204,11 +205,12 @@ public class GuideActivity extends Activity {
     /** Big card or small floating picture. */
     private void look() {
         view.small = floating; ViewGroup was = (ViewGroup) view.getParent(); if (was != null) was.removeView(view);
-        card.setVisibility(floating ? View.GONE : View.VISIBLE);
+        card.setVisibility(floating ? View.GONE : View.VISIBLE); root.setBackgroundColor(floating ? 0 : DIM);
         (floating ? root : holder).addView(view, new FrameLayout.LayoutParams(-1, -1)); view.restart();
     }
 
-    private void openSettings() {
+    /** The real page is already open behind this card: get out of the way and stay as a small floating picture. */
+    private void shrink() {
         if (floating || finished) return; floating = true; look();
         boolean pip = false;
         if (Build.VERSION.SDK_INT >= 26) try {
@@ -216,12 +218,7 @@ public class GuideActivity extends Activity {
             Rect r = new Rect(); if (holder.getGlobalVisibleRect(r)) b.setSourceRectHint(r);
             pip = enterPictureInPictureMode(b.build());
         } catch (Exception ignored) {}
-        final boolean ok = pip;
-        h.postDelayed(() -> {
-            try { if (target != null) startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-            catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} }
-            if (!ok) finish(); // this phone has floating windows switched off: the card was already read
-        }, pip ? 350 : 0);
+        if (!pip) { finished = true; finishAndRemoveTask(); return; } // floating windows are switched off here: the card was already read
         h.postDelayed(() -> { if (!finished && floating) { finished = true; finishAndRemoveTask(); } }, 300_000);
     }
     private void back() {
@@ -254,7 +251,12 @@ public class GuideActivity extends Activity {
                 String me = new android.content.ComponentName(c, BlockService.class).flattenToString(); Bundle b = new Bundle(); b.putString(":settings:fragment_args_key", me);
                 settings.putExtra(":settings:fragment_args_key", me).putExtra(":settings:show_fragment_args", b);
             }
-            c.startActivity(new Intent(c, GuideActivity.class).putExtra(EXTRA_WHICH, which).putExtra(EXTRA_TARGET, settings).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+            Intent guide = new Intent(c, GuideActivity.class).putExtra(EXTRA_WHICH, which).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+            // Settings starts fresh, so an old page left open there never shows instead of the right one
+            settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            Intent plain = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            // both together: the right Settings page, with the steps on top of it
+            try { c.startActivities(new Intent[]{settings, guide}); } catch (android.content.ActivityNotFoundException e) { c.startActivity(plain); }
             return true;
         } catch (Exception e) { return false; }
     }
