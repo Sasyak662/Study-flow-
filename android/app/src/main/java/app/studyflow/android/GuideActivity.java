@@ -255,8 +255,10 @@ public class GuideActivity extends Activity {
             // Settings starts fresh, so an old page left open there never shows instead of the right one
             settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             Intent plain = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            // both together: the right Settings page, with the steps on top of it
-            try { c.startActivities(new Intent[]{settings, guide}); } catch (android.content.ActivityNotFoundException e) { c.startActivity(plain); }
+            // the right Settings page straight away...
+            try { c.startActivity(settings); } catch (android.content.ActivityNotFoundException e) { c.startActivity(plain); }
+            // ...and a moment later, when that page is up, the steps on top of it (sooner, and Settings covers them on Android 14+)
+            new Handler(Looper.getMainLooper()).postDelayed(() -> { try { c.startActivity(guide); } catch (Exception ignored) {} }, 650);
             return true;
         } catch (Exception e) { return false; }
     }
