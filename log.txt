@@ -1,0 +1,31 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1101 ms
+restarting adbd as root
+== closed app, no battery permission
+r.xml: 1 file pushed, 0 skipped. 1.9 MB/s (242 bytes in 0.000s)
+SELinux: Loaded file_contexts
+  saved: 1
+  alarm: window=0 window=0 window=0 
+  on the minute without the permission: 1
+  arrived after about 150 s
+PASS app closed
+== asleep phone, battery permission given
+r.xml: 1 file pushed, 0 skipped. 3.6 MB/s (242 bytes in 0.000s)
+SELinux: Loaded file_contexts
+  saved: 1
+  alarm: window=0 window=0 window=0 
+Now forced in to deep idle mode
+PASS asleep, on time
+Light state: OVERRIDE, deep state: IDLE
+== alarm dropped by the phone, back-up job
+r.xml: 1 file pushed, 0 skipped. 4.1 MB/s (242 bytes in 0.000s)
+SELinux: Loaded file_contexts
+  saved: 1
+  alarm: window=0 window=0 window=0 
+  after force stop (alarms gone): 0
+Running job [FORCED]
+PASS missed reminder shown by the back-up
+crashes 20
