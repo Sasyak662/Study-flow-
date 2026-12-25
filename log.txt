@@ -1,0 +1,41 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2462 ms
+== closed app, no battery permission
+r.xml: 1 file pushed, 0 skipped. 4.2 MB/s (242 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+  saved: 1
+  alarm: window=+1m24s511ms policyWhenElapsed: requester=+1m46s340ms app_standby=-6s341ms device_idle=-- battery_saver=-1s42ms policyWhenElapsed: requester=+1m46s340ms app_standby=-7s578ms device_idle=-- battery_saver=-7s578ms 
+  on the minute without the permission: 0
+  arrived after about 230 s
+PASS app closed
+== asleep phone, battery permission given
+r.xml: 1 file pushed, 0 skipped. 3.4 MB/s (242 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+  saved: 1
+  alarm: window=0 exactAllowReason=allow-listed policyWhenElapsed: requester=+1m48s311ms app_standby=-6s85ms device_idle=-- battery_saver=-1s48ms 
+Now forced in to deep idle mode
+PASS asleep, on time
+Light state: OVERRIDE, deep state: IDLE
+mForceModeManagerQuickDozeRequest: false
+mForceModeManagerOffBodyState: false
+== alarm dropped by the phone, back-up job
+r.xml: 1 file pushed, 0 skipped. 2.5 MB/s (242 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+  saved: 1
+  alarm: window=0 exactAllowReason=allow-listed policyWhenElapsed: requester=+48s648ms app_standby=-6s82ms device_idle=-- battery_saver=-1s43ms 
+  after force stop (alarms gone): 0
+Running job [FORCED]
+PASS missed reminder shown by the back-up
+crashes 2
