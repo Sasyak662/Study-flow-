@@ -1,4 +1,4 @@
-// StudyStarx free voice: Supertonic 3 (Supertone, OpenRAIL-M) running on the phone
+// StudyStarX free voice: Supertonic 3 (Supertone, OpenRAIL-M) running on the phone
 // through sherpa-onnx's WebAssembly text to speech (Apache-2.0, built by @3sln/donki-lle, MIT).
 // Files come from the jsDelivr npm CDN (free) and are kept in this browser's cache after the first download.
 const CDN = 'https://cdn.jsdelivr.net/npm/';

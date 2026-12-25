@@ -1,4 +1,4 @@
-// StudyStarx Plus: Razorpay payment, verified on the server, stored on the account.
+// StudyStarX Plus: Razorpay payment, verified on the server, stored on the account.
 // POST /api/plus (Bearer token)
 //   {action:'start', plan:'monthly'|'quarterly'|'annual'} -> {url}  (Razorpay payment link)
 //   {action:'verify', plink}                    -> {plan, plusUntil, ...}
@@ -11,11 +11,11 @@
 const S = require('./_store.js');
 const E = require('./_offers.js'); // offers through the year, and the ₹250-a-month floor
 const PLANS = {
-  monthly: { amount: Number(process.env.PLUS_MONTHLY_INR || 249), days: 31, label: 'StudyStarx Plus (1 month)' },
-  quarterly: { amount: Number(process.env.PLUS_QUARTERLY_INR || 649), days: 93, label: 'StudyStarx Plus (3 months)' },
-  annual: { amount: Number(process.env.PLUS_ANNUAL_INR_V2 || 2999), days: 366, label: 'StudyStarx Plus Yearly (1 year, 10,950 AI credits)' },
-  credits500: { amount: Number(process.env.CREDITS500_INR || 199), credits: 500, label: 'StudyStarx AI credits (500 questions)' },
-  credits1500: { amount: Number(process.env.CREDITS1500_INR || 499), credits: 1500, label: 'StudyStarx AI credits (1,500 questions)' }
+  monthly: { amount: Number(process.env.PLUS_MONTHLY_INR || 249), days: 31, label: 'StudyStarX Plus (1 month)' },
+  quarterly: { amount: Number(process.env.PLUS_QUARTERLY_INR || 649), days: 93, label: 'StudyStarX Plus (3 months)' },
+  annual: { amount: Number(process.env.PLUS_ANNUAL_INR_V2 || 2999), days: 366, label: 'StudyStarX Plus Yearly (1 year, 10,950 AI credits)' },
+  credits500: { amount: Number(process.env.CREDITS500_INR || 199), credits: 500, label: 'StudyStarX AI credits (500 questions)' },
+  credits1500: { amount: Number(process.env.CREDITS1500_INR || 499), credits: 1500, label: 'StudyStarX AI credits (1,500 questions)' }
 };
 
 // Regular prices (charged once the 48-hour welcome offer has ended, or if it was never claimed).
@@ -171,7 +171,7 @@ module.exports = async function handler(req, res) {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return S.send(res, 403, { error: 'We could not confirm this payment.' });
       const plan = PLANS[j.notes && j.notes.plus];
-      if (!plan || String(j.notes.email || '') !== email) return S.send(res, 403, { error: 'This payment is not for StudyStarx Plus on this account.' });
+      if (!plan || String(j.notes.email || '') !== email) return S.send(res, 403, { error: 'This payment is not for StudyStarX Plus on this account.' });
       const due = Number(j.notes.amt) || plan.amount; // amt is set by this server when the link is made
       if (j.status !== 'paid' || Number(j.amount_paid || 0) < due * 100) return S.send(res, 402, { error: 'The payment is not complete yet.' });
       const first = await S.cmd('SET', 'sf:plusused:' + plink, email, 'NX');

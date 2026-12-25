@@ -176,7 +176,7 @@ async function chaptersPhoto(req, res, b) {
   return send(res, 200, { subjects: out, notSyllabus: !!o.notSyllabus && !total });
 }
 /* ===== Chapters inside each topic =====
-   Students only add their big topics (typed or read from a syllabus photo). StudyStarx works out the chapters inside
+   Students only add their big topics (typed or read from a syllabus photo). StudyStarX works out the chapters inside
    each topic once, saves them per board + year + subject + topic, and every other student with the same topic gets
    them straight away (no AI used). */
 const tcKey = (syl, subject, grade, topic) => 'tc1:' + crypto.createHash('sha1').update([norm(syl), norm(subject), norm(grade), norm(topic)].join('|')).digest('hex');

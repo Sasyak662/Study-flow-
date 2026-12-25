@@ -1,7 +1,7 @@
-// StudyStarx service worker: the app page is fetched fresh (up to 0.6s);
+// StudyStarX service worker: the app page is fetched fresh (up to 0.6s);
 // if the network is very slow the saved copy opens and the fresh one is saved for next time;
 // the last good copy is used only when the device is offline. API calls are never cached.
-const CACHE = 'studyflow-v177';
+const CACHE = 'studyflow-v178';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/three-r128.min.js', '/gltf-loader-r128.js',
   '/fonts/inter-latin-400-normal.woff2', '/fonts/inter-latin-500-normal.woff2', '/fonts/inter-latin-600-normal.woff2', '/fonts/inter-latin-700-normal.woff2', '/fonts/inter-latin-800-normal.woff2',
   '/intro-chime2.mp3', '/intro-bg-p2.jpg', '/intro-p6.mp4', '/intro-bg-l2.jpg', '/fonts/nunito-latin-700-normal.woff2', '/fonts/nunito-latin-800-normal.woff2', '/fonts/nunito-latin-900-normal.woff2'];
@@ -82,7 +82,7 @@ self.addEventListener('fetch', e => {
   })));
 });
 
-// Reminders sent by the server: shown even when StudyStarx is closed.
+// Reminders sent by the server: shown even when StudyStarX is closed.
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (x) {}
   e.waitUntil(self.registration.showNotification(d.title || 'Time to study', { body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag || 'sf', data: { go: d.go || '' } }));

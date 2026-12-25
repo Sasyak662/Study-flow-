@@ -1,4 +1,4 @@
-// StudyStarx read-aloud: turns a short piece of text into natural speech with Gemini's AI voices.
+// StudyStarX read-aloud: turns a short piece of text into natural speech with Gemini's AI voices.
 // The API key lives ONLY in the GEMINI_API_KEY environment variable and is never sent to the browser.
 const S = require('./_store.js');
 

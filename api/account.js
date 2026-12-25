@@ -1,4 +1,4 @@
-// StudyStarx accounts and cloud sync.
+// StudyStarX accounts and cloud sync.
 // POST /api/account  { action, ... }
 //   signup  {email, password}                -> {token, email, recoveryCode, ...me}
 //   login   {email, password}                -> {token, ...me}
@@ -47,9 +47,9 @@ async function sendMail(to, subject, html) {
   const nodemailer = require('nodemailer');
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
   // A plain-text copy and a complete page: mail with only a scrap of HTML is more likely to be marked as spam.
-  const text = html.replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim() + '\n\nStudyStarx, the study app';
-  const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>StudyStarx</title></head><body style="margin:0;padding:24px;font:16px/1.5 Arial,sans-serif;color:#0d1b3d"><p style="font-weight:700;color:#1d4ed8">StudyStarx</p>' + html + '<p style="color:#5b6785;font-size:13px">StudyStarx, the study app. You got this email because this address was typed in StudyStarx.</p></body></html>';
-  await t.sendMail({ from: 'StudyStarx <' + user + '>', replyTo: user, to, subject, text, html: page });
+  const text = html.replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim() + '\n\nStudyStarX, the study app';
+  const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>StudyStarX</title></head><body style="margin:0;padding:24px;font:16px/1.5 Arial,sans-serif;color:#0d1b3d"><p style="font-weight:700;color:#1d4ed8">StudyStarX</p>' + html + '<p style="color:#5b6785;font-size:13px">StudyStarX, the study app. You got this email because this address was typed in StudyStarX.</p></body></html>';
+  await t.sendMail({ from: 'StudyStarX <' + user + '>', replyTo: user, to, subject, text, html: page });
 }
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
@@ -245,8 +245,8 @@ module.exports = async function handler(req, res) {
       if (u) {
         const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
         await S.cmd('SET', 'sf:rcode:' + email, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
-        const html = '<p>Your StudyStarx recovery code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>Type it in StudyStarx to choose a new password. It works once, for 10 minutes. Never share it: StudyStarx will not ask you for it. If you did not ask for this, you can ignore this email.</p>';
-        for (const to of [email].concat(u.recEmail && u.recOk ? [u.recEmail] : [])) { if (isTest(to)) continue; try { await sendMail(to, 'Your StudyStarx code: ' + code, html); } catch (e) { console.error('reset mail', e && e.message); } }
+        const html = '<p>Your StudyStarX recovery code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>Type it in StudyStarX to choose a new password. It works once, for 10 minutes. Never share it: StudyStarX will not ask you for it. If you did not ask for this, you can ignore this email.</p>';
+        for (const to of [email].concat(u.recEmail && u.recOk ? [u.recEmail] : [])) { if (isTest(to)) continue; try { await sendMail(to, 'Your StudyStarX code: ' + code, html); } catch (e) { console.error('reset mail', e && e.message); } }
       }
       return S.send(res, 200, { ok: true, sent: true }); // the same answer whether or not the account exists
     }
@@ -283,7 +283,7 @@ module.exports = async function handler(req, res) {
         const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
         await S.cmd('SET', lk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
         if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
-        try { await sendMail(email, 'Your StudyStarx code: ' + code, '<p>Your StudyStarx sign-in code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works once, for 10 minutes. Never share it: StudyStarx will not ask you for it. If you did not try to sign in, you can ignore this email.</p>'); }
+        try { await sendMail(email, 'Your StudyStarX code: ' + code, '<p>Your StudyStarX sign-in code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works once, for 10 minutes. Never share it: StudyStarX will not ask you for it. If you did not try to sign in, you can ignore this email.</p>'); }
         catch (e) { console.error('login code mail', e && e.message); await S.cmd('DEL', lk); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
         return S.send(res, 200, { needCode: true });
       }
@@ -328,7 +328,7 @@ module.exports = async function handler(req, res) {
           const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
           await S.cmd('SET', vk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
           if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
-          try { await sendMail(email, 'Your StudyStarx code: ' + code, '<p>Your StudyStarx sign-up code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not try to make a StudyStarx account, you can ignore this email.</p>'); }
+          try { await sendMail(email, 'Your StudyStarX code: ' + code, '<p>Your StudyStarX sign-up code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not try to make a StudyStarX account, you can ignore this email.</p>'); }
           catch (e) { console.error('code mail', e && e.message); await S.cmd('DEL', vk); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
           return S.send(res, 200, { needCode: true });
         }
@@ -388,7 +388,7 @@ module.exports = async function handler(req, res) {
     }
     // Change the password, or set the recovery email. Both need the current password.
     if (action === 'change_password' || action === 'recovery_set' || action === 'recovery_remove') {
-      if (!u.hash) return S.send(res, 400, { error: 'You sign in with Google, so this account has no StudyStarx password.' });
+      if (!u.hash) return S.send(res, 400, { error: 'You sign in with Google, so this account has no StudyStarX password.' });
       if (await tooManyFails(email, ip)) return S.send(res, 429, { error: 'Too many attempts. Wait 15 minutes and try again.' });
       const cur = String(body.password || '').slice(0, 200);
       if (!cur || !safeEq(await scrypt(cur, u.salt), u.hash)) { await noteFail(email, ip); return S.send(res, 400, { error: 'Your current password is not right.' }); }
@@ -416,7 +416,7 @@ module.exports = async function handler(req, res) {
       const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
       await S.cmd('SET', 'sf:rcode:' + email, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0, to: rec }), 'EX', 600);
       if (isTest(rec)) return S.send(res, 200, { needCode: true, testCode: code });
-      try { await sendMail(rec, 'Your StudyStarx code: ' + code, '<p>Your code to confirm this recovery email is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not ask for this, you can ignore this email.</p>'); }
+      try { await sendMail(rec, 'Your StudyStarX code: ' + code, '<p>Your code to confirm this recovery email is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not ask for this, you can ignore this email.</p>'); }
       catch (e) { console.error('recovery mail', e && e.message); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
       return S.send(res, 200, { needCode: true });
     }

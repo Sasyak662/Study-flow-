@@ -1,4 +1,4 @@
-// Study reminders for browsers and installed web apps: sent by the server, so they arrive when StudyStarx is closed.
+// Study reminders for browsers and installed web apps: sent by the server, so they arrive when StudyStarX is closed.
 // POST /api/push
 //   {action:'key'}                         -> {key}              public key the browser needs
 //   {action:'save', sub, items:[...]}      -> {ok, next}         replaces this browser's reminders (worked out in the app)
@@ -100,7 +100,7 @@ module.exports = async function handler(req, res) {
     const rk = 'sf:pushrate:' + (b.action === 'test' ? 't:' + id : ip), n = Number(await S.cmd('INCR', rk)) || 0; if (n === 1) await S.cmd('EXPIRE', rk, 3600);
     if (n > (b.action === 'test' ? 10 : 400)) return S.send(res, 429, { error: 'Too many tries. Wait a little and try again.' });
     if (b.action === 'test') {
-      try { await send(sub, { id: 'test', t: '🔔 Reminders work!', b: 'This came from StudyStarx itself, so reminders arrive even when the page is closed.', go: 'dashboard' }); return S.send(res, 200, { ok: true }); }
+      try { await send(sub, { id: 'test', t: '🔔 Reminders work!', b: 'This came from StudyStarX itself, so reminders arrive even when the page is closed.', go: 'dashboard' }); return S.send(res, 200, { ok: true }); }
       catch (e) { console.error('push test', e && e.statusCode, e && e.message); if (gone(e)) await forget(id); return S.send(res, 502, { error: 'The reminder could not be sent. Turn reminders off and on again.', gone: gone(e) }); }
     }
     if (b.action === 'save') {
