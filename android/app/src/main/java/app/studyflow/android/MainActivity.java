@@ -105,6 +105,9 @@ public class MainActivity extends Activity {
                 Uri u = r.getUrl();
                 String host = u.getHost() == null ? "" : u.getHost();
                 String scheme = u.getScheme() == null ? "" : u.getScheme();
+                // While paying: the bank's page opens inside Razorpay's window, and UPI links open GPay, PhonePe and others.
+                if (payOn && scheme.equals("https") && !r.isForMainFrame()) return false;
+                if (!scheme.equals("https") && !scheme.equals("http")) { openApp(u.toString()); return true; }
                 boolean ours = isOurHost(host);
                 boolean payment = host.equals("razorpay.com") || host.endsWith(".razorpay.com") || host.equals("accounts.google.com");
                 if (scheme.equals("https") && (ours || payment)) {
@@ -114,11 +117,33 @@ public class MainActivity extends Activity {
                 openOutside(u);
                 return true;
             }
-            @Override public void onPageStarted(WebView v, String url, Bitmap f) { curUrl = url; }
+            @Override public void onPageStarted(WebView v, String url, Bitmap f) { curUrl = url; if (payOn) setPay(false); }
             @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { curUrl = url; }
             @Override public void onPageFinished(WebView v, String url) { CookieManager.getInstance().flush(); tryAuth(); pushInsets(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            // Only while paying: the bank's own page (card OTP, net banking) opens in a sheet over the app and closes by itself.
+            @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gesture, android.os.Message msg) {
+                if (!payOn) return false;
+                closeBank();
+                WebView w = new WebView(MainActivity.this);
+                WebSettings ws = w.getSettings();
+                ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setAllowFileAccess(false); ws.setAllowContentAccess(false);
+                ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+                w.setWebViewClient(new WebViewClient() {
+                    @Override public boolean shouldOverrideUrlLoading(WebView x, WebResourceRequest q) {
+                        String sc = q.getUrl().getScheme();
+                        if ("https".equals(sc)) return false;
+                        if (!"http".equals(sc)) openApp(q.getUrl().toString());
+                        return true;
+                    }
+                });
+                w.setWebChromeClient(new WebChromeClient() { @Override public void onCloseWindow(WebView x) { closeBank(); } });
+                showBank(w);
+                ((WebView.WebViewTransport) msg.obj).setWebView(w);
+                msg.sendToTarget();
+                return true;
+            }
             // no grey "play" picture before the opening video starts
             @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
 
@@ -204,6 +229,55 @@ public class MainActivity extends Activity {
         return n != null && n.isConnected();
     }
 
+    // ---- Paying inside the app
+    volatile boolean payOn = false;
+    private android.app.Dialog bank; private WebView bankWeb;
+    private void showBank(WebView w) {
+        android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Material_Light_NoActionBar);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL); box.setBackgroundColor(0xFFFFFFFF); box.setFitsSystemWindows(true);
+        android.widget.TextView x = new android.widget.TextView(this);
+        x.setText("✕   Close payment page"); x.setTextSize(16); x.setTextColor(0xFFFFFFFF); x.setBackgroundColor(0xFF1D4ED8);
+        int g = (int) (16 * getResources().getDisplayMetrics().density); x.setPadding(g, g, g, g);
+        x.setOnClickListener(v -> closeBank());
+        box.addView(x, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        box.addView(w, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+        d.setContentView(box);
+        d.setOnKeyListener((di, code, ev) -> {
+            if (code != android.view.KeyEvent.KEYCODE_BACK) return false;
+            if (ev.getAction() == android.view.KeyEvent.ACTION_UP) { if (w.canGoBack()) w.goBack(); else closeBank(); }
+            return true;
+        });
+        d.setOnDismissListener(di -> { if (bankWeb == w) { bankWeb = null; bank = null; } w.post(() -> { try { box.removeView(w); w.destroy(); } catch (Exception ignored) {} }); });
+        bank = d; bankWeb = w;
+        try { d.show(); if (d.getWindow() != null) { d.getWindow().setLayout(-1, -1); d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE); } } catch (Exception ignored) {}
+    }
+    private void closeBank() { android.app.Dialog d = bank; if (d != null) try { d.dismiss(); } catch (Exception ignored) {} }
+    void setPay(boolean on) {
+        payOn = on;
+        runOnUiThread(() -> { try { web.getSettings().setSupportMultipleWindows(on); web.getSettings().setJavaScriptCanOpenWindowsAutomatically(on); } catch (Exception ignored) {} if (!on) closeBank(); });
+    }
+    /** Opens another app from a link (upi://, phonepe://, intent://...). A web page can only start a normal, public screen of that app. */
+    private void openApp(String url) {
+        try {
+            Intent i;
+            if (url.startsWith("intent:")) {
+                i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                i.addCategory(Intent.CATEGORY_BROWSABLE); i.setComponent(null); i.setSelector(null);
+                i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                String back = i.getStringExtra("browser_fallback_url");
+                try { startActivity(i); }
+                catch (ActivityNotFoundException e) { if (back != null && back.startsWith("https://")) openOutside(Uri.parse(back)); else noApp(); }
+                return;
+            }
+            Uri u = Uri.parse(url); String sc = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
+            if (sc.equals("file") || sc.equals("content") || sc.equals("javascript") || sc.equals("data")) return;
+            i = new Intent(Intent.ACTION_VIEW, u); i.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(i);
+        } catch (ActivityNotFoundException e) { noApp(); } catch (Exception ignored) {}
+    }
+    private void noApp() { if (payOn) android.widget.Toast.makeText(this, "That app isn't on this phone. Please choose another way to pay.", android.widget.Toast.LENGTH_LONG).show(); }
+
     private void openOutside(Uri u) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
     }
@@ -237,6 +311,10 @@ public class MainActivity extends Activity {
         try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode; } catch (Exception e) { return 28; }
     }
     boolean trusted() {
+        if (payOn) return false; // the bank's and Razorpay's pages are on the screen now
+        return onOurPage();
+    }
+    boolean onOurPage() {
         try { Uri u = Uri.parse(curUrl); return "https".equals(u.getScheme()) && isOurHost(u.getHost() == null ? "" : u.getHost()); } catch (Exception e) { return false; }
     }
     @Override
@@ -754,6 +832,8 @@ public class MainActivity extends Activity {
             if (!trusted()) return;
             Lock.nudge(MainActivity.this, title == null ? "StudyStarX" : title, body == null ? "" : body);
         }
+        /** The website tells the app when its payment window opens and closes. */
+        @JavascriptInterface public void payOpen(boolean on) { if (onOurPage()) setPay(on); }
         @JavascriptInterface public String remindInfo() { return trusted() ? Reminders.info(MainActivity.this) : "{}"; }
         @JavascriptInterface public void scheduleReminders(String json) {
             if (!trusted()) return; Reminders.schedule(MainActivity.this, json); }
