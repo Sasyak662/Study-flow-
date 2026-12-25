@@ -1,0 +1,16 @@
+=== after opening blocked app ===
+  mCurrentFocus=Window{80e5eb4 u0 com.android.dialer/com.android.dialer.main.impl.MainActivity}
+  mFocusedApp=ActivityRecord{8e2dae u0 com.android.dialer/.main.impl.MainActivity t11}
+  mCurrentFocus=Window{a722338 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}
+  mFocusedApp=ActivityRecord{5f7461c u0 app.studyflow.android/.BlockedActivity t10}
+    mOwnerUid=10132 showForAllUsers=false package=com.google.android.inputmethod.latin appop=NONE
+  Window #4 Window{a722338 u0 app.studyflow.android/app.studyflow.android.BlockedActivity}:
+    mOwnerUid=10167 showForAllUsers=false package=app.studyflow.android appop=NONE
+  Window #5 Window{fe03097 u0 app.studyflow.android/app.studyflow.android.MainActivity}:
+    mOwnerUid=10167 showForAllUsers=false package=app.studyflow.android appop=NONE
+  Window #6 Window{91ad747 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
+    mResumedActivity: ActivityRecord{73d9a56 u0 app.studyflow.android/.MainActivity t10}
+  ResumedActivity: ActivityRecord{73d9a56 u0 app.studyflow.android/.MainActivity t10}
+=== unblocked app ===
+  mCurrentFocus=Window{80e5eb4 u0 com.android.dialer/com.android.dialer.main.impl.MainActivity}
+  mCurrentFocus=Window{bc77540 u0 com.android.settings/com.android.settings.Settings}
