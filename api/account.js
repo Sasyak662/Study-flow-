@@ -46,7 +46,10 @@ async function sendMail(to, subject, html) {
   if (!user || !pass) throw new Error('mail not set up');
   const nodemailer = require('nodemailer');
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
-  await t.sendMail({ from: 'StudyStarx <' + user + '>', to, subject, html });
+  // A plain-text copy and a complete page: mail with only a scrap of HTML is more likely to be marked as spam.
+  const text = html.replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim() + '\n\nStudyStarx, the study app';
+  const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>StudyStarx</title></head><body style="margin:0;padding:24px;font:16px/1.5 Arial,sans-serif;color:#0d1b3d"><p style="font-weight:700;color:#1d4ed8">StudyStarx</p>' + html + '<p style="color:#5b6785;font-size:13px">StudyStarx, the study app. You got this email because this address was typed in StudyStarx.</p></body></html>';
+  await t.sendMail({ from: 'StudyStarx <' + user + '>', replyTo: user, to, subject, text, html: page });
 }
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
