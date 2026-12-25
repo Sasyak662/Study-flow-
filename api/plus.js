@@ -32,7 +32,7 @@ const FIRST_END = Date.parse('2026-12-25T23:59:59+05:30');
 const SALE = {
   name: 'Christmas offer',
   endsAt: Date.parse(process.env.SALE_ENDS || '2027-01-14T23:59:59+05:30'),
-  prices: E.floor({ monthly: 289, quarterly: 750, annual: 3000 })
+  prices: E.floor({ monthly: 250, quarterly: 750, annual: 3000 }) // what the star card gives
 };
 const REG_NEW = {
   monthly: Number(process.env.PLUS_MONTHLY_REG2_INR || 350),
@@ -52,7 +52,7 @@ const OFFER = {
 };
 // Christmas: the game decides the price. The star card gets the Christmas price (the best one);
 // the other cards get a smaller discount; anyone who has not played pays the normal price.
-const SALE_FIRST = { 800: { monthly: 289, quarterly: 649, annual: 2899 }, 500: { monthly: 309, quarterly: 729, annual: 3199 }, 300: { monthly: 319, quarterly: 779, annual: 3499 } };
+const SALE_FIRST = { 800: { monthly: 250, quarterly: 649, annual: 2899 }, 500: { monthly: 309, quarterly: 729, annual: 3199 }, 300: { monthly: 319, quarterly: 779, annual: 3499 } };
 const SALE_NEXT = { 800: SALE.prices, 500: E.floor({ monthly: 309, quarterly: 769, annual: 3199 }), 300: E.floor({ monthly: 319, quarterly: 799, annual: 3499 }) };
 const firstEnd = o => (o && +o.at < LONGER_AT ? Math.max(FIRST_END, +o.at + 48 * 3600e3) : 0);
 const firstOn = u => Date.now() < firstEnd(u && u.offer);
