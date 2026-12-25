@@ -22,6 +22,7 @@ module.exports = async function handler(req, res) {
 
   const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!id || !secret) return send(res, 500, { error: 'Payments are not set up on the server yet.' });
+  if (/^rzp_test_/.test(id)) return send(res, 503, { error: 'Payments open soon. Please try again later.' }); // test keys accept made-up cards
 
   try {
     const r = await fetch('https://api.razorpay.com/v1/payment_links/' + encodeURIComponent(plink), {

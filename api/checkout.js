@@ -26,6 +26,7 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(res, 405, { error: 'Method not allowed.' }); }
   const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!id || !secret) return send(res, 500, { error: 'Payments are not set up on the server yet.' });
+  if (/^rzp_test_/.test(id)) return send(res, 503, { error: 'Payments open soon. Please try again later.' }); // test keys accept made-up cards
 
   let body;
   try { body = await readBody(req); } catch (e) { return send(res, 400, { error: 'Invalid request.' }); }

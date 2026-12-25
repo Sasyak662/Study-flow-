@@ -54,6 +54,7 @@ async function sendMail(to, subject, html) {
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
 async function me(email, u) {
+  if (u.pend && u.pend.length) { try { await require('./plus.js').settlePending(email, u); } catch (e) { console.error('pending', e && e.message); } }
   try { await S.grantYear(u, email); } catch (e) {}
   const credits = S.configured() ? await S.getCredits(email).catch(() => 0) : 0;
   const usage = Number(await S.cmd('GET', 'sf:usage:' + email + ':' + S.today())) || 0;
