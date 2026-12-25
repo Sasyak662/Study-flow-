@@ -236,7 +236,8 @@ module.exports = async function handler(req, res) {
       if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
       const rk = 'sf:resetrate:' + email; const rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
       const u = await S.getJSON(S.userKey(email));
-      if (rn <= 3 && u && u.hash) {
+      // Accounts made with Google have no password yet: they get the email too, and can choose one.
+      if (rn <= 3 && u) {
         const tok = crypto.randomBytes(24).toString('hex');
         await S.cmd('SET', 'sf:reset:' + tok, email, 'EX', 3600);
         const host = String(process.env.SITE_HOST || 'study-flow-app-ecru.vercel.app');
