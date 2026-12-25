@@ -234,28 +234,34 @@ module.exports = async function handler(req, res) {
       const email = cleanEmail(body.email);
       if (!mailOn()) return S.send(res, 501, { error: 'Email reset is not switched on yet. Use your recovery code.', useCode: true });
       if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
       const rk = 'sf:resetrate:' + email; const rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
+      if (rn > 5) return S.send(res, 429, { error: 'Too many codes for this email. Try again in an hour.' });
       const u = await S.getJSON(S.userKey(email));
-      // Accounts made with Google have no password yet: they get the email too, and can choose one.
-      if (rn <= 3 && u) {
-        const tok = crypto.randomBytes(24).toString('hex');
-        await S.cmd('SET', 'sf:reset:' + tok, email, 'EX', 3600);
-        const host = String(process.env.SITE_HOST || 'study-flow-app-ecru.vercel.app');
-        const link = 'https://' + host + '/?reset=' + tok;
-        const html = '<p>Hi! Someone asked to reset the password for your StudyStarx account.</p><p><a href="' + link + '" style="background:#1d4ed8;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;display:inline-block">Choose a new password</a></p><p>This link works for 1 hour. If you did not ask for this, you can ignore this email.</p>';
-        for (const to of [email].concat(u.recEmail && u.recOk ? [u.recEmail] : [])) { if (isTest(to)) continue; try { await sendMail(to, 'Reset your StudyStarx password', html); } catch (e) { console.error('reset mail', e && e.message); } }
+      // Accounts made with Google have no password yet: they get the code too, and can choose one.
+      if (u) {
+        const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
+        await S.cmd('SET', 'sf:rcode:' + email, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
+        const html = '<p>Your StudyStarx recovery code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>Type it in StudyStarx to choose a new password. It works once, for 10 minutes. Never share it: StudyStarx will not ask you for it. If you did not ask for this, you can ignore this email.</p>';
+        for (const to of [email].concat(u.recEmail && u.recOk ? [u.recEmail] : [])) { if (isTest(to)) continue; try { await sendMail(to, 'Your StudyStarx code: ' + code, html); } catch (e) { console.error('reset mail', e && e.message); } }
       }
-      return S.send(res, 200, { ok: true, sent: true });
+      return S.send(res, 200, { ok: true, sent: true }); // the same answer whether or not the account exists
     }
     if (action === 'reset_finish') {
-      const tok = String(body.token || '').replace(/[^0-9a-f]/g, ''), pw = String(body.password || '');
+      const email = cleanEmail(body.email), pw = String(body.password || ''), given = String(body.code || '').replace(/\D/g, ''), rk = 'sf:rcode:' + email;
       if (pw.length < 8 || pw.length > 200) return S.send(res, 400, { error: 'Use a password of at least 8 characters.' });
-      const email = tok ? await S.cmd('GET', 'sf:reset:' + tok) : null;
-      if (!email) return S.send(res, 400, { error: 'This reset link has expired. Ask for a new one.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
+      let v = null; try { v = JSON.parse(await S.cmd('GET', rk) || 'null'); } catch (e) {}
+      if (!v || given.length !== 6 || !safeEq(await scrypt(given, v.s), v.h)) {
+        await S.cmd('INCR', 'sf:ipfail:' + ip); await S.cmd('EXPIRE', 'sf:ipfail:' + ip, 900);
+        if (v) { v.n = (v.n || 0) + 1; if (v.n >= 5) await S.cmd('DEL', rk); else await S.cmd('SET', rk, JSON.stringify(v), 'EX', 600); }
+        return S.send(res, 400, { error: 'That code is not right, or it has expired. Check the email, or ask for a new one.' });
+      }
+      await S.cmd('DEL', rk);
       const key = S.userKey(email); const u = await S.getJSON(key);
       if (!u) return S.send(res, 400, { error: 'This account no longer exists.' });
       u.salt = crypto.randomBytes(16).toString('hex'); u.hash = await scrypt(pw, u.salt); u.pwAt = Date.now();
-      await S.setJSON(key, u); await S.cmd('DEL', 'sf:reset:' + tok);
+      await S.setJSON(key, u);
       return S.send(res, 200, { token: S.signSession(email), ...(await me(email, u)) });
     }
     // Sign in with a code sent to the email: no password and no Google window needed. Works for every account,
