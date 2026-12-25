@@ -9,6 +9,7 @@
 // from the moment it is claimed. After that the regular price applies. The price is decided here, never by the app.
 // Needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and the Redis/KV env vars.
 const S = require('./_store.js');
+const P = require('./_pay.js');
 const E = require('./_offers.js'); // offers through the year, and the ₹250-a-month floor
 const PLANS = {
   monthly: { amount: Number(process.env.PLUS_MONTHLY_INR || 249), days: 31, label: 'StudyStarX Plus (1 month)' },
@@ -125,8 +126,7 @@ const testOnly = id => /^rzp_test_/.test(String(id || ''));
 // Checks one payment link with Razorpay and gives what was paid for, once only. u is updated in place.
 async function settle(email, u, plink) {
   const key = S.userKey(email);
-  const r = await fetch('https://api.razorpay.com/v1/payment_links/' + encodeURIComponent(plink), { headers: { Authorization: authHeader() }, signal: AbortSignal.timeout(8000) });
-  const j = await r.json().catch(() => ({}));
+  const r = await P.lookup(plink), j = r.j;
   if (!r.ok) return { code: 403, error: 'We could not confirm this payment.' };
   const plan = PLANS[j.notes && j.notes.plus];
   if (!plan || String(j.notes.email || '') !== email) return { code: 403, error: 'This payment is not for StudyStarX Plus on this account.' };
@@ -217,6 +217,17 @@ module.exports = async function handler(req, res) {
       const plan = PLANS[body.plan];
       if (!plan) return S.send(res, 400, { error: 'Choose a plan or a credit pack.' });
       const amt = priceOf(u, body.plan);
+      const remember = async pid => { // so Plus still arrives if they pay and never come back to this page (see settlePending)
+        const now = (await S.getJSON(key)) || u;
+        now.pend = (now.pend || []).filter(p => p && Date.now() - p.at < PEND_MS).concat({ id: pid, at: Date.now() }).slice(-4);
+        await S.setJSON(key, now).catch(() => {});
+      };
+      if (body.inline) { // the payment window inside StudyStarX
+        const o = await P.order(amt, { plus: body.plan, email, amt: String(amt) });
+        if (!o) return S.send(res, 502, { error: 'Could not start the payment. Please try again.' });
+        await remember(o.linkId);
+        return S.send(res, 200, Object.assign(o, { label: plan.label, email }));
+      }
       const SITE = String(process.env.SITE_HOST || 'study-flow-app-ecru.vercel.app');
   const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
   // Only send buyers back to our own site (a faked Host header cannot redirect them elsewhere).
@@ -228,10 +239,7 @@ module.exports = async function handler(req, res) {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.short_url) { console.error('plus link failed', r.status, j && j.error); return S.send(res, 502, { error: 'Could not start the payment. Please try again.' }); }
-      // Remembered, so Plus still arrives if they pay and never come back to this page (see settlePending).
-      const now = (await S.getJSON(key)) || u;
-      now.pend = (now.pend || []).filter(p => p && Date.now() - p.at < PEND_MS).concat({ id: j.id, at: Date.now() }).slice(-4);
-      await S.setJSON(key, now).catch(() => {});
+      await remember(j.id);
       return S.send(res, 200, { url: j.short_url, linkId: j.id });
     }
 

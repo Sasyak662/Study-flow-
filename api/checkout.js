@@ -2,6 +2,7 @@
 // Prices come from _catalog.js on the server, never from the browser.
 // Needs env vars RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (set in Vercel).
 const PRICES = require('./_catalog.js');
+const P = require('./_pay.js');
 const B = require('./_bookstore.js'); // the PDFs, in a private store
 const MAX_ITEMS = 12;
 
@@ -33,8 +34,7 @@ module.exports = async function handler(req, res) {
     const plink = String(body.plink || '');
     if (!/^[A-Za-z0-9_]{6,64}$/.test(plink)) return send(res, 400, { error: 'Missing payment reference.' });
     try {
-      const r = await fetch('https://api.razorpay.com/v1/payment_links/' + encodeURIComponent(plink), { headers: { Authorization: 'Basic ' + Buffer.from(id + ':' + secret).toString('base64') }, signal: AbortSignal.timeout(8000) });
-      const j = await r.json().catch(() => ({}));
+      const r = await P.lookup(plink), j = r.j;
       if (!r.ok) return send(res, 403, { error: 'We could not confirm this payment.' });
       return send(res, 200, { paid: j.status === 'paid', dead: j.status === 'cancelled' || j.status === 'expired', items: Object.values(j.notes || {}).map(String).filter(B.okId) });
     } catch (e) { return send(res, 502, { error: 'Could not reach the payment service.' }); }
@@ -55,6 +55,10 @@ module.exports = async function handler(req, res) {
   const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
   // Only send buyers back to our own site (a faked Host header cannot redirect them elsewhere).
   const host = (rawHost === SITE || rawHost === 'studystarx-app.vercel.app' || /^study-flow-[a-z0-9-]+\.vercel\.app$/.test(rawHost)) ? rawHost : SITE;
+  if (body.inline) { // the payment window inside StudyStarX
+    try { const o = await P.order(total, notes); if (o) return send(res, 200, Object.assign(o, { total, items, label: `${items.length} StudyStarX book${items.length === 1 ? '' : 's'}` })); } catch (e) { console.error('order error', e && e.message); }
+    return send(res, 502, { error: 'Could not start the payment. Please try again.' });
+  }
   const callback = 'https://' + host + '/?paid=cart';
 
   try {

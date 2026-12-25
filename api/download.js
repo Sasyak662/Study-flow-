@@ -3,6 +3,7 @@
 // Needs env vars RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (set in Vercel, never in code).
 const PRICES = require('./_catalog.js');
 const S = require('./_store.js');
+const P = require('./_pay.js');
 const B = require('./_bookstore.js'); // the PDFs, in a private store
 
 function send(res, status, body) {
@@ -41,10 +42,7 @@ module.exports = async function handler(req, res) {
   if (/^rzp_test_/.test(id)) return send(res, 503, { error: 'Payments open soon. Please try again later.' }); // test keys accept made-up cards
 
   try {
-    const r = await fetch('https://api.razorpay.com/v1/payment_links/' + encodeURIComponent(plink), {
-      headers: { Authorization: 'Basic ' + Buffer.from(id + ':' + secret).toString('base64') }
-    });
-    const j = await r.json().catch(() => ({}));
+    const r = await P.lookup(plink), j = r.j;
     if (!r.ok) return send(res, 403, { error: 'We could not confirm this payment.' });
 
     const bought = Object.values(j.notes || {}).map(String);
