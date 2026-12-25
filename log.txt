@@ -1,0 +1,47 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 4246 ms
+== closed app, no battery permission
+r.xml: 1 file pushed, 0 skipped. 3.4 MB/s (242 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/product/etc/selinux/product_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+		/odm/etc/selinux/odm_file_contexts
+  saved: 1
+  alarm: window=+1m23s918ms policyWhenElapsed: requester=+1m45s436ms app_standby=-6s455ms device_idle=-- battery_saver=-1s245ms policyWhenElapsed: requester=+1m45s437ms app_standby=-6s603ms device_idle=-- battery_saver=-6s603ms 
+  on the minute without the permission: 0
+  arrived after about 210 s
+PASS app closed
+== asleep phone, battery permission given
+r.xml: 1 file pushed, 0 skipped. 2.2 MB/s (242 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/product/etc/selinux/product_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+		/odm/etc/selinux/odm_file_contexts
+  saved: 1
+  alarm: window=0 exactAllowReason=allow-listed policyWhenElapsed: requester=+1m47s880ms app_standby=-6s122ms device_idle=-- battery_saver=-1s69ms 
+Now forced in to deep idle mode
+PASS asleep, on time
+Light state: OVERRIDE, deep state: IDLE
+mForceModeManagerQuickDozeRequest: false
+mForceModeManagerOffBodyState: false
+== alarm dropped by the phone, back-up job
+r.xml: 1 file pushed, 0 skipped. 2.9 MB/s (242 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/product/etc/selinux/product_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+		/odm/etc/selinux/odm_file_contexts
+  saved: 1
+  alarm: window=0 exactAllowReason=allow-listed policyWhenElapsed: requester=+48s27ms app_standby=-6s118ms device_idle=-- battery_saver=-1s67ms 
+  after force stop (alarms gone): 0
+Running job [FORCED]
+PASS missed reminder shown by the back-up
+crashes 3
