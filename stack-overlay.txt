@@ -1,0 +1,23 @@
+  * Task{fc7680d #23 type=standard A=10216:app.studyflow.guide U=0 visible=true visibleRequested=true mode=fullscreen translucent=true sz=1}
+    topResumedActivity=ActivityRecord{168600228 u0 app.studyflow.android/.GuideActivity t23}
+    * Hist  #0: ActivityRecord{168600228 u0 app.studyflow.android/.GuideActivity t23}
+  * Task{6ae129e #22 type=standard A=1000:com.android.settings U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    * Hist  #0: ActivityRecord{186940830 u0 com.android.settings/.spa.SpaActivity t22}
+  * Task{6847f3b #21 type=standard A=10216:app.studyflow.android U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+    * Hist  #0: ActivityRecord{187433418 u0 app.studyflow.android/.BlockerActivity t21}
+  * Task{719636b #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+    * Task{a2dcd6 #6 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+      * Hist  #1: ActivityRecord{135739633 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}
+      * TaskFragment{8d35936 mode=multi-window organizerUid=10180 organizerProc=com.google.android.apps.nexuslauncher}
+  * Task{ff847d9 #2 type=undefined U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+    * Task{d70e59e #4 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+    * Task{e9c8895 #3 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+      * Task{fc7680d #23 type=standard A=10216:app.studyflow.guide U=0 visible=true visibleRequested=true mode=fullscreen translucent=true sz=1}
+      * Task{6ae129e #22 type=standard A=1000:com.android.settings U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+      * Task{6847f3b #21 type=standard A=10216:app.studyflow.android U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+      * Task{719636b #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+        * Task{a2dcd6 #6 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+          * TaskFragment{8d35936 mode=multi-window organizerUid=10180 organizerProc=com.google.android.apps.nexuslauncher}
+      * Task{ff847d9 #2 type=undefined U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+        * Task{d70e59e #4 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+        * Task{e9c8895 #3 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
