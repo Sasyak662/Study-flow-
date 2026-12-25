@@ -2,9 +2,8 @@
 // Prices come from _catalog.js on the server, never from the browser.
 // Needs env vars RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (set in Vercel).
 const PRICES = require('./_catalog.js');
-const fs = require('fs');
-const path = require('path');
-const hasBook = id => /^[a-z0-9-]+$/.test(id) && fs.existsSync(path.join(__dirname, '_books', id + '.pdf'));
+const P = require('./_pay.js');
+const B = require('./_bookstore.js'); // the PDFs, in a private store
 const MAX_ITEMS = 12;
 
 function send(res, status, body) {
@@ -30,10 +29,23 @@ module.exports = async function handler(req, res) {
 
   let body;
   try { body = await readBody(req); } catch (e) { return send(res, 400, { error: 'Invalid request.' }); }
+  // Has this cart been paid? The app asks when the student comes back from the payment page.
+  if (body && body.action === 'check') {
+    const plink = String(body.plink || '');
+    if (!/^[A-Za-z0-9_]{6,64}$/.test(plink)) return send(res, 400, { error: 'Missing payment reference.' });
+    try {
+      const r = await P.lookup(plink), j = r.j;
+      if (!r.ok) return send(res, 403, { error: 'We could not confirm this payment.' });
+      return send(res, 200, { paid: j.status === 'paid', dead: j.status === 'cancelled' || j.status === 'expired', items: Object.values(j.notes || {}).map(String).filter(B.okId) });
+    } catch (e) { return send(res, 502, { error: 'Could not reach the payment service.' }); }
+  }
   const items = [...new Set(Array.isArray(body.items) ? body.items.map(String) : [])];
   if (!items.length) return send(res, 400, { error: 'Your cart is empty.' });
   if (items.length > MAX_ITEMS) return send(res, 400, { error: `You can buy up to ${MAX_ITEMS} books at once.` });
-  const bad = items.filter(p => !PRICES[p] || !hasBook(p));
+  // Never take money for a book we cannot deliver.
+  let bad;
+  try { if (!B.ready()) throw new Error('store not connected'); const ok = await Promise.all(items.map(B.has)); bad = items.filter((p, i) => !ok[i]); }
+  catch (e) { console.error('book store', e && e.message); return send(res, 503, { error: 'The book store is resting for a moment. Please try again soon.' }); }
   if (bad.length) return send(res, 400, { error: 'Some books in your cart are not available yet.', unavailable: bad });
 
   const total = items.reduce((n, p) => n + PRICES[p], 0);
@@ -43,6 +55,10 @@ module.exports = async function handler(req, res) {
   const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
   // Only send buyers back to our own site (a faked Host header cannot redirect them elsewhere).
   const host = (rawHost === SITE || rawHost === 'studystarx-app.vercel.app' || /^study-flow-[a-z0-9-]+\.vercel\.app$/.test(rawHost)) ? rawHost : SITE;
+  if (body.inline) { // the payment window inside StudyStarX
+    try { const o = await P.order(total, notes); if (o) return send(res, 200, Object.assign(o, { total, items, label: `${items.length} StudyStarX book${items.length === 1 ? '' : 's'}` })); } catch (e) { console.error('order error', e && e.message); }
+    return send(res, 502, { error: 'Could not start the payment. Please try again.' });
+  }
   const callback = 'https://' + host + '/?paid=cart';
 
   try {

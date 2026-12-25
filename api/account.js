@@ -102,7 +102,9 @@ async function ownerStats() {
     try {
       const r = await fetch('https://api.razorpay.com/v1/payment_links', { headers: { Authorization: 'Basic ' + Buffer.from(id + ':' + secret).toString('base64') } });
       const j = await r.json().catch(() => ({}));
-      const list = (j.payment_links || []).filter(x => x.status === 'paid');
+      // paid in the window inside StudyStarX (orders), and through payment links. A link's own order has no StudyStarX notes, or the same ones, so it is skipped.
+      const o = await require('./_pay.js').rz('orders?count=100').catch(() => ({ j: {} }));
+      const list = (j.payment_links || []).filter(x => x.status === 'paid').concat(((o.j && o.j.items) || []).filter(x => x.status === 'paid' && x.notes && x.notes.via === 'app'));
       const PRICES = require('./_catalog.js');
       let books = 0, bookOrders = 0, bookMoney = 0, plusSales = 0, plusMoney = 0, week = 0; const recent = [], perBook = {};
       for (const x of list) {

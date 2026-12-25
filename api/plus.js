@@ -9,6 +9,7 @@
 // from the moment it is claimed. After that the regular price applies. The price is decided here, never by the app.
 // Needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and the Redis/KV env vars.
 const S = require('./_store.js');
+const P = require('./_pay.js');
 const E = require('./_offers.js'); // offers through the year, and the ₹250-a-month floor
 const PLANS = {
   monthly: { amount: Number(process.env.PLUS_MONTHLY_INR || 249), days: 31, label: 'StudyStarX Plus (1 month)' },
@@ -24,11 +25,15 @@ const REG_OLD = {
   quarterly: Number(process.env.PLUS_QUARTERLY_REG_INR || 849),
   annual: Number(process.env.PLUS_ANNUAL_REG_INR || 3799)
 };
-// Christmas offer: lower prices until the end of 25 December (India time). After that the new regular prices apply.
+// Christmas offer: lower prices until the end of 14 January 2027 (India time), 20 days longer than first planned.
+// After that the new regular prices apply. No plan works out below ₹250 a month (E.floor).
+// Cards won before the offer was made longer keep the price and the end date the student was shown.
+const LONGER_AT = Date.parse('2026-12-25T13:55:00+05:30');
+const FIRST_END = Date.parse('2026-12-25T23:59:59+05:30');
 const SALE = {
   name: 'Christmas offer',
-  endsAt: Date.parse(process.env.SALE_ENDS || '2026-12-25T23:59:59+05:30'),
-  prices: { monthly: 289, quarterly: 649, annual: 2899 } // monthly stays well above the yearly plan's ₹242 a month
+  endsAt: Date.parse(process.env.SALE_ENDS || '2027-01-14T23:59:59+05:30'),
+  prices: E.floor({ monthly: 250, quarterly: 750, annual: 3000 }) // what the star card gives
 };
 const REG_NEW = {
   monthly: Number(process.env.PLUS_MONTHLY_REG2_INR || 350),
@@ -48,13 +53,13 @@ const OFFER = {
 };
 // Christmas: the game decides the price. The star card gets the Christmas price (the best one);
 // the other cards get a smaller discount; anyone who has not played pays the normal price.
-const OFFER_SALE = {
-  800: { monthly: SALE.prices.monthly, quarterly: SALE.prices.quarterly, annual: SALE.prices.annual },
-  500: { monthly: 309, quarterly: 729, annual: 3199 },
-  300: { monthly: 319, quarterly: 779, annual: 3499 }
-};
+const SALE_FIRST = { 800: { monthly: 250, quarterly: 649, annual: 2899 }, 500: { monthly: 309, quarterly: 729, annual: 3199 }, 300: { monthly: 319, quarterly: 779, annual: 3499 } };
+const SALE_NEXT = { 800: SALE.prices, 500: E.floor({ monthly: 309, quarterly: 769, annual: 3199 }), 300: E.floor({ monthly: 319, quarterly: 799, annual: 3499 }) };
+const firstEnd = o => (o && +o.at < LONGER_AT ? Math.max(FIRST_END, +o.at + 48 * 3600e3) : 0);
+const firstOn = u => Date.now() < firstEnd(u && u.offer);
+const offerSale = u => (firstOn(u) ? SALE_FIRST : SALE_NEXT);
 // A card won during Christmas keeps its Christmas price for its full 48 hours, even just after the offer ends.
-const tiersNow = u => (saleOn() || (u && u.offer && +u.offer.at < SALE.endsAt) ? OFFER_SALE : OFFER);
+const tiersNow = u => (saleOn() || (u && u.offer && +u.offer.at < SALE.endsAt) ? offerSale(u) : OFFER);
 const OLD = { 60: 800, 50: 500, 40: 300 }; // results saved by v58 (percent cards)
 const OFFER_MS = 48 * 3600e3;
 function offerOf(u) {
@@ -62,7 +67,7 @@ function offerOf(u) {
   const pct = o && (OFFER[o.pct] ? o.pct : OLD[o.pct]);
   if (!pct) return null;
   // during Christmas a won card lasts until the offer ends, then the normal 48 hours apply
-  const endsAt = saleOn() ? Math.max(SALE.endsAt, (+o.at || 0) + OFFER_MS) : (+o.at || 0) + OFFER_MS;
+  const endsAt = Date.now() < firstEnd(o) ? firstEnd(o) : saleOn() ? Math.max(SALE.endsAt, (+o.at || 0) + OFFER_MS) : (+o.at || 0) + OFFER_MS;
   return { pct, endsAt, active: Date.now() < endsAt, xmas: saleOn() };
 }
 // Focus Lock welcome reward (after a student's first 45-minute focus): the lowest price we ever charge on one month, for 24 hours.
@@ -74,7 +79,8 @@ function focusOf(u) {
   return { endsAt, active: Date.now() < endsAt && !f.used, price: E.FLOOR, regular: REG.monthly };
 }
 // The offer that everyone gets right now (Christmas 2026 is won in the game, so it is not in here).
-const eventNow = () => (saleOn() ? null : E.current());
+// New Year runs on its own days inside the longer Christmas offer.
+const eventNow = () => E.current();
 // Offers never add up: the student simply pays the lowest price that is open to them.
 function best(u, plan) {
   const list = [{ from: 'regular', price: REG[plan] }];
@@ -92,9 +98,9 @@ const PK = ['monthly', 'quarterly', 'annual'];
 const each = fn => PK.reduce((o, k) => (o[k] = fn(k), o), {});
 // What the app shows about the offer running now. auto: everyone gets it, no game needed.
 function saleInfo() {
-  if (saleOn()) return { name: SALE.name, icon: '🎄', auto: false, endsAt: SALE.endsAt, best: Object.assign({}, SALE.prices), after: Object.assign({}, REG_NEW) };
-  const e = eventNow();
-  return e ? { name: e.name, icon: e.icon, auto: true, endsAt: e.endsAt, best: e.prices, after: regNow() } : null;
+  const e = eventNow(), after = Object.assign({}, saleOn() && !e ? REG_NEW : regNow());
+  if (e) return { name: e.name, icon: e.icon, auto: true, endsAt: e.endsAt, best: e.prices, after };
+  return saleOn() ? { name: SALE.name, icon: '🎄', auto: false, endsAt: SALE.endsAt, best: Object.assign({}, SALE.prices), after } : null;
 }
 // The next offer (within 14 days), so the app can set its "starts today" reminder. Not shown on the page.
 function comingInfo() { const c = E.coming(); return c ? { name: c.name, icon: c.icon, startsAt: c.startsAt, endsAt: c.endsAt, prices: c.prices, regular: Object.assign({}, REG_NEW) } : null; }
@@ -120,8 +126,7 @@ const testOnly = id => /^rzp_test_/.test(String(id || ''));
 // Checks one payment link with Razorpay and gives what was paid for, once only. u is updated in place.
 async function settle(email, u, plink) {
   const key = S.userKey(email);
-  const r = await fetch('https://api.razorpay.com/v1/payment_links/' + encodeURIComponent(plink), { headers: { Authorization: authHeader() }, signal: AbortSignal.timeout(8000) });
-  const j = await r.json().catch(() => ({}));
+  const r = await P.lookup(plink), j = r.j;
   if (!r.ok) return { code: 403, error: 'We could not confirm this payment.' };
   const plan = PLANS[j.notes && j.notes.plus];
   if (!plan || String(j.notes.email || '') !== email) return { code: 403, error: 'This payment is not for StudyStarX Plus on this account.' };
@@ -212,6 +217,17 @@ module.exports = async function handler(req, res) {
       const plan = PLANS[body.plan];
       if (!plan) return S.send(res, 400, { error: 'Choose a plan or a credit pack.' });
       const amt = priceOf(u, body.plan);
+      const remember = async pid => { // so Plus still arrives if they pay and never come back to this page (see settlePending)
+        const now = (await S.getJSON(key)) || u;
+        now.pend = (now.pend || []).filter(p => p && Date.now() - p.at < PEND_MS).concat({ id: pid, at: Date.now() }).slice(-4);
+        await S.setJSON(key, now).catch(() => {});
+      };
+      if (body.inline) { // the payment window inside StudyStarX
+        const o = await P.order(amt, { plus: body.plan, email, amt: String(amt) });
+        if (!o) return S.send(res, 502, { error: 'Could not start the payment. Please try again.' });
+        await remember(o.linkId);
+        return S.send(res, 200, Object.assign(o, { label: plan.label, email }));
+      }
       const SITE = String(process.env.SITE_HOST || 'study-flow-app-ecru.vercel.app');
   const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
   // Only send buyers back to our own site (a faked Host header cannot redirect them elsewhere).
@@ -223,10 +239,7 @@ module.exports = async function handler(req, res) {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.short_url) { console.error('plus link failed', r.status, j && j.error); return S.send(res, 502, { error: 'Could not start the payment. Please try again.' }); }
-      // Remembered, so Plus still arrives if they pay and never come back to this page (see settlePending).
-      const now = (await S.getJSON(key)) || u;
-      now.pend = (now.pend || []).filter(p => p && Date.now() - p.at < PEND_MS).concat({ id: j.id, at: Date.now() }).slice(-4);
-      await S.setJSON(key, now).catch(() => {});
+      await remember(j.id);
       return S.send(res, 200, { url: j.short_url, linkId: j.id });
     }
 

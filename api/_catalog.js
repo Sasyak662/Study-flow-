@@ -1,5 +1,5 @@
 // Prices (in rupees) for every book that is written and can be sold.
-// A book is sold only if it is listed here AND its PDF is in api/_books/<id>.pdf.
+// A book is sold only if it is listed here AND its PDF is in the private Blob store (see _bookstore.js).
 module.exports = {
   "ibdp-econ-pack": 99,
   "ibdp-maths-pack": 99,

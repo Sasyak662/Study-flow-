@@ -4,10 +4,7 @@
       "maxDuration": 60
     },
     "api/download.js": {
-      "includeFiles": "api/_books/**"
-    },
-    "api/checkout.js": {
-      "includeFiles": "api/_books/**"
+      "maxDuration": 30
     },
     "api/tts.js": {
       "maxDuration": 60
