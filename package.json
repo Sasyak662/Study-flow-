@@ -6,6 +6,7 @@
     "@breezystack/lamejs": "1.2.7",
     "nodemailer": "7.0.13",
     "web-push": "3.6.7",
-    "@vercel/queue": "0.12.1"
+    "@vercel/queue": "0.12.1",
+    "@vercel/blob": "3.0.1"
   }
 }
