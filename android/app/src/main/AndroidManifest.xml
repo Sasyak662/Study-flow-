@@ -27,7 +27,7 @@
         </intent>
     </queries>
     <application
-        android:label="StudyStarx"
+        android:label="StudyStarX"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -79,7 +79,7 @@
         <service
             android:name=".BlockService"
             android:exported="false"
-            android:label="StudyStarx Focus Lock"
+            android:label="StudyStarX Focus Lock"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -96,7 +96,7 @@
         <service
             android:name=".MediaWatch"
             android:exported="true"
-            android:label="StudyStarx: pause blocked videos"
+            android:label="StudyStarX: pause blocked videos"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -112,14 +112,14 @@
         <receiver
             android:name=".Guard"
             android:exported="true"
-            android:label="StudyStarx uninstall protection"
+            android:label="StudyStarX uninstall protection"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".StudyWidget" android:exported="false" android:label="StudyStarx today">
+        <receiver android:name=".StudyWidget" android:exported="false" android:label="StudyStarX today">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

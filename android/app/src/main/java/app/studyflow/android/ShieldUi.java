@@ -51,7 +51,7 @@ final class ShieldUi {
             }
             return false;
         });
-        root.addView(text("★ StudyStarx", 0xFFC4CBE3, 15f, true));
+        root.addView(text("★ StudyStarX", 0xFFC4CBE3, 15f, true));
         FrameLayout badgeWrap = new FrameLayout(c);
         FrameLayout circle = new FrameLayout(c);
         GradientDrawable cb = new GradientDrawable(); cb.setShape(GradientDrawable.OVAL); cb.setColor(0xFFFFFFFF); circle.setBackground(cb);
@@ -74,7 +74,7 @@ final class ShieldUi {
         for (int i = 0; i < tips.length; i++) row.addView(tile(tips[i][0], tips[i][1], cols[i % 3][0], cols[i % 3][1], tips[i][2], tw, a));
         hs.addView(row); card.addView(hs);
         TextView want = text("Want to study instead?", 0xFFFFFFFF, 15f, true); want.setPadding(0, dp(14), 0, dp(2)); card.addView(want);
-        TextView open = text("Open StudyStarx ›", 0xFF79DCB0, 14.5f, true);
+        TextView open = text("Open StudyStarX ›", 0xFF79DCB0, 14.5f, true);
         open.setOnClickListener(v -> a.open("focuslock"));
         card.addView(open);
         root.addView(card, new LinearLayout.LayoutParams(-1, -2));

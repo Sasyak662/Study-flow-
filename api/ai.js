@@ -1,4 +1,4 @@
-// StudyStarx — secure Gemini proxy (Vercel Serverless Function, Node 18+)
+// StudyStarX — secure Gemini proxy (Vercel Serverless Function, Node 18+)
 // The API key lives ONLY in the GEMINI_API_KEY environment variable and is never sent to the browser.
 //
 // Request  (POST /api/ai, JSON): { system, messages:[{role,content}], user, temperature, search, codeExecution,
@@ -138,7 +138,7 @@ async function poolGet(req, res) {
 function backupModel() { const m = (process.env.GEMINI_FALLBACK_MODEL || '').trim(); return !m || /gemini-(1|2)\./.test(m) ? 'gemini-3.5-flash' : m; }
 module.exports = async function handler(req, res) {
   const T0 = Date.now(), left = () => 57000 - (Date.now() - T0);
-  // the owner account (StudyStarx's own) has unlimited AI use: no daily caps anywhere
+  // the owner account (StudyStarX's own) has unlimited AI use: no daily caps anywhere
   let OWNER = false; try { const oe = S.readSession(req); OWNER = !!(oe && S.isLifetime(oe)); } catch (e) {}
   let key = process.env.GEMINI_API_KEY;
 
@@ -203,10 +203,10 @@ module.exports = async function handler(req, res) {
     const cl = (v, n) => String(v || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
     const subj = cl(body.subject, 60), sylb = cl(body.syllabus, 60), grd = cl(body.grade, 30);
     if (!subj) return send(res, 400, { error: 'Pick a subject.' });
-    if (!S.configured()) return send(res, 503, { error: 'This needs the StudyStarx server. Try again later.' });
+    if (!S.configured()) return send(res, 503, { error: 'This needs the StudyStarX server. Try again later.' });
     const em = S.readSession(req);
     const uu = em ? await S.getJSON(S.userKey(em)) : null;
-    if (!(S.isPlus(uu) || (em && S.isLifetime(em)))) return send(res, 403, { plus: true, error: predict ? 'Predicted papers are part of StudyStarx Plus.' : 'Key concepts are part of StudyStarx Plus.' });
+    if (!(S.isPlus(uu) || (em && S.isLifetime(em)))) return send(res, 403, { plus: true, error: predict ? 'Predicted papers are part of StudyStarX Plus.' : 'Key concepts are part of StudyStarX Plus.' });
     if (concepts) {
       const chs = (Array.isArray(body.chapters) ? body.chapters : []).map(x => cl(x, 70)).filter(Boolean).slice(0, 8);
       if (!chs.length) return send(res, 400, { error: 'No chapters to explain.' });
@@ -243,7 +243,7 @@ module.exports = async function handler(req, res) {
     const cl = (v, n) => String(v || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
     const subj = cl(body.subject, 60), sylb = cl(body.syllabus, 60), grd = cl(body.grade, 30), chap = cl(body.chapter, 80);
     if (!subj || !chap) return send(res, 400, { error: 'Pick a subject and a chapter.' });
-    if (!S.configured()) return send(res, 503, { error: 'Lessons need the StudyStarx server. Try again later.' });
+    if (!S.configured()) return send(res, 503, { error: 'Lessons need the StudyStarX server. Try again later.' });
     const kn = x => String(x || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
     lessonKey = 'sf:lesson:' + require('crypto').createHash('sha1').update([kn(sylb), kn(subj), kn(grd), kn(chap)].join('|')).digest('hex');
     try {
@@ -267,7 +267,7 @@ module.exports = async function handler(req, res) {
     const subj = cl(body.subject, 60), sylb = cl(body.syllabus, 60), grd = cl(body.grade, 30), chap = cl(body.chapter, 80);
     const steps = (Array.isArray(body.steps) ? body.steps : []).slice(0, 8).map(x => ({ h: cl(x && x.h, 90), t: cl(x && x.t, 500) })).filter(x => x.h);
     if (!subj || !chap || !steps.length) return send(res, 400, { error: 'Open a lesson first.' });
-    if (!S.configured()) return send(res, 503, { error: 'Diagrams need the StudyStarx server. Try again later.' });
+    if (!S.configured()) return send(res, 503, { error: 'Diagrams need the StudyStarX server. Try again later.' });
     const kn = x => String(x || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
     vizKey = 'sf:lviz2:' + require('crypto').createHash('sha1').update([kn(sylb), kn(subj), kn(grd), kn(chap), steps.map(x => kn(x.h)).join('/')].join('|')).digest('hex');
     try { vizHit = await S.cmd('GET', vizKey); } catch (e) {}
@@ -291,7 +291,7 @@ module.exports = async function handler(req, res) {
     body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + '\nChapter: ' + chap + '\n\nLesson steps:\n' + steps.map((x, i) => (i + 1) + '. ' + x.h + ': ' + x.t).join('\n');
     body.json = true; body.maxTokens = 8000; body.temperature = 0.3; body.files = []; body.messages = []; body.search = false; body.codeExecution = false;
   }
-  // These two allowances are only for StudyStarx's own quiz builders: no web search, files or code, a fixed kind of system prompt, and a smaller answer size.
+  // These two allowances are only for StudyStarX's own quiz builders: no web search, files or code, a fixed kind of system prompt, and a smaller answer size.
   if (quest || setup) {
     const want = quest ? 'You write accurate multiple-choice quiz questions' : 'You write accurate, syllabus-aligned study material';
     if (!String(body.system || '').startsWith(want) || (Array.isArray(body.files) && body.files.length) || (Array.isArray(body.messages) && body.messages.length)) return send(res, 400, { error: 'Invalid request.' });
@@ -331,7 +331,7 @@ module.exports = async function handler(req, res) {
       const u = email ? await S.getJSON(S.userKey(email)) : null;
       const plan = (S.isPlus(u) || (email && require('crypto').createHash('sha256').update(String(email).trim().toLowerCase()).digest('hex') === '58e0f93855fc063f8d5d16a7887f9ea9aba7180bb5413ffb2ac8ba78fae1d9f3')) ? 'plus' : 'free';planNow = plan;if (u) who = email;
       if (paper && process.env.PAPERS_ON !== '1') return send(res, 410, { error: 'The exam paper maker has been removed. Ask the coach for practice questions instead.' });
-      if (paper && plan !== 'plus') return send(res, 403, { plus: true, error: 'The Exam Paper Maker is part of StudyStarx Plus.' });
+      if (paper && plan !== 'plus') return send(res, 403, { plus: true, error: 'The Exam Paper Maker is part of StudyStarX Plus.' });
       if (paper && body.stage === 'plan') {
         const pk = 'sf:paper:' + who + ':' + S.today();
         const pn = Number(await S.cmd('INCR', pk)) || 0;
@@ -371,7 +371,7 @@ module.exports = async function handler(req, res) {
       if (aiquiz && plan !== 'plus' && !owner) {
         const tk = 'sf:aiq1:' + who;
         const first = await S.cmd('SET', tk, String(Date.now()), 'NX');
-        if (!first) return send(res, 403, { plus: true, aiquizUsed: true, plan, error: 'You have used your free AI quiz. Get StudyStarx Plus to make as many AI quizzes as you like.' });
+        if (!first) return send(res, 403, { plus: true, aiquizUsed: true, plan, error: 'You have used your free AI quiz. Get StudyStarX Plus to make as many AI quizzes as you like.' });
         firstOk = true; res.__qk = tk;
       }
       // Free users get FREE_MARKS markings a day (on the free model); after that, bought credits (2 each) or Plus.
@@ -383,7 +383,7 @@ module.exports = async function handler(req, res) {
         else {
           await S.cmd('DECR', mk);
           if (creditKey) { const left = Number(await S.cmd('DECRBY', creditKey, 2)); if (left >= 0) { res.__ck = creditKey; res.__cu = 2; planNow = 'plus'; firstOk = true; } else await S.cmd('INCRBY', creditKey, 2); }
-          if (!firstOk) return send(res, 429, { limit: true, mark: true, plan, error: 'You have used today\'s free marking. Get StudyStarx Plus to mark up to 12 answers a day, or come back tomorrow.' });
+          if (!firstOk) return send(res, 429, { limit: true, mark: true, plan, error: 'You have used today\'s free marking. Get StudyStarX Plus to mark up to 12 answers a day, or come back tomorrow.' });
         }
       }
       if (owner) { /* the owner account has unlimited AI use: no daily cap at all */ }
@@ -403,7 +403,7 @@ module.exports = async function handler(req, res) {
         if (false) return send(res, 429, { limit: true, quest: true, plan, error: 'StudyQuest has made enough new questions for today. More tomorrow!' });
         return send(res, 429, { limit: true, plan, error: plan === 'plus'
           ? (mark ? `You have used today's markings. More tomorrow, or buy extra AI credits on the Premium page.` : `You have used all ${limit} of today's AI questions. Your limit resets tomorrow, or buy extra AI credits on the Premium page.`)
-          : `Your free AI limit for today is over (${limit} questions). Get StudyStarx Plus or buy AI credits on the Premium page, or come back tomorrow.`, freeLimit: S.LIMITS.free, plusLimit: plan === 'plus' ? limit : S.LIMITS.plus });
+          : `Your free AI limit for today is over (${limit} questions). Get StudyStarX Plus or buy AI credits on the Premium page, or come back tomorrow.`, freeLimit: S.LIMITS.free, plusLimit: plan === 'plus' ? limit : S.LIMITS.plus });
       }
     } catch (e) { console.error('usage check failed (allowing request)', e.message); }
   }
@@ -426,7 +426,7 @@ module.exports = async function handler(req, res) {
       const n = Number(await S.cmd('INCRBY', ak, files.length)) || 0;
       if (n === files.length) await S.cmd('EXPIRE', ak, 172800);
       const cap = planNow === 'plus' ? Number(process.env.AI_PLUS_FILES || 40) : Number(process.env.AI_FREE_FILES || 3);
-      if (n > cap && !OWNER) return send(res, 429, { limit: true, plan: planNow, error: planNow === 'plus' ? 'You have attached the most files allowed today. Try again tomorrow.' : 'Free accounts can attach ' + cap + ' files a day. Get StudyStarx Plus to attach up to 40 files a day.' });
+      if (n > cap && !OWNER) return send(res, 429, { limit: true, plan: planNow, error: planNow === 'plus' ? 'You have attached the most files allowed today. Try again tomorrow.' : 'Free accounts can attach ' + cap + ' files a day. Get StudyStarX Plus to attach up to 40 files a day.' });
     } catch (e) { console.error('attachment check failed', e.message); }
   }
   let fileChars = 0;
@@ -475,7 +475,7 @@ module.exports = async function handler(req, res) {
   if (S.configured() && planNow !== 'plus') {
     try {
       const spent = Number(await S.cmd('GET', monthKey)) || 0;
-      if (spent >= BUDGET_PAISE) return send(res, 429, { limit: true, budget: true, plan: 'free', error: 'Free AI has been used up for this month by everyone using StudyStarx. It comes back on the 1st. Get StudyStarx Plus to keep using the AI now. (Coins-without-quizzes games still work!)' });
+      if (spent >= BUDGET_PAISE) return send(res, 429, { limit: true, budget: true, plan: 'free', error: 'Free AI has been used up for this month by everyone using StudyStarX. It comes back on the 1st. Get StudyStarX Plus to keep using the AI now. (Coins-without-quizzes games still work!)' });
     } catch (e) { console.error('budget check failed', e.message); }
   }
   // Plus members use their own Gemini key (GEMINI_API_KEY_PLUS, ideally from a separate Google Cloud project),

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Emulator: Focus Lock on (Chrome blocked), phone in split screen.
-# A) StudyStarx + Settings (nothing blocked on screen): nothing should flicker.
-# B) StudyStarx + Chrome (blocked): Chrome must be blocked once, cleanly, with no on/off loop.
+# A) StudyStarX + Settings (nothing blocked on screen): nothing should flicker.
+# B) StudyStarX + Chrome (blocked): Chrome must be blocked once, cleanly, with no on/off loop.
 set -x
 PKG=app.studyflow.android
 mkdir -p shots
@@ -47,13 +47,13 @@ split() { # top-activity bottom-args...
   adb shell am start --windowingMode 3 -n $top; sleep 3
   adb shell am start --windowingMode 4 "$@"; sleep 1
 }
-echo "=== A: StudyStarx + Settings ===" | tee -a $R
+echo "=== A: StudyStarX + Settings ===" | tee -a $R
 adb shell input keyevent KEYCODE_HOME; sleep 2
 split $PKG/.MainActivity -n com.android.settings/.Settings
 adb shell dumpsys activity activities | tr -d '\r' | grep -E "windowingMode=[34]|mode=split" | head -4 | tee -a $R
 snap A 4 1.5
 adb shell cat /data/data/$PKG/files/lock.log | tail -15 > shots/lockA.txt
-echo "=== B: StudyStarx + Chrome (blocked) ===" | tee -a $R
+echo "=== B: StudyStarX + Chrome (blocked) ===" | tee -a $R
 adb shell input keyevent KEYCODE_HOME; sleep 2
 adb logcat -c
 split $PKG/.MainActivity -a android.intent.action.VIEW -d "https://example.com" com.android.chrome

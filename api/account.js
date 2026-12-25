@@ -1,4 +1,4 @@
-// StudyStarx accounts and cloud sync.
+// StudyStarX accounts and cloud sync.
 // POST /api/account  { action, ... }
 //   signup  {email, password}                -> {token, email, recoveryCode, ...me}
 //   login   {email, password}                -> {token, ...me}
@@ -46,7 +46,10 @@ async function sendMail(to, subject, html) {
   if (!user || !pass) throw new Error('mail not set up');
   const nodemailer = require('nodemailer');
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
-  await t.sendMail({ from: 'StudyStarx <' + user + '>', to, subject, html });
+  // A plain-text copy and a complete page: mail with only a scrap of HTML is more likely to be marked as spam.
+  const text = html.replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim() + '\n\nStudyStarX, the study app';
+  const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>StudyStarX</title></head><body style="margin:0;padding:24px;font:16px/1.5 Arial,sans-serif;color:#0d1b3d"><p style="font-weight:700;color:#1d4ed8">StudyStarX</p>' + html + '<p style="color:#5b6785;font-size:13px">StudyStarX, the study app. You got this email because this address was typed in StudyStarX.</p></body></html>';
+  await t.sendMail({ from: 'StudyStarX <' + user + '>', replyTo: user, to, subject, text, html: page });
 }
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
@@ -234,27 +237,34 @@ module.exports = async function handler(req, res) {
       const email = cleanEmail(body.email);
       if (!mailOn()) return S.send(res, 501, { error: 'Email reset is not switched on yet. Use your recovery code.', useCode: true });
       if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
       const rk = 'sf:resetrate:' + email; const rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
+      if (rn > 5) return S.send(res, 429, { error: 'Too many codes for this email. Try again in an hour.' });
       const u = await S.getJSON(S.userKey(email));
-      if (rn <= 3 && u && u.hash) {
-        const tok = crypto.randomBytes(24).toString('hex');
-        await S.cmd('SET', 'sf:reset:' + tok, email, 'EX', 3600);
-        const host = String(process.env.SITE_HOST || 'study-flow-app-ecru.vercel.app');
-        const link = 'https://' + host + '/?reset=' + tok;
-        const html = '<p>Hi! Someone asked to reset the password for your StudyStarx account.</p><p><a href="' + link + '" style="background:#1d4ed8;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;display:inline-block">Choose a new password</a></p><p>This link works for 1 hour. If you did not ask for this, you can ignore this email.</p>';
-        for (const to of [email].concat(u.recEmail && u.recOk ? [u.recEmail] : [])) { if (isTest(to)) continue; try { await sendMail(to, 'Reset your StudyStarx password', html); } catch (e) { console.error('reset mail', e && e.message); } }
+      // Accounts made with Google have no password yet: they get the code too, and can choose one.
+      if (u) {
+        const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
+        await S.cmd('SET', 'sf:rcode:' + email, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
+        const html = '<p>Your StudyStarX recovery code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>Type it in StudyStarX to choose a new password. It works once, for 10 minutes. Never share it: StudyStarX will not ask you for it. If you did not ask for this, you can ignore this email.</p>';
+        for (const to of [email].concat(u.recEmail && u.recOk ? [u.recEmail] : [])) { if (isTest(to)) continue; try { await sendMail(to, 'Your StudyStarX code: ' + code, html); } catch (e) { console.error('reset mail', e && e.message); } }
       }
-      return S.send(res, 200, { ok: true, sent: true });
+      return S.send(res, 200, { ok: true, sent: true }); // the same answer whether or not the account exists
     }
     if (action === 'reset_finish') {
-      const tok = String(body.token || '').replace(/[^0-9a-f]/g, ''), pw = String(body.password || '');
+      const email = cleanEmail(body.email), pw = String(body.password || ''), given = String(body.code || '').replace(/\D/g, ''), rk = 'sf:rcode:' + email;
       if (pw.length < 8 || pw.length > 200) return S.send(res, 400, { error: 'Use a password of at least 8 characters.' });
-      const email = tok ? await S.cmd('GET', 'sf:reset:' + tok) : null;
-      if (!email) return S.send(res, 400, { error: 'This reset link has expired. Ask for a new one.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
+      let v = null; try { v = JSON.parse(await S.cmd('GET', rk) || 'null'); } catch (e) {}
+      if (!v || given.length !== 6 || !safeEq(await scrypt(given, v.s), v.h)) {
+        await S.cmd('INCR', 'sf:ipfail:' + ip); await S.cmd('EXPIRE', 'sf:ipfail:' + ip, 900);
+        if (v) { v.n = (v.n || 0) + 1; if (v.n >= 5) await S.cmd('DEL', rk); else await S.cmd('SET', rk, JSON.stringify(v), 'EX', 600); }
+        return S.send(res, 400, { error: 'That code is not right, or it has expired. Check the email, or ask for a new one.' });
+      }
+      await S.cmd('DEL', rk);
       const key = S.userKey(email); const u = await S.getJSON(key);
       if (!u) return S.send(res, 400, { error: 'This account no longer exists.' });
       u.salt = crypto.randomBytes(16).toString('hex'); u.hash = await scrypt(pw, u.salt); u.pwAt = Date.now();
-      await S.setJSON(key, u); await S.cmd('DEL', 'sf:reset:' + tok);
+      await S.setJSON(key, u);
       return S.send(res, 200, { token: S.signSession(email), ...(await me(email, u)) });
     }
     // Sign in with a code sent to the email: no password and no Google window needed. Works for every account,
@@ -273,7 +283,7 @@ module.exports = async function handler(req, res) {
         const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
         await S.cmd('SET', lk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
         if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
-        try { await sendMail(email, 'Your StudyStarx code: ' + code, '<p>Your StudyStarx sign-in code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works once, for 10 minutes. Never share it: StudyStarx will not ask you for it. If you did not try to sign in, you can ignore this email.</p>'); }
+        try { await sendMail(email, 'Your StudyStarX code: ' + code, '<p>Your StudyStarX sign-in code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works once, for 10 minutes. Never share it: StudyStarX will not ask you for it. If you did not try to sign in, you can ignore this email.</p>'); }
         catch (e) { console.error('login code mail', e && e.message); await S.cmd('DEL', lk); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
         return S.send(res, 200, { needCode: true });
       }
@@ -318,7 +328,7 @@ module.exports = async function handler(req, res) {
           const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
           await S.cmd('SET', vk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
           if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
-          try { await sendMail(email, 'Your StudyStarx code: ' + code, '<p>Your StudyStarx sign-up code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not try to make a StudyStarx account, you can ignore this email.</p>'); }
+          try { await sendMail(email, 'Your StudyStarX code: ' + code, '<p>Your StudyStarX sign-up code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not try to make a StudyStarX account, you can ignore this email.</p>'); }
           catch (e) { console.error('code mail', e && e.message); await S.cmd('DEL', vk); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
           return S.send(res, 200, { needCode: true });
         }
@@ -378,7 +388,7 @@ module.exports = async function handler(req, res) {
     }
     // Change the password, or set the recovery email. Both need the current password.
     if (action === 'change_password' || action === 'recovery_set' || action === 'recovery_remove') {
-      if (!u.hash) return S.send(res, 400, { error: 'You sign in with Google, so this account has no StudyStarx password.' });
+      if (!u.hash) return S.send(res, 400, { error: 'You sign in with Google, so this account has no StudyStarX password.' });
       if (await tooManyFails(email, ip)) return S.send(res, 429, { error: 'Too many attempts. Wait 15 minutes and try again.' });
       const cur = String(body.password || '').slice(0, 200);
       if (!cur || !safeEq(await scrypt(cur, u.salt), u.hash)) { await noteFail(email, ip); return S.send(res, 400, { error: 'Your current password is not right.' }); }
@@ -406,7 +416,7 @@ module.exports = async function handler(req, res) {
       const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
       await S.cmd('SET', 'sf:rcode:' + email, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0, to: rec }), 'EX', 600);
       if (isTest(rec)) return S.send(res, 200, { needCode: true, testCode: code });
-      try { await sendMail(rec, 'Your StudyStarx code: ' + code, '<p>Your code to confirm this recovery email is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not ask for this, you can ignore this email.</p>'); }
+      try { await sendMail(rec, 'Your StudyStarX code: ' + code, '<p>Your code to confirm this recovery email is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not ask for this, you can ignore this email.</p>'); }
       catch (e) { console.error('recovery mail', e && e.message); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
       return S.send(res, 200, { needCode: true });
     }

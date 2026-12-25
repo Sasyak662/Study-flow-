@@ -35,7 +35,7 @@ import java.util.TreeMap;
  * Shows how to turn on a permission. The real Settings page opens straight away, and this card lies on top of it: a
  * moving picture of that page and the steps in words. "Got it" shrinks the picture into a small floating window, and the
  * student is already in the right place.
- * When the permission is on it says "Done" and brings StudyStarx back by itself.
+ * When the permission is on it says "Done" and brings StudyStarX back by itself.
  */
 public class GuideActivity extends Activity {
     static final String EXTRA_WHICH = "which";
@@ -85,7 +85,7 @@ public class GuideActivity extends Activity {
     private void build() {
         view.steps.clear();
         PackageManager pm = getPackageManager();
-        view.appName = "StudyStarx";
+        view.appName = "StudyStarX";
         try { view.appIcon = pm.getApplicationIcon(getPackageName()); view.version = pm.getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
         view.tAll = word("All", "filter_all_apps_short", "accessibility_all"); if (english) view.tAll = "All";
         view.tYes = word("Allowed", "app_permission_summary_allowed"); view.tNo = word("Not allowed", "app_permission_summary_not_allowed");
@@ -98,8 +98,8 @@ public class GuideActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 30) {
                 GuideView.Page g = page(title, label, "");
                 view.steps.add(new GuideView.Step(g, GuideView.SWITCH, "Turn on this switch", label));
-            } else rows(title, new String[]{"StudyStarx"}, 0, "Tap StudyStarx");
-            view.steps.add(new GuideView.Step(dialog("Allow notification access for StudyStarx?"), GuideView.TAP, "Tap " + q(word("Allow", "allow")), ""));
+            } else rows(title, new String[]{"StudyStarX"}, 0, "Tap StudyStarX");
+            view.steps.add(new GuideView.Step(dialog("Allow notification access for StudyStarX?"), GuideView.TAP, "Tap " + q(word("Allow", "allow")), ""));
         } else if ("appinfo".equals(which)) {
             GuideView.Page a = page(word("App info", "application_info_label"), word("Allow restricted settings", "app_restricted_settings_lockscreen_title_menu", "allow_restricted_settings"), ""); a.kind = GuideView.MENU; a.row = 0;
             GuideView.Page b = page(a.title, a.label, ""); b.kind = GuideView.MENU; b.row = 1;
@@ -108,14 +108,14 @@ public class GuideActivity extends Activity {
         } else if ("acc".equals(which)) {
             String title = word("Accessibility", "accessibility_settings"), group = word("samsung".equals(style) ? "Installed apps" : "Downloaded apps", "user_installed_services_category_title", "accessibility_menu_item_settings_downloaded");
             rows(title, new String[]{group}, 0, "Scroll down to " + q(group));
-            rows(group, new String[]{"StudyStarx Focus Lock"}, 0, "Tap StudyStarx Focus Lock");
-            GuideView.Page g = page("StudyStarx Focus Lock", "Use StudyStarx Focus Lock", "");
+            rows(group, new String[]{"StudyStarX Focus Lock"}, 0, "Tap StudyStarX Focus Lock");
+            GuideView.Page g = page("StudyStarX Focus Lock", "Use StudyStarX Focus Lock", "");
             view.steps.add(new GuideView.Step(g, GuideView.SWITCH, "Turn on the switch", ""));
-            view.steps.add(new GuideView.Step(dialog("Allow StudyStarx Focus Lock to have full control of your device?"), GuideView.TAP, "Tap " + q(word("Allow", "accessibility_dialog_button_allow", "allow")), ""));
+            view.steps.add(new GuideView.Step(dialog("Allow StudyStarX Focus Lock to have full control of your device?"), GuideView.TAP, "Tap " + q(word("Allow", "accessibility_dialog_button_allow", "allow")), ""));
         } else {
             String title = known("Usage access", "Usage access", "usage_access", "usage_access_title"), label = known("Permit access to app usage data", "samsung".equals(style) ? "Usage data access" : "Permit usage access", "permit_usage_access");
-            // Android 10 and newer open StudyStarx's own page straight away; older phones open the list
-            if (Build.VERSION.SDK_INT >= 29) view.steps.add(new GuideView.Step(page(title, label, "This is already StudyStarx’s own page. There is only one switch."), GuideView.SWITCH, "Turn on this switch", label));
+            // Android 10 and newer open StudyStarX's own page straight away; older phones open the list
+            if (Build.VERSION.SDK_INT >= 29) view.steps.add(new GuideView.Step(page(title, label, "This is already StudyStarX’s own page. There is only one switch."), GuideView.SWITCH, "Turn on this switch", label));
             else list(title, label, "android.permission.PACKAGE_USAGE_STATS");
         }
     }
@@ -124,7 +124,7 @@ public class GuideActivity extends Activity {
     private GuideView.Page dialog(String title) { GuideView.Page g = page(title, "", ""); g.kind = GuideView.DIALOG; g.ok = word("Allow", "accessibility_dialog_button_allow", "allow"); g.no = word("Deny", "accessibility_dialog_button_deny", "deny"); return g; }
     private void rows(String title, String[] names, int hot, String text) { GuideView.Page g = page(title, "", ""); g.kind = GuideView.ROWS; for (String n : names) g.rows.add(n); g.row = hot; view.steps.add(new GuideView.Step(g, GuideView.TAP, text, "")); }
 
-    /** The phone's real list: its own apps with their icons, in the same order, so the student sees where StudyStarx is. */
+    /** The phone's real list: its own apps with their icons, in the same order, so the student sees where StudyStarX is. */
     private void list(String title, String label, String perm) {
         PackageManager pm = getPackageManager(); GuideView.Page g = page(title, label, ""); g.kind = GuideView.LIST;
         g.tabs = "oplus".equals(style); g.inline = "samsung".equals(style) || "vivo".equals(style); g.under = "stock".equals(style);
@@ -140,17 +140,17 @@ public class GuideActivity extends Activity {
                 apps.put(pm.getApplicationLabel(pi.applicationInfo) + "\u0000" + pi.packageName, pi.packageName);
             }
         } catch (Exception ignored) {}
-        if (!apps.containsValue(getPackageName())) apps.put("StudyStarx\u0000" + getPackageName(), getPackageName());
+        if (!apps.containsValue(getPackageName())) apps.put("StudyStarX\u0000" + getPackageName(), getPackageName());
         for (Map.Entry<String, String> e : apps.entrySet()) {
             boolean me = e.getValue().equals(getPackageName()); String name = e.getKey().split("\u0000")[0];
             if (me) g.me = g.apps.size();
             android.graphics.drawable.Drawable ic = null; try { ic = pm.getApplicationIcon(e.getValue()); } catch (Exception ignored) {}
             g.apps.add(new GuideView.App(name, ic, me));
         }
-        if (g.apps.size() > 5) view.steps.add(new GuideView.Step(g, GuideView.SCROLL, "Scroll to StudyStarx", "A to Z, look under S"));
-        if (g.inline) view.steps.add(new GuideView.Step(g, GuideView.SWITCH, "Turn on the switch", "Next to StudyStarx"));
+        if (g.apps.size() > 5) view.steps.add(new GuideView.Step(g, GuideView.SCROLL, "Scroll to StudyStarX", "A to Z, look under S"));
+        if (g.inline) view.steps.add(new GuideView.Step(g, GuideView.SWITCH, "Turn on the switch", "Next to StudyStarX"));
         else {
-            view.steps.add(new GuideView.Step(g, GuideView.TAP, "Tap StudyStarx", ""));
+            view.steps.add(new GuideView.Step(g, GuideView.TAP, "Tap StudyStarX", ""));
             view.steps.add(new GuideView.Step(page(title, label, ""), GuideView.SWITCH, "Turn on this switch", label));
         }
     }
@@ -233,7 +233,7 @@ public class GuideActivity extends Activity {
     }
     @Override public void onBackPressed() { back(); }
 
-    /** When the permission is on: say "Done" and bring StudyStarx back. */
+    /** When the permission is on: say "Done" and bring StudyStarX back. */
     private final Runnable check = new Runnable() { @Override public void run() {
         if (finished) return;
         if (granted() && view.freeze < 0) { view.done = true; view.invalidate(); h.postDelayed(GuideActivity.this::back, 900); return; }
@@ -257,7 +257,7 @@ public class GuideActivity extends Activity {
     static boolean open(Context c, String which, Intent settings) {
         if (Build.VERSION.SDK_INT < 26 || !java.util.Arrays.asList("usage", "overlay", "acc", "media", "appinfo").contains(which)) return false;
         try {
-            if ("acc".equals(which)) { // asks Settings to scroll to StudyStarx and light it up, where the phone supports it
+            if ("acc".equals(which)) { // asks Settings to scroll to StudyStarX and light it up, where the phone supports it
                 String me = new android.content.ComponentName(c, BlockService.class).flattenToString(); Bundle b = new Bundle(); b.putString(":settings:fragment_args_key", me);
                 settings.putExtra(":settings:fragment_args_key", me).putExtra(":settings:show_fragment_args", b);
             }

@@ -48,7 +48,7 @@ public class WatchService extends Service {
      *  this screen is showing; if the phone refuses to open it, the overlay simply stays. */
     void openBlocked(String pkg) {
         try {
-            // opened inside StudyStarx's own window (its normal card in Recent apps), not as a separate hidden window
+            // opened inside StudyStarX's own window (its normal card in Recent apps), not as a separate hidden window
             // that flashes in Recent apps and then vanishes
             Intent main = new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
@@ -427,7 +427,7 @@ public class WatchService extends Service {
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 
-    /** Open StudyStarx on one of its pages (used by the tiles on the focus screen and the floating timer). */
+    /** Open StudyStarX on one of its pages (used by the tiles on the focus screen and the floating timer). */
     private void openApp(String page) {
         graceUntil = System.currentTimeMillis() + 1500;
         try {
@@ -476,7 +476,7 @@ public class WatchService extends Service {
     }
 
     // ---- Floating focus timer (like Regain): a small pill on the edge of the screen while a lock runs and you are
-    // outside StudyStarx. Drag it up or down; it snaps to the nearest side. Tap it to go back to StudyStarx.
+    // outside StudyStarX. Drag it up or down; it snaps to the nearest side. Tap it to go back to StudyStarX.
     private android.view.View pill;
     private android.widget.TextView pillTime;
     private android.view.WindowManager.LayoutParams pillLp;
@@ -591,7 +591,7 @@ public class WatchService extends Service {
         final Runnable gone = () -> { if (done[0]) return; done[0] = true; try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(v); } catch (Exception ignored) {} };
         try {
             if (v instanceof android.view.ViewGroup) { android.view.ViewGroup g = (android.view.ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) g.getChildAt(i).animate().alpha(0f).translationY(-dp(12)).setDuration(200).start(); }
-            // wait a moment so StudyStarx is already showing underneath, then fade the whole screen out
+            // wait a moment so StudyStarX is already showing underneath, then fade the whole screen out
             v.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setStartDelay(260).setDuration(280).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(gone).start();
             ui.postDelayed(gone, 900);
         } catch (Exception e) { gone.run(); }

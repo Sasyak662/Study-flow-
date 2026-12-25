@@ -30,7 +30,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 
-/** StudyStarx website inside a WebView, plus a JavaScript bridge (window.SFNative) for native features. */
+/** StudyStarX website inside a WebView, plus a JavaScript bridge (window.SFNative) for native features. */
 public class MainActivity extends Activity {
     static final String SITE = "https://study-flow-app-ecru.vercel.app";
     private static final int FILE_REQ = 41;
@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
         });
         web.setDownloadListener((url, ua, cd, mime, len) -> openOutside(Uri.parse(url)));
 
-        // Notification permission is asked inside the StudyStarx setup survey, with an explanation.
+        // Notification permission is asked inside the StudyStarX setup survey, with an explanation.
 
         if (b != null) web.restoreState(b);
         else web.loadUrl(startUrl(getIntent()));
@@ -231,7 +231,7 @@ public class MainActivity extends Activity {
     /** Methods the website can call as window.SFNative.*  */
     volatile String curUrl = "";
     PermissionRequest pendingMedia; String[] pendingWant;
-    static boolean isOurHost(String h) { return h.equals("study-flow-app-ecru.vercel.app"); }
+    static boolean isOurHost(String h) { return h.equals("study-flow-app-ecru.vercel.app") || h.equals("studystarx-app.vercel.app"); }
     /** The JavaScript bridge only works while our own website is open (never on payment or other pages). */
     int appBuild() {
         try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode; } catch (Exception e) { return 28; }
@@ -737,7 +737,7 @@ public class MainActivity extends Activity {
                 try {
                     Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                             .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, new android.content.ComponentName(MainActivity.this, Guard.class))
-                            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Stops StudyStarx being deleted while a focus lock is running. You can switch it off in Settings after your lock.");
+                            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Stops StudyStarX being deleted while a focus lock is running. You can switch it off in Settings after your lock.");
                     startActivity(i);
                 } catch (Exception ignored) {}
             });
@@ -752,7 +752,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void notify(String title, String body) {
             if (!trusted()) return;
-            Lock.nudge(MainActivity.this, title == null ? "StudyStarx" : title, body == null ? "" : body);
+            Lock.nudge(MainActivity.this, title == null ? "StudyStarX" : title, body == null ? "" : body);
         }
         @JavascriptInterface public String remindInfo() { return trusted() ? Reminders.info(MainActivity.this) : "{}"; }
         @JavascriptInterface public void scheduleReminders(String json) {
@@ -781,7 +781,7 @@ public class MainActivity extends Activity {
                         android.content.ContentValues v = new android.content.ContentValues();
                         v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, n);
                         v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
-                        v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/StudyStarx");
+                        v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/StudyStarX");
                         Uri d = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                         if (d != null) { try (java.io.OutputStream o = getContentResolver().openOutputStream(d)) { o.write(bytes); saved = true; } }
                     } catch (Exception ignored) {}

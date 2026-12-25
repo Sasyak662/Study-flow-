@@ -1,4 +1,4 @@
-// StudyStarx read-aloud voice: Supertonic 3 (Supertone, OpenRAIL-M) run here with sherpa-onnx (Apache-2.0).
+// StudyStarX read-aloud voice: Supertonic 3 (Supertone, OpenRAIL-M) run here with sherpa-onnx (Apache-2.0).
 // GET /api/voice?v=girl|boy&t=<text>  ->  audio/wav. Same text = same audio, so the CDN caches it.
 const path = require('path');
 let tts = null;

@@ -50,7 +50,7 @@ public class Reminders extends BroadcastReceiver {
         ReminderJob.keep(c);
     }
 
-    /** On the minute when the phone allows it (always, once StudyStarx may run in the background), otherwise as near as it lets us. */
+    /** On the minute when the phone allows it (always, once StudyStarX may run in the background), otherwise as near as it lets us. */
     static boolean exact(AlarmManager am) { return Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms(); }
     private static void set(AlarmManager am, long at, PendingIntent pi) {
         try {

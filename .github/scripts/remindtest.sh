@@ -1,5 +1,5 @@
 #!/bin/bash
-# Do study reminders arrive when StudyStarx is closed, asleep, with and without the battery permission, and after a dropped alarm?
+# Do study reminders arrive when StudyStarX is closed, asleep, with and without the battery permission, and after a dropped alarm?
 P=app.studyflow.android; mkdir -p shots; exec > >(tee shots/log.txt) 2>&1
 adb install -r test.apk; adb root; sleep 3
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null

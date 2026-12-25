@@ -153,7 +153,7 @@ async function getCredits(email) { return Math.max(0, Number(await cmd('GET', cr
 // Yearly Plus members (a yearly purchase in the last 366 days) and the owner get the bigger daily allowance.
 const isYearly = (u, email) => isLifetime(email) || Boolean(u && (u.plusHistory || []).some(h => h && h.plan === 'annual' && (+h.at || 0) + 366 * 864e5 > Date.now()));
 const planLimit = (u, email) => (isPlus(u) || isLifetime(email)) ? (isYearly(u, email) ? LIMITS.safety : LIMITS.plus) : LIMITS.free;
-// The day changes at midnight India time (most StudyStarx students are in India).
+// The day changes at midnight India time (most StudyStarX students are in India).
 const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 // Keeps this device signed in: an HttpOnly first-party cookie that page scripts cannot read and Safari does not wipe after 7 days.

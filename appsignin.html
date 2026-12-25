@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in to the StudyStarx app</title>
+<title>Sign in to the StudyStarX app</title>
 <meta name="robots" content="noindex">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%}
@@ -15,7 +15,7 @@ h1{font-size:22px;margin:0 0 6px}p{color:#475569;font-size:15px;line-height:1.45
 small{display:block;margin-top:10px;color:#64748b;font-size:13px}
 .err{color:#b91c1c}
 </style></head>
-<body><div class="c"><div class="logo">✦</div><h1>Sign in to the StudyStarx app</h1><p>Choose your Google account. Then you go straight back to the app.</p><div id="g"></div><div id="msg"></div></div>
+<body><div class="c"><div class="logo">✦</div><h1>Sign in to the StudyStarX app</h1><p>Choose your Google account. Then you go straight back to the app.</p><div id="g"></div><div id="msg"></div></div>
 <script>
 /* Google sign-in for the Android app (a small page of its own, so nothing else on the page can interfere):
    Google sign-in -> /api/account google -> one-time app code -> studystarx://auth?code=... opens the app. */
@@ -26,7 +26,7 @@ function post(body,tok){return fetch('/api/account',{method:'POST',headers:Objec
 function done(code){
  var url='intent://auth?code='+encodeURIComponent(code)+'#Intent;scheme=studystarx;package=app.studyflow.android;end';
  box.style.display='none';
- msg.innerHTML='<span class="ok">✓ Signed in</span><a class="open" href="'+url+'">Open the StudyStarx app</a><small>If the app does not open by itself, tap the blue button.</small>';
+ msg.innerHTML='<span class="ok">✓ Signed in</span><a class="open" href="'+url+'">Open the StudyStarX app</a><small>If the app does not open by itself, tap the blue button.</small>';
  try{location.href=url}catch(e){}
 }
 function onCred(r){
@@ -44,6 +44,6 @@ fetch('/api/account').then(function(r){return r.json()}).then(function(j){
  var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
  s.onload=function(){start(j.google)};s.onerror=function(){say('Could not load Google sign-in. Check your internet and try again.',1)};
  document.head.appendChild(s);
-}).catch(function(){say('Could not reach StudyStarx. Check your internet and try again.',1)});
+}).catch(function(){say('Could not reach StudyStarX. Check your internet and try again.',1)});
 })();
 </script></body></html>

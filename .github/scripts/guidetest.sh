@@ -31,7 +31,7 @@ real(){ # exactly what the app does when a student taps "Turn on"
 }
 adb shell screenrecord --time-limit 90 --size 540x1200 /sdcard/v.mp4 & sleep 1
 real overlay
-sleep 5; H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); adb shell input swipe 60 $((H*7/10)) 60 $((H*4/10)) 900; sleep 2; tap StudyStarx; sleep 3; tap 'Allow display over other apps'; sleep 1; adb exec-out screencap -p > shots/real-overlay-3-done.png; sleep 3; adb exec-out screencap -p > shots/real-overlay-4-back.png
+sleep 5; H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); adb shell input swipe 60 $((H*7/10)) 60 $((H*4/10)) 900; sleep 2; tap StudyStarX; sleep 3; tap 'Allow display over other apps'; sleep 1; adb exec-out screencap -p > shots/real-overlay-3-done.png; sleep 3; adb exec-out screencap -p > shots/real-overlay-4-back.png
 sleep 3; adb shell pkill -2 screenrecord; sleep 3; adb pull /sdcard/v.mp4 shots/demo.mp4
 adb shell appops set $P SYSTEM_ALERT_WINDOW default
 real usage
