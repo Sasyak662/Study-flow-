@@ -1,0 +1,15 @@
+12-25 09:15:32.677   491   585 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:15:36.580   491  3296 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:15:40.537   491   585 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:15:44.456   491  1105 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:15:48.301   491   997 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:15:52.177   491  2242 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:15:55.808   491  1969 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:15:59.482   491  1969 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:16:03.011   491  2230 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:16:06.570   491  2230 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:16:10.060   491  1969 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:16:13.510   491  1969 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:16:16.918   491  2563 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 0
+12-25 09:16:27.966   491  2239 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 10167
+12-25 09:17:22.595   491   585 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.studyflow.android/.GuideActivity (has extras)} from uid 10167

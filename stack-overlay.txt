@@ -1,0 +1,30 @@
+  Stack #24: type=standard mode=fullscreen
+    * Task{a6e05ee #24 visible=true type=standard mode=fullscreen translucent=true A=10167:app.studyflow.guide U=0 StackId=24 sz=1}
+          rootOfTask=true task=Task{a6e05ee #24 visible=true type=standard mode=fullscreen translucent=true A=10167:app.studyflow.guide U=0 StackId=24 sz=1}
+  Stack #23: type=standard mode=fullscreen
+    * Task{48f111e #23 visible=true type=standard mode=fullscreen translucent=false A=1000:com.android.settings U=0 StackId=23 sz=1}
+          rootOfTask=true task=Task{48f111e #23 visible=true type=standard mode=fullscreen translucent=false A=1000:com.android.settings U=0 StackId=23 sz=1}
+  Stack #22: type=standard mode=fullscreen
+    * Task{92bfa6a #22 visible=false type=standard mode=fullscreen translucent=true A=10167:app.studyflow.android U=0 StackId=22 sz=1}
+          rootOfTask=true task=Task{92bfa6a #22 visible=false type=standard mode=fullscreen translucent=true A=10167:app.studyflow.android U=0 StackId=22 sz=1}
+  Stack #1: type=home mode=fullscreen
+    * Task{adda7f5 #8 visible=true type=home mode=fullscreen translucent=false I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 StackId=1 sz=1}
+          rootOfTask=true task=Task{adda7f5 #8 visible=true type=home mode=fullscreen translucent=false I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 StackId=1 sz=1}
+  Stack #5: type=undefined mode=split-screen-primary
+  Stack #6: type=undefined mode=split-screen-secondary
+  topDisplayFocusedStack=Task{a6e05ee #24 visible=true type=standard mode=fullscreen translucent=true A=10167:app.studyflow.guide U=0 StackId=24 sz=1}
+      mLastOrientationSource=Task{48f111e #23 visible=true type=standard mode=fullscreen translucent=false A=1000:com.android.settings U=0 StackId=23 sz=1}
+      mPreferredTopFocusableStack=Task{a6e05ee #24 visible=true type=standard mode=fullscreen translucent=true A=10167:app.studyflow.guide U=0 StackId=24 sz=1}
+      mLastFocusedStack=Task{a6e05ee #24 visible=true type=standard mode=fullscreen translucent=true A=10167:app.studyflow.guide U=0 StackId=24 sz=1}
+      * Task{a6e05ee #24 visible=true type=standard mode=fullscreen translucent=true A=10167:app.studyflow.guide U=0 StackId=24 sz=1}
+      * Task{48f111e #23 visible=true type=standard mode=fullscreen translucent=false A=1000:com.android.settings U=0 StackId=23 sz=1}
+      * Task{92bfa6a #22 visible=false type=standard mode=fullscreen translucent=true A=10167:app.studyflow.android U=0 StackId=22 sz=1}
+      * Task{6a3dd89 #1 visible=false type=home mode=fullscreen translucent=true I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 StackId=1 sz=1}
+        mLastOrientationSource=Task{adda7f5 #8 visible=true type=home mode=fullscreen translucent=false I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 StackId=1 sz=1}
+        * Task{adda7f5 #8 visible=true type=home mode=fullscreen translucent=false I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 StackId=1 sz=1}
+      * Task{393cd83 #5 visible=false type=undefined mode=split-screen-primary translucent=true ?? U=0 StackId=5 sz=0}
+      * Task{4de9b00 #6 visible=false type=undefined mode=split-screen-secondary translucent=true ?? U=0 StackId=6 sz=0}
+          Task{393cd83 #5 visible=false type=undefined mode=split-screen-primary translucent=true ?? U=0 StackId=5 sz=0}
+          Task{4de9b00 #6 visible=false type=undefined mode=split-screen-secondary translucent=true ?? U=0 StackId=6 sz=0}
+          Task{393cd83 #5 visible=false type=undefined mode=split-screen-primary translucent=true ?? U=0 StackId=5 sz=0}
+          Task{4de9b00 #6 visible=false type=undefined mode=split-screen-secondary translucent=true ?? U=0 StackId=6 sz=0}
