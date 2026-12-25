@@ -113,12 +113,74 @@ function offerInfo(u) {
   };
 }
 
+const PEND_MS = 3 * 864e5;
+const authHeader = () => 'Basic ' + Buffer.from(process.env.RAZORPAY_KEY_ID + ':' + process.env.RAZORPAY_KEY_SECRET).toString('base64');
+// Razorpay test keys accept made-up cards, so with them only the owner can use the payment page.
+const testOnly = id => /^rzp_test_/.test(String(id || ''));
+// Checks one payment link with Razorpay and gives what was paid for, once only. u is updated in place.
+async function settle(email, u, plink) {
+  const key = S.userKey(email);
+  const r = await fetch('https://api.razorpay.com/v1/payment_links/' + encodeURIComponent(plink), { headers: { Authorization: authHeader() }, signal: AbortSignal.timeout(8000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { code: 403, error: 'We could not confirm this payment.' };
+  const plan = PLANS[j.notes && j.notes.plus];
+  if (!plan || String(j.notes.email || '') !== email) return { code: 403, error: 'This payment is not for StudyStarX Plus on this account.' };
+  const due = Number(j.notes.amt) || plan.amount; // amt is set by this server when the link is made
+  if (j.status !== 'paid' || Number(j.amount_paid || 0) < due * 100) return { code: 402, error: 'The payment is not complete yet.', dead: j.status === 'cancelled' || j.status === 'expired' };
+  const mark = 'sf:plusused:' + plink, first = await S.cmd('SET', mark, email, 'NX');
+  // the newest saved copy: the same payment can be checked from two places at once
+  const fresh = await S.getJSON(key); if (fresh) { for (const k of Object.keys(u)) delete u[k]; Object.assign(u, fresh); }
+  if (first) {
+    try {
+      if (plan.credits) await S.cmd('INCRBY', S.creditKey(email), plan.credits);
+      else u.plusUntil = Math.max(Date.now(), u.plusUntil || 0) + plan.days * 864e5;
+      u.plusHistory = (u.plusHistory || []).concat({ plink, plan: j.notes.plus, at: Date.now() }).slice(-24);
+      u.pend = (u.pend || []).filter(p => p && p.id !== plink);
+      if (!u.pend.length) delete u.pend;
+      // the half-price first month can only be used once
+      if (j.notes.plus === 'monthly' && u.focusOffer && !u.focusOffer.used && Number(j.notes.amt) <= E.FLOOR) u.focusOffer.used = Date.now();
+      await S.setJSON(key, u);
+    } catch (e) { if (!plan.credits) await S.cmd('DEL', mark).catch(() => {}); throw e; } // not saved: let the next try give it
+    await S.grantYear(u, email);
+  }
+  return { plan, first, bought: j.notes.plus };
+}
+// Called when the app opens: someone who paid and closed the page still gets their Plus.
+async function settlePending(email, u) {
+  const id = process.env.RAZORPAY_KEY_ID, list = ((u && u.pend) || []).filter(p => p && p.id);
+  if (!list.length || !id || !process.env.RAZORPAY_KEY_SECRET || (testOnly(id) && !S.isLifetime(email))) return;
+  if (!(await S.cmd('SET', 'sf:pendchk:' + email, '1', 'NX', 'EX', 20))) return;
+  const gone = [];
+  for (const p of list) {
+    if (Date.now() - p.at > PEND_MS) { gone.push(p.id); continue; }
+    try { const g = await settle(email, u, p.id); if (!g.error || g.dead) gone.push(p.id); } catch (e) { console.error('pending payment', e && e.message); }
+  }
+  if ((u.pend || []).some(p => gone.includes(p.id))) {
+    const fresh = await S.getJSON(S.userKey(email)); if (!fresh) return;
+    fresh.pend = (fresh.pend || []).filter(p => !gone.includes(p.id)); if (!fresh.pend.length) delete fresh.pend;
+    await S.setJSON(S.userKey(email), fresh); Object.assign(u, fresh);
+  }
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return S.send(res, 405, { error: 'Method not allowed.' }); }
   let body;
   try { body = await S.readBody(req, 20000); } catch (e) { return S.send(res, 400, { error: 'Invalid request.' }); }
   // Public: the prices anyone sees (no account needed), including the Christmas offer and its end time.
   if (body && body.action === 'sale') { const sl = saleInfo(); return S.send(res, 200, { regular: regNow(), prices: sl && sl.auto ? sl.best : regNow(), best: sl ? sl.best : null, sale: sl, coming: comingInfo(), tiers: tiersNow(), floor: E.FLOOR }); }
+  // Public: can Razorpay be used right now? Only yes or no, and asked at most once in 5 minutes.
+  if (body && body.action === 'payready') {
+    try {
+      const k = 'sf:payready', old = await S.cmd('GET', k); if (old) return S.send(res, 200, { ready: old });
+      let v = 'no-keys';
+      if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+        const r = await fetch('https://api.razorpay.com/v1/payment_links?count=1', { headers: { Authorization: authHeader() }, signal: AbortSignal.timeout(8000) });
+        v = !r.ok ? 'refused-' + r.status : testOnly(process.env.RAZORPAY_KEY_ID) ? 'test' : 'live';
+      }
+      await S.cmd('SET', k, v, 'EX', 300);
+      return S.send(res, 200, { ready: v });
+    } catch (e) { return S.send(res, 200, { ready: 'no-answer' }); }
+  }
   const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!S.configured()) return S.send(res, 503, { error: 'Accounts are not switched on for this website yet, so Plus cannot be bought.' });
   const email = S.readSession(req);
@@ -146,6 +208,7 @@ module.exports = async function handler(req, res) {
 
     if (body.action === 'start') {
       if (!id || !secret) return S.send(res, 503, { error: 'Payments are not set up on the server yet.' });
+      if (testOnly(id) && !S.isLifetime(email)) return S.send(res, 503, { error: 'Payments open soon. Please try again later.' });
       const plan = PLANS[body.plan];
       if (!plan) return S.send(res, 400, { error: 'Choose a plan or a credit pack.' });
       const amt = priceOf(u, body.plan);
@@ -160,32 +223,23 @@ module.exports = async function handler(req, res) {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.short_url) { console.error('plus link failed', r.status, j && j.error); return S.send(res, 502, { error: 'Could not start the payment. Please try again.' }); }
+      // Remembered, so Plus still arrives if they pay and never come back to this page (see settlePending).
+      const now = (await S.getJSON(key)) || u;
+      now.pend = (now.pend || []).filter(p => p && Date.now() - p.at < PEND_MS).concat({ id: j.id, at: Date.now() }).slice(-4);
+      await S.setJSON(key, now).catch(() => {});
       return S.send(res, 200, { url: j.short_url, linkId: j.id });
     }
 
     if (body.action === 'verify') {
       if (!id || !secret) return S.send(res, 503, { error: 'Payments are not set up on the server yet.' });
+      if (testOnly(id) && !S.isLifetime(email)) return S.send(res, 503, { error: 'Payments open soon. Please try again later.' });
       const plink = String(body.plink || '');
       if (!/^[A-Za-z0-9_]{6,64}$/.test(plink)) return S.send(res, 400, { error: 'Missing payment reference.' });
-      const r = await fetch('https://api.razorpay.com/v1/payment_links/' + encodeURIComponent(plink), { headers: { Authorization: auth } });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) return S.send(res, 403, { error: 'We could not confirm this payment.' });
-      const plan = PLANS[j.notes && j.notes.plus];
-      if (!plan || String(j.notes.email || '') !== email) return S.send(res, 403, { error: 'This payment is not for StudyStarX Plus on this account.' });
-      const due = Number(j.notes.amt) || plan.amount; // amt is set by this server when the link is made
-      if (j.status !== 'paid' || Number(j.amount_paid || 0) < due * 100) return S.send(res, 402, { error: 'The payment is not complete yet.' });
-      const first = await S.cmd('SET', 'sf:plusused:' + plink, email, 'NX');
-      if (first) {
-        if (plan.credits) await S.cmd('INCRBY', S.creditKey(email), plan.credits);
-        else u.plusUntil = Math.max(Date.now(), u.plusUntil || 0) + plan.days * 864e5;
-        u.plusHistory = (u.plusHistory || []).concat({ plink, plan: j.notes.plus, at: Date.now() }).slice(-24);
-        // the half-price first month can only be used once
-        if (j.notes.plus === 'monthly' && u.focusOffer && !u.focusOffer.used && Number(j.notes.amt) <= E.FLOOR) u.focusOffer.used = Date.now();
-        await S.setJSON(key, u);
-        await S.grantYear(u, email);
-      }
+      const g = await settle(email, u, plink);
+      if (g.error) return S.send(res, g.code, { error: g.error });
+      const { plan, first, bought } = g;
       const credits = await S.getCredits(email);
-      return S.send(res, 200, { plan: S.isPlus(u) ? 'plus' : 'free', plusUntil: u.plusUntil || null, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, bought: j.notes.plus, creditsAdded: plan.credits || (j.notes.plus === 'annual' ? S.LIMITS.yearCredits : 0), already: !first });
+      return S.send(res, 200, { plan: S.isPlus(u) ? 'plus' : 'free', plusUntil: u.plusUntil || null, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, bought, creditsAdded: plan.credits || (bought === 'annual' ? S.LIMITS.yearCredits : 0), already: !first });
     }
     return S.send(res, 400, { error: 'Unknown action.' });
   } catch (e) {
@@ -193,3 +247,4 @@ module.exports = async function handler(req, res) {
     return S.send(res, 502, { error: 'Could not reach the payment service.' });
   }
 };
+module.exports.settlePending = settlePending;
