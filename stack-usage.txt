@@ -1,0 +1,27 @@
+  * Task{a8982c1 #26 type=standard A=10209:app.studyflow.guide U=0 visible=true visibleRequested=true mode=fullscreen translucent=true sz=1}
+    topResumedActivity=ActivityRecord{b3867a8 u0 app.studyflow.android/.GuideActivity t26}
+    * Hist  #0: ActivityRecord{b3867a8 u0 app.studyflow.android/.GuideActivity t26}
+  * Task{112b60f #25 type=standard A=1000:com.android.settings U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    * Hist  #0: ActivityRecord{8d03f6e u0 com.android.settings/.Settings$AppUsageAccessSettingsActivity t25}
+  * Task{945dfb9 #24 type=standard A=10209:app.studyflow.android U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+    * Hist  #0: ActivityRecord{418bd80 u0 app.studyflow.android/.BlockerActivity t24}
+  * Task{93e8303 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+    * Task{b4f048a #7 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+      * Hist  #1: ActivityRecord{f891ef5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+      * TaskFragment{3f5837d mode=multi-window organizerUid=10179 organizerProc=com.google.android.apps.nexuslauncher}
+  * Task{fc0714d #2 type=undefined U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+    * Task{aace113 #4 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+    * Task{603e402 #3 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+      * Task{a8982c1 #26 type=standard A=10209:app.studyflow.guide U=0 visible=true visibleRequested=true mode=fullscreen translucent=true sz=1}
+      * Task{112b60f #25 type=standard A=1000:com.android.settings U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+      * Task{945dfb9 #24 type=standard A=10209:app.studyflow.android U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+      * Task{93e8303 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+        * Task{b4f048a #7 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+          * TaskFragment{3f5837d mode=multi-window organizerUid=10179 organizerProc=com.google.android.apps.nexuslauncher}
+      * Task{fc0714d #2 type=undefined U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+        * Task{aace113 #4 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+        * Task{603e402 #3 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+      12-25 09:15:25.541: mode=USER_ROTATION_LOCKED, rotation=ROTATION_0, caller=DeviceStateRotationLockSettingController#readPersistedSetting
+      12-25 09:16:51.465: mode=USER_ROTATION_FREE, rotation=ROTATION_0, caller=UiAutomationConnection#restoreRotationStateLocked
+      12-25 09:17:08.084: mode=USER_ROTATION_FREE, rotation=ROTATION_0, caller=UiAutomationConnection#restoreRotationStateLocked
+      12-25 09:17:13.463: mode=USER_ROTATION_FREE, rotation=ROTATION_0, caller=UiAutomationConnection#restoreRotationStateLocked
