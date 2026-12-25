@@ -168,6 +168,19 @@ module.exports = async function handler(req, res) {
   try { body = await S.readBody(req, 20000); } catch (e) { return S.send(res, 400, { error: 'Invalid request.' }); }
   // Public: the prices anyone sees (no account needed), including the Christmas offer and its end time.
   if (body && body.action === 'sale') { const sl = saleInfo(); return S.send(res, 200, { regular: regNow(), prices: sl && sl.auto ? sl.best : regNow(), best: sl ? sl.best : null, sale: sl, coming: comingInfo(), tiers: tiersNow(), floor: E.FLOOR }); }
+  // Public: can Razorpay be used right now? Only yes or no, and asked at most once in 5 minutes.
+  if (body && body.action === 'payready') {
+    try {
+      const k = 'sf:payready', old = await S.cmd('GET', k); if (old) return S.send(res, 200, { ready: old });
+      let v = 'no-keys';
+      if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+        const r = await fetch('https://api.razorpay.com/v1/payment_links?count=1', { headers: { Authorization: authHeader() }, signal: AbortSignal.timeout(8000) });
+        v = !r.ok ? 'refused-' + r.status : testOnly(process.env.RAZORPAY_KEY_ID) ? 'test' : 'live';
+      }
+      await S.cmd('SET', k, v, 'EX', 300);
+      return S.send(res, 200, { ready: v });
+    } catch (e) { return S.send(res, 200, { ready: 'no-answer' }); }
+  }
   const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (!S.configured()) return S.send(res, 503, { error: 'Accounts are not switched on for this website yet, so Plus cannot be bought.' });
   const email = S.readSession(req);
