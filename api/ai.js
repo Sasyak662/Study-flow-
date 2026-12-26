@@ -361,7 +361,7 @@ module.exports = async function handler(req, res) {
           const fk = 'sf:first:' + who + ':' + S.today();
           const fn = Number(await S.cmd('INCR', fk)) || 0;
           if (fn === 1) await S.cmd('EXPIRE', fk, 172800);
-          firstOk = fn <= 12;
+          firstOk = fn <= 24;
         }
       }
       // Yearly Plus: no daily limit — every AI question uses one credit from the yearly pack (10,950), plus any extra credits bought.
