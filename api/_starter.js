@@ -54,6 +54,14 @@ const card = c => { const f = clip(clean(c && (c.front || c.q)), 200), b = clip(
 const FULL = [[/^evm$/i, 'Environmental Management'], [/^evs$/i, 'Environmental Studies (EVS)'], [/^(sst|s\.?s\.?t\.?)$/i, 'Social Studies'], [/^(ict|i\.?t\.?|info ?tech)$/i, 'Information and Communication Technology'], [/^(pe|p\.?e\.?|p\.?t\.?|phys ed)$/i, 'Physical Education'],
   [/^(cs|comp(uter)?s?|comp sci)$/i, 'Computer Science'], [/^tok$/i, 'Theory of Knowledge'], [/^ess$/i, 'Environmental Systems and Societies'], [/^(bst|bs|b\.?st\.?)$/i, 'Business Studies'], [/^(ip)$/i, 'Informatics Practices'], [/^(d ?& ?t|dt)$/i, 'Design and Technology'], [/^(re|rs)$/i, 'Religious Education'], [/^gk$/i, 'General Knowledge'], [/^(ai)$/i, 'Artificial Intelligence']];
 const fullName = (sub, lv) => /^gp$/i.test(sub) ? (/a level|grade 1[12]/i.test(lv) ? 'General Paper' : 'Global Perspectives') : (FULL.find(x => x[0].test(sub)) || [0, sub])[1];
+// Language subjects must really be written in their own letters: not "barse badal", and no English letters inside a word.
+const SCRIPT = [[/hindi|marathi|sanskrit|konkani|nepali/i, '\\u0900-\\u097f'], [/bengali|bangla|assamese/i, '\\u0980-\\u09ff'], [/punjabi|gurmukhi/i, '\\u0a00-\\u0a7f'], [/gujarati/i, '\\u0a80-\\u0aff'], [/odia|oriya/i, '\\u0b00-\\u0b7f'], [/tamil/i, '\\u0b80-\\u0bff'], [/telugu/i, '\\u0c00-\\u0c7f'], [/kannada/i, '\\u0c80-\\u0cff'], [/malayalam/i, '\\u0d00-\\u0d7f'], [/urdu/i, '\\u0600-\\u06ff']];
+const scriptOf = sub => { const x = /\bmusic|dance\b/i.test(sub) ? null : SCRIPT.find(y => y[0].test(sub)); return x ? x[1] : ''; };
+function inScript(v, sc) {
+  if (!sc) return true;
+  const t = v.q ? v.q + ' ' + v.options.join(' ') : v.f + ' ' + v.b;
+  return new RegExp('[' + sc + ']').test(v.q ? v.options.join('') + v.q : v.f + v.b) && (t.match(new RegExp('[' + sc + ']', 'g')) || []).length > (t.match(/[a-z]/gi) || []).length && !new RegExp('[a-z][' + sc + ']|[' + sc + '][a-z]', 'i').test(t);
+}
 const COMMON = 'You write accurate, syllabus-aligned study material for school and college students. The subject may be ANY subject in the world (academic, language, arts, sport, religion, vocational, or a local or shortened name such as EVS, EVM, ICT, GP, SST, PE): first work out the real subject it means for this grade and board, then write ONLY about that subject. Never write general-knowledge or study-skills questions, and never refuse because a subject is unusual. Practical subjects (art, music, PE, dance) are asked about their terms, techniques, rules and famous works. If the subject is a language (Hindi, Telugu, Tamil, French, Arabic, Sanskrit...), test that language itself (words, grammar, usage, reading) in its own script; a first language at school is written fully in that language, a foreign language for beginners may ask in simple English. Plain text only: no LaTeX, no $ signs around maths, no backslashes; write x², √, ×, ÷, 3/4. Use the money and units of the student\'s own country. Only facts that are certainly true. Return ONLY JSON.';
 
 async function starter(req, res, body, ctx) {
@@ -61,7 +69,7 @@ async function starter(req, res, body, ctx) {
   const lv = clip(body.lv, 80), sub = fullName(clip(body.sub, 60), clip(body.lv, 80)), cards = body.kind === 'cards', n = Math.max(0, Math.min(3, parseInt(body.n, 10) || 0));
   if (!lv || !sub) return send(res, 400, { error: 'Invalid request.' });
   if (!S.configured()) return send(res, 503, { error: 'This needs the StudyStarX server. Try again later.' });
-  const hash = poolKey(lv, sub).slice(6), K = x => 'sf:pk1:' + hash + ':' + x, me = K(cards ? 'c' : 'q' + n);
+  const sc = scriptOf(sub), hash = poolKey(lv, sub).slice(6), K = x => (sc ? 'sf:pk2:' : 'sf:pk1:') + hash + ':' + x, me = K(cards ? 'c' : 'q' + n);
   const read = async k => { try { const v = await S.cmd('GET', k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
   let hit = await read(me);
   if (hit) return send(res, 200, Object.assign({ cached: true }, hit));
@@ -86,7 +94,7 @@ async function starter(req, res, body, ctx) {
     const system = COMMON + (cards
       ? ' Make revision flashcards: {"cards":[{"front":"term or question (max 80 characters)","back":"short answer (max 160 characters)"}]}. Exactly 12 cards on the most important topics.'
       : ' Make a quiz: {"title":"short quiz title","topic":"topic name","questions":[{"q":"question","options":["","","",""],"answer":"the correct option, copied exactly","correct":0,"why":"one short sentence that proves it"}]}. Exactly 9 questions on ONE important topic. Exactly 4 different options, only one correct; no "all of these" and no letters in front. "correct" is the position (0 to 3) of "answer". Work each answer out before you write it.');
-    const user = 'Subject: ' + sub + '\nStudent: ' + lv + (syl ? (syl.subject ? '\nFull subject name: ' + clip(syl.subject, 100) : '') + '\nOfficial topics for this grade (stay inside these): ' + clip((syl.topics || []).join('; '), 900) + (syl.avoid ? '\nDo NOT ask about: ' + clip(syl.avoid, 200) : '') + (syl.language ? '\nLanguage of the questions: ' + clip(syl.language, 40) : '') : '') + (topics.length ? '\nPick a DIFFERENT topic from: ' + topics.join('; ') : '');
+    const user = 'Subject: ' + sub + '\nStudent: ' + lv + (syl ? (syl.subject ? '\nFull subject name: ' + clip(syl.subject, 100) : '') + '\nOfficial topics for this grade (stay inside these): ' + clip((syl.topics || []).join('; '), 900) + (syl.avoid ? '\nDo NOT ask about: ' + clip(syl.avoid, 200) : '') + (syl.language ? '\nLanguage of the questions: ' + clip(syl.language, 40) : '') : '') + (sc ? '\nWrite every question, option and explanation in the real letters of this language, never in English letters.' : '') + (topics.length ? '\nPick a DIFFERENT topic from: ' + topics.join('; ') : '');
     const got = [], seen = new Set(); let title = '', topic = ''; const why = [];
     for (const [model, key] of models) {
       if (got.length >= ok || left() < 9000) break;
@@ -100,7 +108,7 @@ async function starter(req, res, body, ctx) {
         const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
         const o = items(text, cards ? 'cards' : 'questions'), before = got.length;
         if (!got.length) { title = clip(o.head.title, 80); topic = clip(o.head.topic, 60); }
-        for (const x of o.list) { const v = cards ? card(x) : question(x), id = v && same(v.q || v.f); if (v && !seen.has(id) && got.length < need) { seen.add(id); got.push(v); } }
+        for (const x of o.list) { const v = cards ? card(x) : question(x), id = v && same(v.q || v.f); if (v && inScript(v, sc) && !seen.has(id) && got.length < need) { seen.add(id); got.push(v); } }
         if (got.length < ok) why.push(model + ' gave ' + (got.length - before) + ' of ' + o.list.length + ' usable ' + ((j.candidates && j.candidates[0] && j.candidates[0].finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || ''));
       } catch (e) { why.push(model + ' ' + (e.name === 'AbortError' ? 'took too long' : clip(e.message, 80))); } finally { clearTimeout(timer); }
     }
@@ -111,4 +119,4 @@ async function starter(req, res, body, ctx) {
     return done(200, out);
   } catch (e) { console.error('starter failed', e.message); return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' }); }
 }
-module.exports = { starter, items, question, card };
+module.exports = { inScript, scriptOf, starter, items, question, card };
