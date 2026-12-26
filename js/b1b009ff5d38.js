@@ -180,9 +180,6 @@ html.lap.lap-home .app>main{padding-bottom:14px;min-height:0}html.lap.lap-home .
     var _pl = false; try { _pl = !!(window.sfAccount && sfAccount.isPlus && sfAccount.isPlus()); } catch (e) {}
     var h = '<div class="lb-top"><span class="lb-brand">' + star(30) + 'StudyStarX</span><button type="button" class="lb-plus' + (_pl ? ' on' : '') + '" data-lb="premium">' + (_pl ? '✨ Plus member' : '✨ Try Plus') + '</button><button type="button" class="lb-plus lb-books" data-lb="resources" aria-label="Books for your syllabus">📚 Books</button><span class="lb-sp"></span>' +
       '<button type="button" class="lb-lvl" data-lb="quest" aria-label="Level ' + st.lvl + '. Open StudyQuest"><b>' + st.lvl + '</b><span><small>Level ' + st.lvl + '</small><div class="lb-xp"><i style="width:' + st.xpPct + '%"></i></div></span></button>' +
-      '<button type="button" class="lb-chip" data-lb="progress" aria-label="' + st.streak + ' day streak">🔥 ' + st.streak + '</button>' +
-      '<button type="button" class="lb-chip" data-lb="quest" aria-label="' + st.coins + ' coins">🪙 ' + st.coins + '</button>' +
-      '<button type="button" class="lb-chip" data-lb="quest" aria-label="' + st.gems + ' gems">💎 ' + st.gems + '</button>' +
       '<button type="button" class="lb-chip" data-lb="#more">☰ More</button>' +
       '<button type="button" class="lb-av" data-lb="#avatar" aria-label="Account">' + esc((name || 'S').charAt(0).toUpperCase()) + '</button></div>' +
       '<div class="lb-row"><section class="lb-hero"><div class="lb-star">' + star(210) + '</div>' +
