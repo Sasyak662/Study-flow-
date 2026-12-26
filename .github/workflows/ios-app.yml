@@ -6,9 +6,11 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen >/dev/null 2>&1; xcodegen generate; xcodebuild -version
+      - run: |
+          brew install xcodegen >/dev/null 2>&1; xcodegen generate; xcodebuild -version
       - name: Build for a real iPhone (unsigned)
-        run: set -o pipefail; xcodebuild -project StudyStarX.xcodeproj -scheme StudyStarX -configuration Release -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning: .*swift|BUILD" | sort -u | head -60
+        run: |
+          set -o pipefail; xcodebuild -project StudyStarX.xcodeproj -scheme StudyStarX -configuration Release -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning: .*swift|BUILD" | sort -u | head -60
       - name: Run in the iPhone simulator
         if: always()
         run: |
