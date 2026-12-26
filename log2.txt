@@ -1,0 +1,660 @@
+Current runner version: '2.338.2'
+##[group]Runner Image Provisioner
+Hosted Compute Agent
+Version: 20261207.648
+Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+Build Date: 2026-12-07T12:11:09Z
+Worker ID: {a29c90ba-67c0-41f5-9e06-1fe86fbffd1c}
+Region: centralus
+Cloud: Azure
+##[endgroup]
+##[group]Operating System
+Ubuntu
+26.04.1
+LTS
+##[endgroup]
+##[group]Runner Image
+Image: ubuntu-26.04
+Version: 20261214.36.1
+Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+##[endgroup]
+##[group]GITHUB_TOKEN Permissions
+Contents: read
+Metadata: read
+Packages: read
+##[endgroup]
+Secret source: Actions
+Cache mode: write
+Prepare workflow directory
+Prepare all required actions
+Getting action download info
+Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+Complete job name: t
+##[group]Run actions/checkout@v4
+with:
+  repository: Sasyak662/Study-flow-
+  token: ***
+  ssh-strict: true
+  ssh-user: git
+  persist-credentials: true
+  clean: true
+  sparse-checkout-cone-mode: true
+  fetch-depth: 1
+  fetch-tags: false
+  show-progress: true
+  lfs: false
+  submodules: false
+  set-safe-directory: true
+  allow-unsafe-pr-checkout: false
+##[endgroup]
+Syncing repository: Sasyak662/Study-flow-
+##[group]Getting Git version info
+Working directory is '/home/runner/work/Study-flow-/Study-flow-'
+[command]/usr/bin/git version
+git version 2.56.1
+##[endgroup]
+Temporarily overriding HOME='/home/runner/work/_temp/d86648cd-67d6-4a75-a31c-58f9ed5c9fa7' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/Study-flow-/Study-flow-
+Deleting the contents of '/home/runner/work/Study-flow-/Study-flow-'
+##[group]Initializing the repository
+[command]/usr/bin/git init /home/runner/work/Study-flow-/Study-flow-
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in /home/runner/work/Study-flow-/Study-flow-/.git/
+[command]/usr/bin/git remote add origin https://github.com/Sasyak662/Study-flow-
+##[endgroup]
+##[group]Disabling automatic garbage collection
+[command]/usr/bin/git config --local gc.auto 0
+##[endgroup]
+##[group]Setting up auth
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+[command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+##[endgroup]
+##[group]Fetching the repository
+[command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +87ba4de76b46d068255be11d31620c3876a8d39f:refs/remotes/origin/test-subjects
+From https://github.com/Sasyak662/Study-flow-
+ * [new ref]         87ba4de76b46d068255be11d31620c3876a8d39f -> origin/test-subjects
+##[endgroup]
+##[group]Determining the checkout info
+##[endgroup]
+[command]/usr/bin/git sparse-checkout disable
+[command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+##[group]Checking out the ref
+[command]/usr/bin/git checkout --progress --force -B test-subjects refs/remotes/origin/test-subjects
+Switched to a new branch 'test-subjects'
+branch 'test-subjects' set up to track 'origin/test-subjects'.
+##[endgroup]
+[command]/usr/bin/git log -1 --format=%H
+87ba4de76b46d068255be11d31620c3876a8d39f
+##[group]Run node t/run.mjs
+[36;1mnode t/run.mjs[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+200 1s Grade 10 · CBSE | Telugu | Telugu Class 10 Grammar and Literature Quiz | 8
+200 1s Grade 10 · CBSE | English | A Letter to God Quiz | 8
+200 1s Grade 10 · CBSE | Mathematics | Quadratic Equations Quiz | 8
+200 1s Grade 10 · CBSE | Social Science | Nationalism in India Quiz | 8
+200 1s Grade 10 · CBSE | Science | Life Processes Quiz | 8
+200 0s Grade 10 · CBSE | Tamil | தொகை நிலைத் தொடர்கள் | 8
+200 0s Grade 10 · CBSE | Kannada | Kannada Grammar and Literature Quiz | 5
+200 0s Grade 10 · CBSE | Sanskrit | संस्कृत व्याकरणम्: सन्धि-प्रकरणम् | 8
+200 1s Grade 10 · CBSE | Hindi | रचना के आधार पर वाक्य भेद | 8
+200 0s Grade 10 · CBSE | Information Technology | Database Concepts and SQL | 8
+200 1s Grade 10 · CBSE | Marathi | मराठी व्याकरण आणि साहित्य | 8
+200 0s Grade 10 · CBSE | Urdu | اردو قواعد - جماعت دہم | 8
+200 0s Grade 10 · CBSE | Painting | CBSE Grade 10 Painting: Indian Art History | 8
+200 0s Grade 10 · CBSE | Artificial Intelligence | Introduction to Artificial Intelligence | 8
+200 0s Grade 10 · CBSE | Home Science | Consumer Education and Protection | 8
+200 0s Grade 10 · CBSE | French | French Grade 10 CBSE Quiz | 8
+200 0s Grade 12 · CBSE | Chemistry | Haloalkanes and Haloarenes Quiz | 8
+200 0s Grade 12 · CBSE | Physics | Electric Charges and Fields Quiz | 8
+200 0s Grade 12 · CBSE | Accountancy | Accounting for Partnership Firms: Fundamentals | 8
+200 0s Grade 12 · CBSE | Business Studies | Principles of Management Quiz | 8
+200 0s Grade 12 · CBSE | Economics | Macroeconomics: National Income Accounting | 8
+200 0s Grade 12 · CBSE | History | Mahatma Gandhi and the Nationalist Movement | 8
+200 0s Grade 12 · CBSE | Political Science | Class 12 Political Science Quiz | 8
+200 0s Grade 12 · CBSE | Geography | Human Geography: Population | 8
+200 0s Grade 12 · CBSE | Sociology | Social Institutions, Inequality and Exclusion | 8
+200 0s Grade 12 · CBSE | Psychology | Psychological Disorders Quiz | 8
+200 0s Grade 12 · CBSE | Computer Science | Computer Networks Quiz | 8
+200 0s Grade 12 · CBSE | Informatics Practices | Pandas Series and DataFrames Quiz | 8
+200 0s Grade 12 · CBSE | Physical Education | Biomechanics and Sports Quiz | 8
+200 0s Grade 12 · CBSE | Legal Studies | Legal Studies Grade 12 Quiz | 8
+200 0s Grade 12 · CBSE | Entrepreneurship | Enterprise Marketing Quiz | 8
+200 0s Grade 12 · CBSE | Hindustani Music | Hindustani Music Theory Quiz | 8
+200 0s Grade 9 · Cambridge IGCSE | Maths | Indices and Standard Form | 8
+200 0s Grade 9 · Cambridge IGCSE | Additional Maths | Indices and Standard Form | 8
+200 0s Grade 12 · CBSE | Biotechnology | Recombinant DNA Technology | 8
+200 0s Grade 9 · Cambridge IGCSE | Environmental Management | Rocks and Minerals and Their Exploitation | 8
+200 0s Grade 9 · Cambridge IGCSE | Global Perspectives | Global Perspectives: Demography and Migration | 8
+200 0s Grade 9 · Cambridge IGCSE | Business Studies | Business Activity and Enterprise | 8
+200 0s Grade 9 · Cambridge IGCSE | Accounting | Introduction to Accounting | 8
+200 0s Grade 9 · Cambridge IGCSE | Literature in English | Romeo and Juliet Quiz | 8
+200 0s Grade 9 · Cambridge IGCSE | Travel and Tourism | Travel and Tourism Quiz | 8
+200 0s Grade 9 · Cambridge IGCSE | Spanish | Spanish Vocabulary and Grammar Quiz | 8
+200 0s Grade 9 · Cambridge IGCSE | Arabic | Arabic Past Tense Verbs Quiz | 8
+200 0s Grade 9 · Cambridge IGCSE | Art and Design | IGCSE Art and Design Fundamentals | 8
+200 0s Grade 9 · Cambridge IGCSE | Music | Western Classical Music Traditions | 8
+200 0s Grade 9 · Cambridge IGCSE | Drama | IGCSE Drama: Acting Skills and Terminology | 8
+200 0s Grade 9 · Cambridge IGCSE | Food and Nutrition | Nutrients and Their Functions | 8
+200 0s Grade 9 · Cambridge IGCSE | Design and Technology | IGCSE Design and Technology: Materials and Properties | 8
+200 0s Grade 9 · Cambridge IGCSE | Marine Science | IGCSE Marine Science Quiz: Ocean Basins | 8
+200 0s Grade 9 · Cambridge IGCSE | EVM | Rocks and Minerals and Their Exploitation | 8
+200 0s Grade 9 · Cambridge IGCSE | Islamiyat | The Life of the Prophet Muhammad (PBUH) in Makkah | 8
+200 0s Grade 9 · Cambridge IGCSE | Enterprise | IGCSE Enterprise: Enterprise Skills and Characteristics | 8
+200 0s Grade 4 · Cambridge Primary | Science | States of Matter Quiz | 8
+200 0s Grade 4 · Cambridge Primary | Maths | Cambridge Primary Grade 4: Fractions and Decimals | 8
+200 0s Grade 4 · Cambridge Primary | Kannada | Kannada Language Quiz | 8
+200 4s Grade 4 · Cambridge Primary | EVS | Plants and Their Parts | 8
+200 6s Grade 9 · Cambridge IGCSE | ICT | Data Types and Validation Quiz | 8
+200 7s Grade 12 · CBSE | Biology | Molecular Basis of Inheritance Quiz | 8
+200 7s Grade 4 · Cambridge Primary | Computing | Algorithms and Debugging Quiz | 8
+200 7s Grade 4 · Cambridge Primary | GP | Global Perspectives Quiz | 8
+200 0s Grade 11 · IB Diploma | Philosophy | Epistemology and Theories of Knowledge | 8
+200 0s Grade 11 · IB Diploma | English A | IB English A: Literary Criticism and Poetry Analysis | 8
+200 0s Grade 11 · IB Diploma | Film | Film Theory and Moviemaking Quiz | 8
+200 0s Grade 11 · IB Diploma | Spanish B | Spanish B Subjunctive Mood | 8
+200 0s Grade 11 · IB Diploma | Digital Society | Data Privacy and Surveillance Quiz | 8
+200 0s Grade 11 · IB Diploma | World Religions | Buddhism: Core Teachings and Philosophy | 8
+200 0s Grade 10 · ICSE (CISCE) | Civics | The Union Parliament | 8
+200 0s Grade 10 · ICSE (CISCE) | Commercial Applications | ICSE Commercial Applications Grade 10 Quiz | 8
+200 0s Grade 10 · ICSE (CISCE) | Computer Applications | Java Programming Basics | 8
+200 0s Grade 10 · ICSE (CISCE) | Bengali | Bengali Sahitya (ICSE Class 10) | 8
+200 0s Grade 10 · ICSE (CISCE) | Economic Applications | Demand and Law of Demand Quiz | 8
+200 0s Grade 10 · Telangana State Board | Telugu | తెలుగు వాచకం - ధర్మార్జునులు | 8
+200 0s Grade 10 · Telangana State Board | Hindi | Kaksha 10 Hindi Quiz | 8
+200 8s Grade 11 · IB Diploma | Maths AA | Calculus Differentiation Quiz | 8
+200 0s Grade 10 · Telangana State Board | Physical Science | Refraction of Light at Curved Surfaces | 8
+200 0s Grade 10 · Telangana State Board | Social Studies | India Relief Features Quiz | 8
+200 0s Grade 11 · Cambridge AS & A Level | Further Mathematics | Further Mathematics: Matrices and Transformations | 8
+200 0s Grade 10 · Telangana State Board | Biology | Nutrition: Food Supplying System Quiz | 8
+200 0s Grade 11 · Cambridge AS & A Level | Media Studies | Media Studies AS Level: Representation | 8
+200 0s Grade 11 · Cambridge AS & A Level | Law | Judicial Precedent and Court Hierarchy | 8
+200 6s Grade 11 · IB Diploma | Maths AI | Calculus Differentiation Quiz | 8
+200 0s Grade 11 · Cambridge AS & A Level | Thinking Skills | AS Level Thinking Skills Practice | 8
+200 0s B.Tech 2nd year · College / university course | Data Structures | Binary Search Trees Quiz | 8
+200 0s B.Tech 2nd year · College / university course | Electronics | B.Tech Electronics Quiz: Operational Amplifiers | 8
+200 0s B.Tech 2nd year · College / university course | Mechanics | Bending Stress and Beam Mechanics Quiz | 8
+200 0s Grade 8 · American Curriculum (Common Core) | US History | Causes of the American Revolution | 8
+200 0s B.Tech 2nd year · College / university course | Thermodynamics | Second Law of Thermodynamics and Entropy Quiz | 8
+200 0s Grade 8 · American Curriculum (Common Core) | Pre-Algebra | Solving Linear Equations Quiz | 8
+200 0s Grade 8 · American Curriculum (Common Core) | Health | Grade 8 Health Quiz: Nutrition and Physical Activity | 8
+200 0s Grade 9 · Pakistani Curriculum (FBISE/BISE) | Urdu | Urdu Grammar and Literature Quiz | 8
+200 0s Grade 8 · American Curriculum (Common Core) | Language Arts | Grade 8 Language Arts: Figurative Language and Literary Devices | 8
+200 0s Grade 9 · Pakistani Curriculum (FBISE/BISE) | Pakistan Studies | Ideological Basis of Pakistan | 8
+200 0s Grade 7 · Chinese National Curriculum | Chinese | 七年级语文：古诗文与现代文阅读 | 8
+200 0s Grade 7 · Chinese National Curriculum | Morality and Law | Junior High School Adaptation Quiz | 8
+200 8s Grade 11 · IB Diploma | TOK | Theory of Knowledge: The TOK Framework | 8
+200 8s Grade 11 · IB Diploma | ESS | Systems and Models in ESS | 8
+200 7s Grade 6 · CBSE | Hindi | हिंदी व्याकरण: संज्ञा और उसके भेद | 8
+200 8s Grade 6 · CBSE | Science | Components of Food | 8
+200 8s Grade 6 · CBSE | SST | Globe: Latitudes and Longitudes Quiz | 8
+200 11s Grade 6 · CBSE | Maths | Fractions Quiz | 8
+200 9s Grade 8 · Karnataka State Board (KSEAB) | Kannada | Kannada Grammar and Literature | 8
+200 4s Grade 8 · Karnataka State Board (KSEAB) | Science | Crop Production and Management Quiz | 8
+200 5s Grade 11 · Tamil Nadu State Board | Tamil | திருக்குறள் - ஒரு வினாடி வினா | 8
+200 7s Grade 8 · Karnataka State Board (KSEAB) | Maths | Rational Numbers Quiz | 8
+200 7s Grade 11 · Tamil Nadu State Board | Physics | Laws of Motion Quiz | 8
+200 5s Grade 9 · Maharashtra State Board (MSBSHSE) | Algebra | Grade 9 Algebra Quiz: Sets and Polynomials | 8
+200 7s Grade 11 · Tamil Nadu State Board | Commerce | Introduction to Commerce | 8
+200 5s Grade 9 · Maharashtra State Board (MSBSHSE) | Geometry | Geometry: Basic Concepts and Lines | 8
+200 9s Grade 9 · Maharashtra State Board (MSBSHSE) | Marathi | मराठी व्याकरण: प्रयोग आणि समास | 8
+200 5s Grade 10 · British GCSE | German | German GCSE: Grammar and Vocabulary | 8
+200 5s Grade 10 · British GCSE | Maths | GCSE Mathematics: Quadratic Equations and Graphs | 8
+200 6s Grade 10 · British GCSE | Combined Science | GCSE Combined Science: Atomic Structure Quiz | 8
+200 5s Grade 2 · CBSE | EVS | Grade 2 EVS: Our Body and Health | 8
+200 5s Grade 2 · CBSE | English | Grade 2 English Grammar Quiz | 8
+200 5s Grade 2 · CBSE | Maths | Addition and Subtraction Quiz | 8
+200 5s MBBS 1st year · College / university course | Anatomy | Upper Limb Anatomy Quiz | 8
+200 6s Grade 11 · CBSE | Malayalam | Malayalam Quiz | 8
+200 32s Grade 6 · CBSE | Computers | Computer Science Quiz | 8
+200 7s Grade 11 · CBSE | Applied Maths | Applied Mathematics Grade 11 Quiz | 8
+200 10s MBBS 1st year · College / university course | Biochemistry | Enzymes and Enzyme Kinetics | 8
+200 9s Grade 11 · CBSE | Gujarati | ગુજરાતી વ્યાકરણ અને સાહિત્ય | 8
+200 7s Grade 9 · Pearson Edexcel International GCSE | Russian | Russian Grammar and Vocabulary Quiz | 8
+200 5s Grade 9 · Pearson Edexcel International GCSE | Japanese | Japanese Vocabulary and Particle Quiz | 8
+200 9s Grade 9 · Pearson Edexcel International GCSE | Physics | Forces and Motion Quiz | 8
+200 27s Grade 10 · British GCSE | Religious Studies | Christian Beliefs and Teachings | 8
+200 10s Grade 9 · Pearson Edexcel International GCSE | Human Biology | The Circulatory System Quiz | 8
+200 11s Grade 11 · CBSE | Punjabi | ਪੰਜਾਬੀ ਵਿਆਕਰਣ ਅਭਿਆਸ | 8
+TOTAL 127 OK 127 BAD 
+Q|Grade 10 · CBSE|Telugu|రామాలయము అనే పదంలో ఏ సంధి ఉంది? || గుణ సంధి / వృద్ధి సంధి / *సవర్ణదీర్ఘ సంధి / యణాదేశ సంధి || రామ + ఆలయము కలిసి అకారానికి ఆకారం పరమై సవర్ణదీర్ఘ సంధి అయింది.
+Q|Grade 10 · CBSE|Telugu|సూర్యుదయము అనే పదంలోని సంధిని గుర్తించండి. || గసడదవాదేశ సంధి / వృద్ధి సంధి / యణాదేశ సంధి / *గుణ సంధి || సూర్య + ఉదయము వద్ద అకారానికి ఉకారం పరమై గుణ సంధి ఏర్పడింది.
+Q|Grade 10 · CBSE|Telugu|దానశీలము పాఠ్యభాగ కవి ఎవరు? || అల్లసాని పెద్దన / *బమ్మెర పోతన / నన్నయ్య / శ్రీకృష్ణదేవరాయలు || దానశీలము పాఠ్యభాగాన్ని శ్రీమద్భాగవతం నుండి బమ్మెర పోతన రచించారు.
+Q|Grade 10 · CBSE|English|Where was Lencho's house located? || *On the crest of a low hill / In the middle of a valley / Near the ocean shore / At the bottom of a hill || The text explicitly states that his house sat on the crest of a low hill.
+Q|Grade 10 · CBSE|English|What crop was Lencho growing in his fields? || *Corn / Cotton / Barley / Wheat || Lencho's fields were dotted with ripe corn promising a good harvest.
+Q|Grade 10 · CBSE|English|What did Lencho eagerly wait for throughout the morning? || *Rain / Sunshine / A visitor / The postman || Lencho knew his fields needed a downpour or at least a heavy shower.
+Q|Grade 10 · CBSE|Mathematics|What is the standard form of a quadratic equation in variable x? || a²x + bx + c = 0 / ax + b = 0 / *ax² + bx + c = 0 / ax³ + bx² + cx + d = 0 || The standard form requires the highest degree of the polynomial to be two.
+Q|Grade 10 · CBSE|Mathematics|What is the discriminant (D) of the quadratic equation ax² + bx + c = 0? || *b² - 4ac / -b ± √(b² - 4ac) / 2a / b² + 4ac / √(b² - 4ac) || The discriminant is the expression under the square root in the quadratic formula.
+Q|Grade 10 · CBSE|Mathematics|If the discriminant of a quadratic equation is greater than zero, the roots are: || Imaginary only / Real and equal / Not real / *Real and distinct || A positive discriminant yields two distinct real solutions.
+Q|Grade 10 · CBSE|Social Science|When did the Rowlatt Act come into effect? || 1922 / *1919 / 1921 / 1920 || The Rowlatt Act was hastily passed by the Imperial Legislative Council in March 1919.
+Q|Grade 10 · CBSE|Social Science|Who was the author of the book 'Hind Swaraj'? || Jawaharlal Nehru / Subhas Chandra Bose / *Mahatma Gandhi / Bal Gangadhar Tilak || Mahatma Gandhi wrote Hind Swaraj in 1909, expressing his views on swaraj and non-cooperation.
+Q|Grade 10 · CBSE|Social Science|At which session of the Congress was the demand for 'Purna Swaraj' formalised? || Madras session / Calcutta session / Nagpur session / *Lahore session || The December 1929 Lahore session under Jawaharlal Nehru formalised the demand for Purna Swaraj.
+Q|Grade 10 · CBSE|Science|Which of the following is the primary site for the complete digestion of carbohydrates, proteins, and fats? || *Small intestine / Stomach / Large intestine / Liver || The small intestine receives secretions from the liver and pancreas to complete digestion.
+Q|Grade 10 · CBSE|Science|What is the mode of nutrition in fungi? || *Saprophytic / Autotrophic / Holozoic / Parasitic || Fungi feed on dead and decaying organic matter by external digestion.
+Q|Grade 10 · CBSE|Science|Which plant tissue is responsible for the transport of water and minerals? || Collenchyma / *Xylem / Parenchyma / Phloem || Xylem tissue transports water and dissolved minerals from roots to the rest of the plant.
+Q|Grade 10 · CBSE|Tamil|பெயர்ச்சொல்லுடன் வேற்றுமை உருபு மறைந்து வருவது என்ன தொகை எனப்படும்? || வினைத்தொகை / பண்புத்தொகை / *வேற்றுமைத் தொகை / உம்மைத் தொகை || வேற்றுமை உருபுகள் மறைந்து வருவது வேற்றுமைத் தொகை ஆகும்.
+Q|Grade 10 · CBSE|Tamil|ஐ, ஆல், கு, இன், அது, கண் என்பவை எதனுடைய உருபுகள்? || *வேற்றுமைத் தொகை / உவமைத் தொகை / பண்புத்தொகை / வினைத்தொகை || இவை ஆறு வேற்றுமை உருபுகளாகும்.
+Q|Grade 10 · CBSE|Tamil|காலம் காட்டும் இடைநிலையும் பெயரச்ச விகுதியும் தொக்கி வருவது எது? || *வினைத்தொகை / அன்மொழித் தொகை / உவமைத் தொகை / பண்புத்தொகை || காலம் கரந்த பெயரச்சமே வினைத்தொகை ஆகும்.
+Q|Grade 10 · CBSE|Kannada|ಕನ್ನಡ ವರ್ಣಮಾಲೆಯಲ್ಲಿ ಒಟ್ಟು ಎಷ್ಟು ಸ್ವರಗಳಿವೆ? || *೧೩ / ೧೫ / ೧೪ / ೧೨ || ಕನ್ನಡ ವರ್ಣಮಾಲೆಯಲ್ಲಿ ಒಟ್ಟು ೧೩ ಸ್ವರಗಳಿವೆ.
+Q|Grade 10 · CBSE|Kannada|ಕನ್ನಡದ ಮೊದಲ ಕವಿ ಯಾರು? || ಪೊನ್ನ / *ಪಂಪ / ಜನ್ನ / ರನ್ನ || ಆದಿಪಂಪನನ್ನು ಕನ್ನಡದ ಮೊದಲ ಮಹಾಕವಿ ಎಂದು ಕರೆಯಲಾಗುತ್ತದೆ.
+Q|Grade 10 · CBSE|Kannada|ಬಸವಣ್ಣನವರ ವಚನಗಳ ankಿತನಾಮವೇನು? || *ಕೂಡಲಸಂಗಮದೇವ / ಚೆನ್ನಮಲ್ಲಿಕಾರ್ಜುನ / ಗುಹೇಶ್ವರ / ಪ್ರಭುದೇವ || ಬಸವಣ್ಣನವರು ತಮ್ಮ ವಚನಗಳಲ್ಲಿ ಕೂಡಲಸಂಗಮದೇವ ಅಂಕಿತನಾಮವನ್ನು ಬಳಸಿದ್ದಾರೆ.
+Q|Grade 10 · CBSE|Sanskrit|विद्यालयः इत्यस्य सन्धि-विच्छेदः कः? || विद्या + लयः / *विद्या + आलयः / विद्य + आलयः / विद्या + लयाः || अत्र 'आ' + 'आ' मिलित्वा 'आ' भवति, अतः दीर्घसन्धिः अस्ति।
+Q|Grade 10 · CBSE|Sanskrit|कवीन्द्रः इत्यत्र का सन्धिः अस्ति? || गुणसन्धिः / यणसन्धिः / वृद्धिसन्धिः / *दीर्घसन्धिः || कवि + इन्द्रः इति विच्छेदे 'इ' + 'इ' मिलित्वा 'ई' भवति, अतः दीर्घसन्धिः।
+Q|Grade 10 · CBSE|Sanskrit|सूर्योदयः इत्यस्य सन्धि-विच्छेदः कः? || *सूर्य + उदयः / सूर्यः + उदयः / सूर्य + उदय / सूर्या + उदयः || अत्र 'अ' + 'उ' मिलित्वा 'ओ' भवति, अतः गुणसन्धिः अस्ति।
+Q|Grade 10 · CBSE|Hindi|जिस वाक्य में एक ही प्रधान उपवाक्य और अन्य आश्रित उपवाक्य हों, उसे क्या कहते हैं? || सरल वाक्य / संयुक्त वाक्य / प्रश्नवाचक वाक्य / *मिश्र वाक्य || मिश्र वाक्य में एक प्रधान उपवाक्य और एक या अधिक आश्रित उपवाक्य होते हैं।
+Q|Grade 10 · CBSE|Hindi|वह सुबह गया और शाम को लौट आया। यह किस प्रकार का वाक्य है? || सरल वाक्य / *संयुक्त वाक्य / निषेधवाचक वाक्य / मिश्र वाक्य || यहाँ दो स्वतंत्र उपवाक्य 'और' समुच्चयबोधक से जुड़े हैं।
+Q|Grade 10 · CBSE|Hindi|सूर्योदय होने पर कुहासा छंट गया। इस वाक्य का संयुक्त वाक्य रूप क्या होगा? || जब सूर्योदय हुआ तब कुहासा छंट गया / सूर्योदय के बाद कुहासा छंट गया / सूर्योदय होने से कुहासा छंट गया / *सूर्योदय हुआ और कुहासा छंट गया || संयुक्त वाक्य में दो मुख्य उपवाक्य योजक से जुड़े होते हैं।
+Q|Grade 10 · CBSE|Information Technology|Which of the following is a primary key constraint property? || *Uniquely identifies each record in a table / Allows duplicate values / Allows NULL values / Can be applied to multiple columns with duplicate data || A primary key uniquely identifies each record and cannot contain NULL or duplicate values.
+Q|Grade 10 · CBSE|Information Technology|Which component of a DBMS is responsible for defining the database structure and schema? || Database Engine / *Data Definition Language / Data Manipulation Language / Database Administrator || DDL commands like CREATE, ALTER, and DROP are used to define and modify the database structure.
+Q|Grade 10 · CBSE|Information Technology|Which SQL command is used to retrieve data from a database table? || *SELECT / EXTRACT / GET / FETCH || The SELECT statement is the standard SQL command used to query and retrieve data from one or more tables.
+Q|Grade 10 · CBSE|Marathi|खालीलपैकी कोणता शब्द 'पक्षी' या शब्दाचा पर्याय नाही? || *सुधाकर / खग / विहग / पक्षी || सुधाकर हा शब्द चंद्राचा समानार्थी आहे, पक्षाचा नाही.
+Q|Grade 10 · CBSE|Marathi|'मी शाळेत जात आहे' या वाक्यातील काळ ओळखा. || रिती वर्तमानकाळ / भूतकाळ / भविष्यकाळ / *वर्तमानकाळ || क्रिया सध्या घडत असल्यामुळे हे वाक्य वर्तमानकाळातील आहे.
+Q|Grade 10 · CBSE|Marathi|'पुस्तकात' या शब्दातील विभक्ती प्रत्यय कोणत्या कारकार्थाशी संबंधित आहे? || *अधिकरण / करण / सप्रदान / अपादान || विभक्ती प्रत्यय 'त' किंवा 'ई' हे स्थळ किंवा वेळ दर्शवतात, ज्याला अधिकरण म्हणतात.
+Q|Grade 10 · CBSE|Urdu|وہ اسم جو کسی خاص شخص، جگہ یا چیز کے نام کو ظاہر کرے، اسے کیا کہتے ہیں؟ || اسم صفت / اسم ضمیر / اسم نکرہ / *اسم معرفہ || اسم معرفہ کسی بھی خاص شخص، جگہ یا چیز کے نام کو کہتے ہیں۔
+Q|Grade 10 · CBSE|Urdu|لفظ 'احمد' درج ذیل میں سے کون سی قسم ہے؟ || اسم حال / اسم صوت / *اسم معرفہ / اسم نکرہ || احمد ایک خاص شخص کا نام ہے اس لیے یہ اسم معرفہ ہے۔
+Q|Grade 10 · CBSE|Urdu|وہ کلمہ جو کسی اسم کی اچھائی یا برائی ظاہر کرے، اسے کیا کہتے ہیں؟ || مفعول / فعل / *اسم صفت / فاعل || اسم صفت وہ کلمہ ہے جو کسی اسم کی خوبی یا خامی کو ظاہر کرتا ہے۔
+Q|Grade 10 · CBSE|Painting|Which of these is a famous painting from the Mughal school of art? || Starry Night / The Last Supper / *Krishna Lifting Mount Govardhana / Radha in the Moonlight || This is a celebrated miniature painting from the Mughal period, often attributed to the artist Miskin.
+Q|Grade 10 · CBSE|Painting|What is the primary characteristic of the Rajasthani School of painting? || Use of oil paints on canvas / *Emphasis on religious themes and vibrant colors / Focus on realistic portraiture only / Use of dark, gloomy colors || Rajasthani paintings are known for their bright, bold color palettes and themes centered on Krishna-Lila and Ragamala.
+Q|Grade 10 · CBSE|Painting|Who is considered the pioneer of the Bengal School of Art? || Amrita Sher-Gil / Raja Ravi Varma / *Abanindranath Tagore / M.F. Husain || Abanindranath Tagore founded the Bengal School of Art to revive Indian traditional painting styles.
+Q|Grade 10 · CBSE|Artificial Intelligence|Which of the following is considered the ability of a machine to imitate intelligent human behavior? || Automation / Computer Programming / *Artificial Intelligence / Data Analytics || Artificial Intelligence enables machines to mimic human intelligence and problem-solving capabilities.
+Q|Grade 10 · CBSE|Artificial Intelligence|Which subfield of AI is focused on building systems that learn from data to improve performance without being explicitly programmed? || Networking / Cyber Security / *Machine Learning / Database Management || Machine Learning allows computers to learn patterns from data autonomously.
+Q|Grade 10 · CBSE|Artificial Intelligence|Which evaluation metric represents the measure of how correct an AI model is overall? || *Accuracy / Cost / Precision / Recall || Accuracy is the ratio of correct predictions to the total number of predictions made.
+Q|Grade 10 · CBSE|Home Science|Which act was enacted in India to protect the interests of consumers and provide a mechanism for grievance redressal? || *Consumer Protection Act, 2019 / Right to Information Act, 2005 / Prevention of Food Adulteration Act, 1954 / Essential Commodities Act, 1955 || The Consumer Protection Act, 2019 replaced the 1986 Act to provide better protection to consumers.
+Q|Grade 10 · CBSE|Home Science|What is the primary purpose of the ISI mark found on electrical appliances? || To identify the manufacturer's name / *To certify the quality and safety standards / To show the date of manufacture / To indicate the price of the product || The ISI mark issued by the Bureau of Indian Standards (BIS) guarantees that the product meets specific quality and safety benchmarks.
+Q|Grade 10 · CBSE|Home Science|Which of the following is a fundamental right of a consumer? || Right to choose the brand ambassador / Right to bargain for lower prices / *Right to be heard / Right to demand free samples || The Right to be heard ensures that consumer interests receive due consideration at appropriate forums.
+Q|Grade 10 · CBSE|French|Tu veux du café? Oui, j'___ veux. || le / *en / la / y || The pronoun en replaces quantities introduced by partitive articles like du.
+Q|Grade 10 · CBSE|French|C'est le livre ___ j'ai acheté. || qui / *que / dont / où || The relative pronoun que is used as the direct object of the verb.
+Q|Grade 10 · CBSE|French|Il faut que tu ___ à la fête. || viens / *viennes / viendras / venais || Expressions of obligation like il faut que require the subjunctive mood.
+Q|Grade 12 · CBSE|Chemistry|Which of the following compounds is an example of a gem-dihalide? || CH3CH2CH(Cl)2 / *CH3CHCl2 / ClCH2CH2Cl / CH3CH(Cl)CH2Cl || Gem-dihalides have two halogen atoms attached to the same carbon atom.
+Q|Grade 12 · CBSE|Chemistry|What is the major product formed when 2-methylpropene reacts with HBr? || 2-bromo-1-methylpropane / 1-bromo-2-methylpropane / *2-bromo-2-methylpropane / 1-bromo-1-methylpropane || The reaction follows Markovnikov's rule, forming the more stable tertiary carbocation intermediate.
+Q|Grade 12 · CBSE|Chemistry|Which reagent is used in the Finkelstein reaction to prepare alkyl iodides? || HI in ether / *NaI in acetone / AgI in water / KI in ethanol || Finkelstein reaction involves the exchange of a halogen atom for an iodine atom using sodium iodide in dry acetone.
+Q|Grade 12 · CBSE|Physics|What is the SI unit of electric flux? || Newton meter per Coulomb / *Newton meter squared per Coulomb / Volt meter squared / Coulomb per Newton meter squared || Electric flux is the product of electric field and area, giving N m² / C.
+Q|Grade 12 · CBSE|Physics|What is the value of permittivity of free space (epsilon nought)? || 9.0 x 10^9 N m² C^-2 / 1.6 x 10^-19 C / 8.854 x 10^-11 C^-2 N m² / *8.854 x 10^-12 C² N^-1 m^-2 || The standard SI value of permittivity of free space is 8.854 x 10^-12 C² N^-1 m^-2.
+Q|Grade 12 · CBSE|Physics|Which of the following is not a property of electric field lines? || *Field lines can intersect each other / Tangent to a field line gives the direction of electric field / Electric field lines form continuous curves without breaks / Field lines start from positive charges and end at negative charges || Electric field lines never intersect because that would mean two directions of the electric field at one point.
+Q|Grade 12 · CBSE|Accountancy|Which document serves as the primary agreement between partners that defines the terms and conditions of their partnership? || *Partnership Deed / Memorandum of Association / Articles of Association / Prospectus || A Partnership Deed is a written legal document that contains the terms and conditions agreed upon by the partners.
+Q|Grade 12 · CBSE|Accountancy|In the absence of a partnership deed, what is the interest rate payable on a partner's loan to the firm? || 12 percent per annum / *6 percent per annum / 9 percent per annum / No interest is payable || According to the Indian Partnership Act 1932, interest on a partner's loan is payable at 6 percent per annum if no deed exists.
+Q|Grade 12 · CBSE|Accountancy|Which account is prepared to show the distribution of profits among partners? || *Profit and Loss Appropriation Account / Trading Account / Profit and Loss Account / Balance Sheet || The Profit and Loss Appropriation Account is an extension of the Profit and Loss Account used to distribute net profit among partners.
+Q|Grade 12 · CBSE|Business Studies|Which principle of management suggests that there should be one and only one boss for every individual employee? || *Unity of Command / Scalar Chain / Discipline / Unity of Direction || Unity of Command specifically mandates that an employee should receive orders from only one superior to avoid confusion.
+Q|Grade 12 · CBSE|Business Studies|According to the Principle of Division of Work, what is the main objective of dividing work into small tasks? || To reduce the number of employees / To decrease the workload of the manager / To increase the salary of workers / *To increase specialization and efficiency || Division of work leads to specialization, which improves the speed and accuracy of the work performed.
+Q|Grade 12 · CBSE|Business Studies|Which principle states that there should be 'one head and one plan' for a group of activities having the same objective? || *Unity of Direction / Unity of Command / Order / Equity || Unity of Direction ensures that all efforts of a department are coordinated towards a single common goal.
+Q|Grade 12 · CBSE|Economics|Which of the following is considered a factor income? || Scholarship given to students / *Wages received by a worker / Old age pension / Unemployment allowance || Factor income is earned in exchange for providing factor services like labor, land, capital, or entrepreneurship.
+Q|Grade 12 · CBSE|Economics|Which of the following is a component of Net Factor Income from Abroad (NFIA)? || Net exports / *Net compensation of employees / Net indirect taxes / Consumption of fixed capital || NFIA consists of net compensation of employees, net income from property and entrepreneurship, and net retained earnings of resident companies abroad.
+Q|Grade 12 · CBSE|Economics|The difference between Gross Domestic Product at Market Price and Net Domestic Product at Market Price is equal to: || Net Factor Income from Abroad / Net Indirect Taxes / Subsidies / *Depreciation || Gross values include depreciation, while Net values exclude it; therefore, Gross minus Net equals depreciation.
+Q|Grade 12 · CBSE|History|When did Mahatma Gandhi return to India permanently from South Africa? || February 1920 / March 1917 / December 1919 / *January 1915 || Mahatma Gandhi returned to India in January 1915 after spending two decades in South Africa.
+Q|Grade 12 · CBSE|History|Which event marked Mahatma Gandhi's first major public appearance in India? || Lucknow Pact / Rowlatt Satyagraha / *Opening of Banaras Hindu University / Champaran Satyagraha || Gandhiji spoke at the opening of Banaras Hindu University in February 1916, marking his first major public appearance.
+Q|Grade 12 · CBSE|History|The first satyagraha led by Gandhiji in India was in response to the problems of peasants in which place? || Bardoli / *Champaran / Ahmedabad / Kheda || The Champaran Satyagraha of 1917 was Gandhiji's first active involvement in an Indian nationalist movement addressing indigo peasant grievances.
+Q|Grade 12 · CBSE|Political Science|Which military alliance was established by the Soviet Union as a counterpart to NATO? || CENTO / SEATO / *Warsaw Pact / Marshall Pact || The Warsaw Pact was created in 1955 under Soviet leadership to counter NATO.
+Q|Grade 12 · CBSE|Political Science|Who was the General Secretary of the Communist Party of the Soviet Union in 1985 who introduced reforms like Perestroika? || Nikita Khrushchev / Joseph Stalin / Vladimir Lenin / *Mikhail Gorbachev || Mikhail Gorbachev initiated the policies of perestroika (restructuring) and glasnost (openness).
+Q|Grade 12 · CBSE|Political Science|In which year did the Soviet Union formally disintegrate? || 1995 / 1992 / 1989 / *1991 || The USSR officially dissolved in December 1991, ending the bipolar world order.
+Q|Grade 12 · CBSE|Geography|Which of the following is considered a 'push factor' for migration? || Pleasant climate / Stable government / Better job opportunities / *Political instability || Push factors are negative conditions like war or instability that force people to leave their place of residence.
+Q|Grade 12 · CBSE|Geography|According to the 2011 Census, which state in India has the highest density of population? || Kerala / *Bihar / Uttar Pradesh / West Bengal || Bihar recorded the highest population density of 1,106 persons per sq km in the 2011 Census.
+Q|Grade 12 · CBSE|Geography|What does the term 'Crude Birth Rate' (CBR) represent? || *Number of live births per 1,000 population / Number of live births per 100 population / Total number of births in a year / Number of live births per 1,000 women in reproductive age || CBR is calculated as the number of live births during a year per 1,000 population.
+Q|Grade 12 · CBSE|Sociology|Which term refers to a system of social stratification based on ascribed status and ritual purity in India? || Tribe / Gender / Class / *Caste || Caste is a hereditary system of social stratification traditionally linked to occupation and ritual purity.
+Q|Grade 12 · CBSE|Sociology|Who coined the term 'Sanskritisation' to describe the process by which lower castes try to elevate their social status? || G.S. Ghurye / *M.N. Srinivas / A.R. Desai / Andre Beteille || M.N. Srinivas introduced Sanskritisation to explain cultural mobility in the Indian caste system.
+Q|Grade 12 · CBSE|Sociology|What does the term 'Demographic Dividend' refer to? || Equal distribution of males and females in a society / *A bulge in the working-age population leading to economic growth potential / An increase in the dependent elderly population / A sudden decline in overall population || Demographic dividend occurs when the proportion of working-age people is higher, boosting economic productivity.
+Q|Grade 12 · CBSE|Psychology|Which of the following is considered a positive symptom of schizophrenia? || Social withdrawal / *Hallucinations / Flattened affect / Avolition || Positive symptoms involve an excess of normal functions, such as hallucinations or delusions, whereas negative symptoms involve a deficit.
+Q|Grade 12 · CBSE|Psychology|What is the primary characteristic of Agoraphobia? || Fear of specific animals / Fear of social situations / Fear of heights / *Fear of entering unfamiliar situations or places || Agoraphobia is the fear of being in situations where escape might be difficult or help unavailable if panic symptoms occur.
+Q|Grade 12 · CBSE|Psychology|Which disorder is characterized by a persistent belief that one has a serious illness despite medical reassurance? || *Illness anxiety disorder / Conversion disorder / Factitious disorder / Somatic symptom disorder || Illness anxiety disorder involves high anxiety about having or acquiring a serious illness, even when somatic symptoms are absent or mild.
+Q|Grade 12 · CBSE|Computer Science|Which network topology requires a central hub or switch to connect all devices? || Bus topology / *Star topology / Mesh topology / Ring topology || In a star topology, all nodes are connected to a central device like a hub or switch.
+Q|Grade 12 · CBSE|Computer Science|What is the primary function of a Router in a network? || To amplify signals / To act as a central connection point for local devices / To convert digital signals to analog / *To connect different networks and route data packets || Routers operate at the Network layer to determine the best path for data packets between different networks.
+Q|Grade 12 · CBSE|Computer Science|Which of the following is a non-guided transmission medium? || Coaxial cable / Fiber optic cable / *Radio waves / Twisted pair cable || Radio waves are wireless (unguided) signals that travel through free space.
+Q|Grade 12 · CBSE|Informatics Practices|Which function is used to create a Series from a Python dictionary in Pandas? || *pd.Series(dict_name) / pd.DataFrame(dict_name) / pd.create_series(dict_name) / pd.dict_to_series(dict_name) || The pd.Series() constructor automatically uses dictionary keys as indices and values as the data.
+Q|Grade 12 · CBSE|Informatics Practices|Which attribute is used to access the index of a Pandas Series? || s.values / *s.index / s.columns / s.shape || The .index attribute returns the index labels of the Series object.
+Q|Grade 12 · CBSE|Informatics Practices|What is the default data type of a Series if it contains mixed integer and string values? || float64 / bool / *object / int64 || Pandas assigns the object data type when a Series contains mixed types that cannot be represented as a single numeric type.
+Q|Grade 12 · CBSE|Physical Education|What is defined as the rate of change of velocity? || *Acceleration / Speed / Momentum / Displacement || Acceleration is the vector quantity representing the rate at which an object changes its velocity.
+Q|Grade 12 · CBSE|Physical Education|Which of the following laws of motion is also known as the Law of Inertia? || Newton's Third Law / Law of Gravitation / *Newton's First Law / Newton's Second Law || Newton's First Law states that an object will remain at rest or in uniform motion unless acted upon by an external force.
+Q|Grade 12 · CBSE|Physical Education|What type of lever is most commonly found in the human body, such as the elbow joint during a bicep curl? || First class lever / Second class lever / Fourth class lever / *Third class lever || In a third class lever, the effort is placed between the fulcrum and the load, which is typical for most human skeletal movements.
+Q|Grade 12 · CBSE|Legal Studies|Which article of the Indian Constitution empowers the Supreme Court to issue writs for the enforcement of fundamental rights || Article 142 / *Article 32 / Article 136 / Article 226 || Article 32 provides the right to constitutional remedies and empowers the Supreme Court to issue writs.
+Q|Grade 12 · CBSE|Legal Studies|What is the term used for the power of the judiciary to review legislative and executive actions || Judicial Restraint / *Judicial Review / Public Interest Litigation / Judicial Activism || Judicial review is the power of the courts to examine the constitutionality of legislative enactments and executive orders.
+Q|Grade 12 · CBSE|Legal Studies|Which constitutional body is responsible for recommending the transfer and appointment of judges in the higher judiciary in India || Union Public Service Commission / Law Commission of India / Parliamentary Committee on Legal Affairs / *Collegium System || The Supreme Court Collegium, consisting of the Chief Justice of India and four senior-most judges, recommends appointments and transfers.
+Q|Grade 12 · CBSE|Entrepreneurship|Which element of the marketing mix involves decisions regarding channels of distribution and warehousing? || Promotion / *Place / Product / Price || Place refers to how products are physically distributed and made available to consumers.
+Q|Grade 12 · CBSE|Entrepreneurship|What pricing strategy involves setting a very low initial price to quickly capture a large market share? || Skimming pricing / *Penetration pricing / Cost-plus pricing / Psychological pricing || Penetration pricing aims to attract mass buyers by keeping prices low initially.
+Q|Grade 12 · CBSE|Entrepreneurship|Which of the following is NOT one of the 4 Ps of the traditional marketing mix? || Price / Product / *People / Promotion || People is part of the extended 7 Ps of service marketing, not the traditional 4 Ps.
+Q|Grade 12 · CBSE|Hindustani Music|How many thaats are there in the Hindustani music system according to Pandit Vishnu Narayan Bhatkhande? || *10 / 7 / 12 / 6 || Bhatkhande classified all parent scales into 10 fundamental thaats.
+Q|Grade 12 · CBSE|Hindustani Music|Which raga belongs to the Bhairav thaat? || Raga Bhupali / Raga Yaman / *Raga Bhairav / Raga Kafi || Raga Bhairav uses komal Rishabh and komal Dhaivat, which defines the Bhairav thaat.
+Q|Grade 12 · CBSE|Hindustani Music|How many beats are there in Teenital? || 14 / 12 / 10 / *16 || Teenital consists of 16 beats divided equally into four vibhags of 4 beats each.
+Q|Grade 9 · Cambri|Maths|What is the value of 5 to the power of 0? || 5 / 25 / 0 / *1 || Any non-zero number raised to the power of zero is equal to 1.
+Q|Grade 9 · Cambri|Maths|Simplify 2 to the power of 3 multiplied by 2 to the power of 4. || 4 to the power of 12 / 4 to the power of 7 / *2 to the power of 7 / 2 to the power of 12 || When multiplying terms with the same base, you add the exponents: 3 + 4 = 7.
+Q|Grade 9 · Cambri|Maths|Evaluate 9 to the power of negative 1/2. || -1/3 / -3 / 3 / *1/3 || A negative power creates a reciprocal and a fractional power of 1/2 means square root, so 1/√9 = 1/3.
+Q|Grade 9 · Cambri|Additional Maths|What is the value of 5 to the power of 0? || 5 / 25 / 0 / *1 || Any non-zero number raised to the power of zero is equal to 1.
+Q|Grade 9 · Cambri|Additional Maths|Simplify 2 to the power of 3 multiplied by 2 to the power of 4. || 4 to the power of 12 / 4 to the power of 7 / *2 to the power of 7 / 2 to the power of 12 || When multiplying terms with the same base, you add the exponents: 3 + 4 = 7.
+Q|Grade 9 · Cambri|Additional Maths|Evaluate 9 to the power of negative 1/2. || -1/3 / -3 / 3 / *1/3 || A negative power creates a reciprocal and a fractional power of 1/2 means square root, so 1/√9 = 1/3.
+Q|Grade 12 · CBSE|Biotechnology|Which enzyme is used to cut DNA at specific recognition sequences? || DNA polymerase / *Restriction endonuclease / Reverse transcriptase / DNA ligase || Restriction endonucleases act as molecular scissors to cut DNA at specific sites.
+Q|Grade 12 · CBSE|Biotechnology|What is the commonly used host in PCR for providing heat-stable DNA polymerase? || *Thermus aquaticus / Agrobacterium tumefaciens / Escherichia coli / Bacillus thuringiensis || Taq polymerase is isolated from the thermophilic bacterium Thermus aquaticus.
+Q|Grade 12 · CBSE|Biotechnology|Which vector is naturally occurring in Agrobacterium tumefaciens and used for plant transformation? || Bacteriophage / *Ti plasmid / Plasmid pBR322 / Cosmid || The tumor-inducing (Ti) plasmid of Agrobacterium tumefaciens is widely used to transfer genes into plants.
+Q|Grade 9 · Cambri|Environmental Management|Which type of rock is formed from the cooling and solidification of magma or lava? || *Igneous / Sedimentary / Metamorphic / Limestone || Igneous rocks form when molten magma or lava cools and solidifies.
+Q|Grade 9 · Cambri|Environmental Management|What is the term for the removal of the upper layer of soil and rock to extract minerals close to the surface? || *Surface mining / Shaft mining / Selective logging / Deep mining || Surface mining involves clearing overburden to extract mineral deposits found near the Earth's surface.
+Q|Grade 9 · Cambri|Environmental Management|Which environmental impact is most directly associated with open-cast mining? || Increased seismic activity / Depletion of the ozone layer / Increased soil salinity / *Destruction of natural habitats and landscape scarring || Open-cast mining removes large areas of vegetation and topsoil, leaving large pits and scarred landscapes.
+Q|Grade 9 · Cambri|Global Perspectives|What is meant by an aging population? || *An increase in the median age of a population due to declining birth rates and rising life expectancy / A rapid decrease in the total number of people living in rural areas / An increase in the percentage of children under the age of five / A sudden drop in overall life expectancy across a nation || An aging population occurs when people live longer and fewer babies are born.
+Q|Grade 9 · Cambri|Global Perspectives|Which term describes the movement of people away from their native country? || Urbanisation / *Emigration / Internal migration / Immigration || Emigration refers to leaving one's own country to settle permanently in another.
+Q|Grade 9 · Cambri|Global Perspectives|What is a primary push factor in human migration? || Availability of high-paying jobs abroad / *Civil war and political persecution at home / Pleasant climate and recreational facilities / Reunion with extended family members in a safe country || Push factors are negative conditions that drive people to leave their home areas.
+Q|Grade 9 · Cambri|Business Studies|What is the primary objective of most private sector businesses? || *Profit maximization / Environmental protection / Social welfare / Government compliance || Private sector businesses are primarily set up to make a profit for their owners.
+Q|Grade 9 · Cambri|Business Studies|Which of the following is classified as a need rather than a want? || A designer watch / *Basic drinking water / A luxury holiday / A smartphone || Needs are essential for survival, such as water, food, and shelter, whereas wants are desires.
+Q|Grade 9 · Cambri|Business Studies|Which sector of industry is involved in the extraction of raw materials? || Secondary sector / Quaternary sector / Tertiary sector / *Primary sector || The primary sector includes activities like farming, fishing, and mining.
+Q|Grade 9 · Cambri|Accounting|What is the primary objective of financial accounting? || To calculate the exact market value of a business / To manage daily staff attendance / To ensure the business pays no taxes / *To provide financial information to stakeholders for decision-making || Financial accounting focuses on recording and reporting financial data to help internal and external users make informed decisions.
+Q|Grade 9 · Cambri|Accounting|Which accounting equation is always correct? || *Assets = Capital + Liabilities / Capital = Assets + Liabilities / Assets = Liabilities - Capital / Liabilities = Assets + Capital || The fundamental accounting equation states that total assets must equal the sum of capital and liabilities.
+Q|Grade 9 · Cambri|Accounting|Which of the following is classified as a non-current asset? || Bank overdraft / Trade receivables / *Premises / Inventory || Premises are long-term assets held for use in the business rather than for resale, making them non-current assets.
+Q|Grade 9 · Cambri|Literature in English|Which two families are feuding in the play? || Verona and Padua / Escalus and Paris / Tybalt and Mercutio / *Capulet and Montague || The Prologue establishes the ancient grudge between the two noble households of Capulet and Montague.
+Q|Grade 9 · Cambri|Literature in English|Where is the setting of the play? || Venice / Mantua / Rome / *Verona || The opening line of the Prologue states that the play is set in fair Verona.
+Q|Grade 9 · Cambri|Literature in English|Who tries to break up the street brawl in the first scene? || Romeo / Tybalt / Mercutio / *Benvolio || Benvolio draws his sword to keep the peace before Tybalt enters and escalates the fight.
+Q|Grade 9 · Cambri|Travel and Tourism|Which type of tourism involves travelling to natural areas to conserve the environment and improve the well-being of local people? || Dark tourism / *Ecotourism / Mass tourism / Business tourism || Ecotourism focuses on sustainability, conservation, and community involvement in natural environments.
+Q|Grade 9 · Cambri|Travel and Tourism|What is the primary motivation for business tourism? || *Work, conferences, and corporate events / Exploring historical battlefields / Relaxation and leisure / Visiting friends and relatives || Business tourism is driven by professional commitments such as meetings, incentives, conferences, and exhibitions.
+Q|Grade 9 · Cambri|Travel and Tourism|Which term describes tourists travelling to places associated with death, tragedy, or suffering? || Health tourism / Adventure tourism / Cultural tourism / *Dark tourism || Dark tourism involves visiting sites such as concentration camps, disaster zones, or battlefields.
+Q|Grade 9 · Cambri|Spanish|What is the correct translation of 'We are going to play football' in Spanish? || Fuimos a jugar al fútbol / Estamos jugando al fútbol / *Vamos a jugar al fútbol / Íbamos a jugar al fútbol || The structure 'ir a + infinitive' is used to express the near future.
+Q|Grade 9 · Cambri|Spanish|Which of the following means 'yesterday'? || pasado mañana / *ayer / mañana / anoche || Ayer translates directly to yesterday in English.
+Q|Grade 9 · Cambri|Spanish|Choose the correct form of the verb tener for 'ellos': || tienes / tenemos / *tienen / tenéis || The third-person plural form of tener is tienen.
+Q|Grade 9 · Cambri|Arabic|What is the correct past tense form of the verb "كتب" (to write) for the pronoun "هي" (She)? || كَتَبْتُ / كتب / كَتَبُوا / *كَتَبَتْ || The suffix for the feminine singular third person in the past tense is a open taa (تْ).
+Q|Grade 9 · Cambri|Arabic|Choose the correct pronoun that matches the past tense verb "ذَهَبْتُ" (I went): || *أَنَا / هي / نَحْنُ / هو || The suffix (تُ) indicates the first-person singular pronoun "أنا".
+Q|Grade 9 · Cambri|Arabic|What is the past tense form of the verb "يَقْرَأُ" (he reads)? || *قَرَأَ / اِقْرَأْ / يَقْرَأُ / قَارِئ || The base past tense form for he/it is "قَرَأَ".
+Q|Grade 9 · Cambri|Art and Design|Which element of art refers to the perceived surface quality or feel of an artwork? || Space / Form / *Texture / Value || Texture describes either the actual tactile surface or the visual representation of how a surface feels.
+Q|Grade 9 · Cambri|Art and Design|What are colors that sit directly opposite each other on the color wheel called? || Tertiary colors / *Complementary colors / Monochromatic colors / Analogous colors || Complementary colors create high contrast and make each other appear brighter when placed side by side.
+Q|Grade 9 · Cambri|Art and Design|Which design principle refers to the visual distribution of weight in a composition? || Rhythm / Proportion / *Balance / Movement || Balance ensures that an artwork feels stable and visually even.
+Q|Grade 9 · Cambri|Music|Which texture is most characteristic of the Baroque period, featuring independent melodic parts played together? || Monophony / *Polyphony / Heterophony / Homophony || Baroque music is famous for its intricate polyphonic and contrapuntal textures, especially in fugues.
+Q|Grade 9 · Cambri|Music|What keyboard instrument, which plucks strings using quills, was widely used during the Baroque era? || Piano / Organ / *Harpsichord / Synthesizer || The harpsichord was a staple keyboard instrument of the Baroque period before the piano became dominant.
+Q|Grade 9 · Cambri|Music|Which compositional technique provided the harmonic foundation in Baroque music using a bassline and improvised chords? || *Basso continuo / Strophic bass / Leitmotif / Ground bass || Basso continuo was a defining feature of Baroque music, played by a bass instrument and a chord-playing instrument.
+Q|Grade 9 · Cambri|Drama|What is the term for the imaginary wall that separates the actors from the audience in a proscenium arch theatre? || Apron / Cyclet / Sightline / *Fourth wall || The fourth wall is the invisible boundary between the performers and the spectators.
+Q|Grade 9 · Cambri|Drama|Which vocal skill refers to the loudness or softness of a speaker's voice? || Tone / Pitch / Pace / *Projection || Projection is the strength and volume with which actors make their voices heard.
+Q|Grade 9 · Cambri|Drama|What does the dramatic term status refer to in performance? || The physical position of props on stage / The lighting intensity / *The social standing or power of a character / The volume of the dialogue || Status in drama relates to the relative power, authority, or rank between characters.
+Q|Grade 9 · Cambri|Food and Nutrition|Which nutrient is the primary source of energy for the body? || Vitamins / *Carbohydrates / Water / Proteins || Carbohydrates are broken down into glucose, which is the body's main energy source.
+Q|Grade 9 · Cambri|Food and Nutrition|What is the main function of proteins in a growing teenager's diet? || *Growth and repair of body tissues / Regulating body temperature / Providing rapid insulation / Maintaining night vision || Proteins are known as the body-building nutrients essential for growth and tissue repair.
+Q|Grade 9 · Cambri|Food and Nutrition|Which vitamin is essential for the normal clotting of blood? || Vitamin C / Vitamin D / *Vitamin K / Vitamin A || Vitamin K plays a vital role in blood clotting to prevent excessive bleeding.
+Q|Grade 9 · Cambri|Design and Technology|Which property describes a material's ability to be drawn out into a thin wire without breaking? || *Ductility / Malleability / Elasticity / Hardness || Ductility is the specific mechanical property that allows a material to be stretched into a wire.
+Q|Grade 9 · Cambri|Design and Technology|What is the primary characteristic of a thermoplastic material? || *It can be repeatedly softened by heat and reshaped / It cannot be reshaped once cured / It decomposes when heated / It is always transparent || Thermoplastics have long-chain molecules that slide past each other when heated, allowing for reshaping.
+Q|Grade 9 · Cambri|Design and Technology|Which of the following is a ferrous metal? || Aluminum / Copper / Brass / *Mild steel || Ferrous metals are those that contain iron, and mild steel is an alloy of iron and carbon.
+Q|Grade 9 · Cambri|Marine Science|Which ocean is the largest and deepest in the world? || Atlantic Ocean / Arctic Ocean / Indian Ocean / *Pacific Ocean || The Pacific Ocean covers about one-third of the Earth's surface and is both the largest and deepest ocean basin.
+Q|Grade 9 · Cambri|Marine Science|What is the gently sloping region of the ocean floor that extends from the coast called? || Abyssal plain / Continental slope / Oceanic trench / *Continental shelf || The continental shelf is the shallow, gently sloping area adjacent to a continent.
+Q|Grade 9 · Cambri|Marine Science|Which feature marks the boundary where tectonic plates are moving apart? || Continental rise / Deep-sea trench / Abyssal hill / *Mid-ocean ridge || Mid-ocean ridges form at divergent plate boundaries where magma rises to create new oceanic crust.
+Q|Grade 9 · Cambri|EVM|Which type of rock is formed from the cooling and solidification of magma or lava? || *Igneous / Sedimentary / Metamorphic / Limestone || Igneous rocks form when molten magma or lava cools and solidifies.
+Q|Grade 9 · Cambri|EVM|What is the term for the removal of the upper layer of soil and rock to extract minerals close to the surface? || *Surface mining / Shaft mining / Selective logging / Deep mining || Surface mining involves clearing overburden to extract mineral deposits found near the Earth's surface.
+Q|Grade 9 · Cambri|EVM|Which environmental impact is most directly associated with open-cast mining? || Increased seismic activity / Depletion of the ozone layer / Increased soil salinity / *Destruction of natural habitats and landscape scarring || Open-cast mining removes large areas of vegetation and topsoil, leaving large pits and scarred landscapes.
+Q|Grade 9 · Cambri|Islamiyat|Which tribe did the Prophet Muhammad (PBUH) belong to in Makkah? || *Banu Hashim / Banu Makhzum / Banu Taym / Banu Umayya || The Prophet (PBUH) was born into the Banu Hashim clan of the Quraysh tribe.
+Q|Grade 9 · Cambri|Islamiyat|What was the name of the cave where the Prophet (PBUH) received his first revelation? || Cave of Safa / Cave of Uhud / Cave of Thawr / *Cave of Hira || The first revelation of the Quran occurred in the Cave of Hira on the Mountain of Light (Jabal al-Nour).
+Q|Grade 9 · Cambri|Islamiyat|Who was the first woman to accept Islam? || Hafsa bint Umar / Sawda bint Zam'a / *Khadija bint Khuwaylid / Aisha bint Abu Bakr || Khadija (RA) was the first person to accept Islam after the Prophet (PBUH) received the first revelation.
+Q|Grade 9 · Cambri|Enterprise|Which of the following is considered a key characteristic of a successful entrepreneur? || Risk aversion / Reliance on others / Avoiding decision making / *Risk taking || Entrepreneurs must be willing to take calculated risks to start and grow a business.
+Q|Grade 9 · Cambri|Enterprise|What is meant by the term 'enterprise' in the context of business? || Only large multinational corporations / *The process of identifying opportunities and taking risks to create value / A government department for tax collection / The act of working for a salary in a public sector job || Enterprise involves the initiative to combine resources to produce goods or services.
+Q|Grade 9 · Cambri|Enterprise|Which skill is most essential for an entrepreneur when they need to convince investors to fund their business idea? || Physical strength / *Communication skills / Technical manufacturing skills / Ability to work in isolation || Effective communication is vital for pitching ideas, negotiating, and building relationships.
+Q|Grade 4 · Cambri|Science|Which state of matter has a fixed shape and a fixed volume? || Plasma / Gas / *Solid / Liquid || Solids have particles that are packed tightly together, giving them a definite shape and volume.
+Q|Grade 4 · Cambri|Science|What happens to the particles in a liquid when it is poured from a jug into a glass? || They spread out to fill the entire room / *They change their shape to fit the container / They become fixed in a rigid structure / They stop moving completely || Liquids have a fixed volume but take the shape of the container they are in.
+Q|Grade 4 · Cambri|Science|Which of these is an example of a gas? || *Water vapor / Ice cube / Iron nail / Cooking oil || Water vapor is water in its gaseous state, which expands to fill the space available.
+Q|Grade 4 · Cambri|Maths|Which fraction is equivalent to 1/2? || 1/4 / 4/10 / *3/6 / 2/5 || Multiplying the numerator and denominator of 1/2 by 3 gives 3/6.
+Q|Grade 4 · Cambri|Maths|What is 0.7 written as a fraction? || 7/100 / 1/7 / 70/10 / *7/10 || The digit 7 is in the tenths place, so it represents 7 tenths.
+Q|Grade 4 · Cambri|Maths|Compare these decimals: which is the largest? || 0.4 / *0.45 / 0.09 / 0.39 || Comparing tenths first, 0.45 has 4 tenths and 5 hundredths, making it larger than 0.40.
+Q|Grade 4 · Cambri|Kannada|ಕನ್ನಡ ವರ್ಣಮಾಲೆಯಲ್ಲಿ ಎಷ್ಟು ಸ್ವರಗಳಿವೆ? || 34 / 10 / *13 / 15 || ಕನ್ನಡ ವರ್ಣಮಾಲೆಯಲ್ಲಿ ಅ ಇಂದ ಔ ವರೆಗೆ ಒಟ್ಟು 13 ಸ್ವರಗಳಿವೆ.
+Q|Grade 4 · Cambri|Kannada|‘ಸೂರ್ಯ’ ಪದಕ್ಕೆ ಸಮಾನಾರ್ಥಕ ಪದ ಯಾವುದು? || ನಕ್ಷತ್ರ / ಚಂದ್ರ / ಮಳೆ / *ರವಿ || ರವಿ ಎಂಬುದು ಸೂರ್ಯನಿಗೆ ಇರುವ ಮತ್ತೊಂದು ಹೆಸರು.
+Q|Grade 4 · Cambri|Kannada|‘ದೊಡ್ಡ’ ಪದದ ವಿರುದ್ಧಾರ್ಥಕ ಪದ ಯಾವುದು? || ಎತ್ತರ / *ಸಣ್ಣ / ಅಗಲ / ಉದ್ದ || ದೊಡ್ಡದಾದ ವಸ್ತುವಿನ ವಿರುದ್ಧಾರ್ಥಕ ಪದ ಸಣ್ಣದು.
+Q|Grade 4 · Cambri|EVS|Which part of the plant usually grows under the soil? || Stem / Flower / Leaf / *Root || Roots grow underground to anchor the plant and absorb water.
+Q|Grade 4 · Cambri|EVS|What is the main function of the green leaves of a plant? || *Making food / Producing seeds / Catching insects / Absorbing rocks || Leaves use sunlight, water, and air to make food for the plant through photosynthesis.
+Q|Grade 4 · Cambri|EVS|Which part of the plant carries water and minerals from the roots to the leaves? || Fruit / *Stem / Seed / Flower || The stem acts like a transport highway, moving water up from the roots.
+Q|Grade 9 · Cambri|ICT|Which data type is best suited to store a person's age in years? || Boolean / String / *Integer / Real || Age is a whole number, which corresponds to the integer data type.
+Q|Grade 9 · Cambri|ICT|Which data type should be used to store a temperature reading that can have decimal places? || Integer / Boolean / *Real / Char || Real numbers (or floats) are used for numbers that contain fractional parts or decimals.
+Q|Grade 9 · Cambri|ICT|Which data type is appropriate for storing a single character such as a grade (A, B, C)? || Boolean / *Char / Integer / String || The Char data type stores a single alphanumeric character.
+Q|Grade 12 · CBSE|Biology|Which enzyme is primarily responsible for the transcription of messenger RNA in eukaryotes? || *RNA polymerase II / RNA polymerase III / DNA polymerase III / RNA polymerase I || RNA polymerase II transcribes the precursor of mRNA, known as heterogeneous nuclear RNA.
+Q|Grade 12 · CBSE|Biology|The process of copying genetic information from one strand of DNA into RNA is termed as: || *Transcription / Mutation / Translation / Replication || Transcription is the synthesis of RNA from a DNA template strand.
+Q|Grade 12 · CBSE|Biology|Who experimentally proved the semi-conservative mode of DNA replication using heavy nitrogen in E. coli? || Hershey and Chase / *Meselson and Stahl / Griffith / Watson and Crick || Meselson and Stahl used N-15 isotope in 1958 to prove semi-conservative DNA replication.
+Q|Grade 4 · Cambri|Computing|What is an algorithm? || A broken computer part / *A set of step-by-step instructions to solve a problem / A secret password / A type of video game || An algorithm is simply a clear set of instructions used to complete a task.
+Q|Grade 4 · Cambri|Computing|What does the word debugging mean in computer science? || Cleaning the computer screen / *Finding and fixing errors in code / Turning the computer off and on / Deleting all your files || Debugging is the process of locating and correcting mistakes in instructions or code.
+Q|Grade 4 · Cambri|Computing|Which of these is an example of an everyday algorithm? || *A recipe for baking a cake / Sleeping through the night / Watching a blank screen / Hearing a loud noise || A recipe gives you a sequence of steps to follow, just like an algorithm.
+Q|Grade 4 · Cambri|GP|Which of these uses the most water in a normal home? || Brushing teeth / *Flushing the toilet / Drinking water / Washing dishes || Toilets use several litres of water with every single flush.
+Q|Grade 4 · Cambri|GP|What does the word conservation mean? || Throwing things in the bin / *Protecting and saving resources / Using as much as possible / Hiding things away || Conservation is about protecting natural resources like water so they do not run out.
+Q|Grade 4 · Cambri|GP|Which of these is a way to save water at home? || *Fixing a leaking tap quickly / Leaving the tap running while washing hands / Watering plants in the hot midday sun / Taking a long bath every day || Fixing leaks stops precious water from dripping away and being wasted.
+Q|Grade 11 · IB Di|Philosophy|What is the primary source of knowledge according to rationalists like Rene Descartes? || Sensory experience / *Innate ideas / Divine revelation / Empirical observation || Rationalists believe that certain knowledge exists independently of sensory experience through reason and innate concepts.
+Q|Grade 11 · IB Di|Philosophy|Which philosopher is famously associated with the epistemological view of tabula rasa, or the blank slate? || Rene Descartes / *John Locke / Immanuel Kant / David Hume || Locke argued that the mind is a blank slate at birth and that all knowledge comes from sensory experience.
+Q|Grade 11 · IB Di|Philosophy|What is the central problem addressed by the Gettier problem in epistemology? || The limits of inductive reasoning / *The definition of justified true belief / The existence of external reality / The nature of moral duty || Gettier presented counterexamples that challenge the traditional Platonic definition of knowledge as justified true belief.
+Q|Grade 11 · IB Di|English A|What term describes the repetition of consonant sounds at the beginning of neighbouring words? || Onomatopoeia / Assonance / *Alliteration / Enjambment || Alliteration specifically refers to the repetition of initial consonant sounds in a sequence of words.
+Q|Grade 11 · IB Di|English A|What is the continuation of a sentence without a pause beyond the end of a line, couplet, or stanza called? || Caesura / Volta / End-stopping / *Enjambment || Enjambment creates a sense of forward momentum by breaking a syntactic unit across lines.
+Q|Grade 11 · IB Di|English A|Which term denotes a strong pause within a line of poetry, often indicated by punctuation? || Stanza / Rhyme royal / *Caesura / Meter || A caesura is a deliberate pause, natural to speech, occurring inside a poetic line.
+Q|Grade 11 · IB Di|Film|What term describes the arrangement of everything that appears before the camera within a shot? || Montage / *Mise-en-scene / Diegesis / Cinematography || Mise-en-scene refers to the staging of a scene, including set design, lighting, actors, and props.
+Q|Grade 11 · IB Di|Film|Which camera angle is typically used to make a subject look vulnerable, weak, or insignificant? || Eye-level angle / Dutch angle / *High angle / Low angle || A high-angle shot looks down on the subject, diminishing their perceived power or height.
+Q|Grade 11 · IB Di|Film|What type of editing technique involves cutting together shots from different times or places to create a connected idea or rhythm? || Continuity editing / Long take / *Montage / Eyeline match || Montage is the editing technique of juxtaposing multiple shots to condense time or communicate complex themes.
+Q|Grade 11 · IB Di|Spanish B|Cual es la forma correcta del verbo hablar en la primera persona del singular (yo) del presente de subjuntivo || hablaré / *hable / hablara / hablo || Para los verbos en -ar, la forma de yo en el presente de subjuntivo cambia la vocal tematica a -e.
+Q|Grade 11 · IB Di|Spanish B|Elige la oracion que requiere el uso del subjuntivo || Se que el tren llega tarde / Es verdad que tu vienes / Creo que Maria sabe la respuesta / *Dudo que ellos vengan a la fiesta || Los verbos de duda como dudar que van seguido del modo subjuntivo.
+Q|Grade 11 · IB Di|Spanish B|Cual es la conjugacion correcta del verbo ir para usted en el presente de subjuntivo || vuelva / vayas / va / *vaya || El verbo ir es completamente irregular en el presente de subjuntivo, siendo vaya para yo, usted, el y ella.
+Q|Grade 11 · IB Di|Digital Society|What term describes data that provides information about other data, such as the timestamp and location of a digital photograph? || Base data / Raw data / *Metadata / Macrodata || Metadata is defined as data that provides information about other data.
+Q|Grade 11 · IB Di|Digital Society|What is the primary purpose of data encryption in digital communication? || To compress file sizes for faster transmission / *To protect data confidentiality by making it unreadable without a key / To automatically delete browsing history / To prevent hardware failures on remote servers || Encryption scrambles plaintext into ciphertext to ensure secure communication.
+Q|Grade 11 · IB Di|Digital Society|Which European Union regulation sets guidelines for the collection and processing of personal information of EU residents? || Global Data Policy Rule / Digital Millennium Copyright Act / *General Data Protection Regulation / Data Security and Privacy Act || The GDPR is a comprehensive data protection and privacy regulation in the EU.
+Q|Grade 11 · IB Di|World Religions|What is the primary focus of the Four Noble Truths in Buddhism? || The creation of the universe and cosmic order / *The nature of suffering and how to overcome it / The history of Siddhartha Gautama's royal lineage / The proper rituals for temple worship and prayer || The Four Noble Truths diagnose the problem of human suffering and outline the prescription for its cessation.
+Q|Grade 11 · IB Di|World Religions|Which term describes the ultimate spiritual goal in Buddhism, representing the cessation of craving and suffering? || Samsara / *Nirvana / Atman / Brahman || Nirvana is the state of liberation and ultimate peace attained by extinguishing the fires of greed, hatred, and delusion.
+Q|Grade 11 · IB Di|World Religions|What does the Buddhist concept of Anatta (Anatman) signify? || The cycle of rebirth and suffering / *The illusion of a permanent, unchanging self / The eternal soul that reincarnates / The supreme creator god of the universe || Anatta teaches that humans are composed of changing aggregates with no fixed or permanent soul.
+Q|Grade 10 · ICSE |Civics|What is the maximum strength of elected members in the Lok Sabha? || 552 / 530 / *550 / 543 || The maximum strength of elected members of the Lok Sabha is fixed at 550.
+Q|Grade 10 · ICSE |Civics|Who presides over the joint sitting of the two Houses of Parliament? || President of India / *Speaker of the Lok Sabha / Prime Minister / Vice-President of India || The Speaker of the Lok Sabha presides over a joint sitting of both Houses of Parliament.
+Q|Grade 10 · ICSE |Civics|What is the normal term of office for a member of the Rajya Sabha? || 5 years / *6 years / 3 years / 4 years || The Rajya Sabha is a permanent body and its members are elected for a term of six years.
+Q|Grade 10 · ICSE |Commercial Applications|Which type of bank account is most suitable for business firms that require frequent transactions and overdraft facilities? || Savings Bank Account / Recurring Deposit Account / *Current Account / Fixed Deposit Account || Current accounts allow unlimited transactions and provide overdraft facilities, making them ideal for businesses.
+Q|Grade 10 · ICSE |Commercial Applications|What is the central bank of India that controls the monetary policy of the country? || Punjab National Bank / World Bank / *Reserve Bank of India / State Bank of India || The Reserve Bank of India (RBI) is the apex institution that regulates the entire banking system in the country.
+Q|Grade 10 · ICSE |Commercial Applications|Which of the following is not a function of a commercial bank? || Providing locker facilities / Accepting deposits / Advancing loans / *Issuing currency notes || Issuing currency notes is the sole monopoly of the central bank, not commercial banks.
+Q|Grade 10 · ICSE |Computer Applications|Which of the following is a primitive data type in Java? || Integer / Array / *boolean / String || boolean is a primitive type whereas String and Array are reference types.
+Q|Grade 10 · ICSE |Computer Applications|What is the default value of an uninitialized integer instance variable in Java? || 1 / undefined / *0 / null || Primitive numeric instance variables default to zero in Java.
+Q|Grade 10 · ICSE |Computer Applications|Which keyword is used to allocate memory and create an object in Java? || class / *new / this / void || The new operator dynamically allocates memory for a new object.
+Q|Grade 10 · ICSE |Bengali|মাইকেল মধুসূদন দত্তের 'বঙ্গভূমির প্রতি' কবিতায় কবি নিজেকে কী বলে সম্বোধন করেছেন? || সন্তান / পথিক / *দাস / ভৃত্য || কবিতার প্রথম স্তবকেই কবি নিজেকে বঙ্গভূমির 'দাস' হিসেবে উল্লেখ করেছেন।
+Q|Grade 10 · ICSE |Bengali|রবীন্দ্রনাথ ঠাকুরের 'সভ্যতার প্রতি' কবিতায় কবি কাকে 'হে মানব' বলে সম্বোধন করেছেন? || *সভ্যতার ধ্বংসকারীকে / প্রকৃতিকে / ঈশ্বরকে / শোষিত মানুষকে || কবি এই কবিতায় আধুনিক সভ্যতার অমানবিকতা ও ধ্বংসলীলার প্রতি ধিক্কার জানিয়েছেন।
+Q|Grade 10 · ICSE |Bengali|শরৎচন্দ্র চট্টোপাধ্যায়ের 'পথের দাবী' উপন্যাসে সব্যসাচী মল্লিকের পেশা কী ছিল? || ডাক্তার / *বিপ্লবী / শিক্ষক / উকিল || সব্যসাচী মল্লিক ছিলেন ব্রিটিশ বিরোধী আন্দোলনের একজন প্রধান বিপ্লবী নেতা।
+Q|Grade 10 · ICSE |Economic Applications|What does the Law of Demand state about the relationship between price and quantity demanded? || Demand remains constant regardless of price / Supply determines demand / *Price and demand move in opposite directions / Price and demand move in the same direction || As price rises, demand falls, and as price falls, demand rises, keeping other factors constant.
+Q|Grade 10 · ICSE |Economic Applications|Which of the following is considered an exception to the Law of Demand? || *Giffen goods / Complementary goods / Substitute goods / Normal goods || Inferior goods known as Giffen goods violate the law because demand increases when their price increases.
+Q|Grade 10 · ICSE |Economic Applications|An upward movement along the exact same demand curve is known as which of the following? || Extension of demand / Increase in demand / *Contraction of demand / Decrease in demand || Contraction happens due to a rise in the price of the commodity itself.
+Q|Grade 10 · Telan|Telugu|ధర్మార్జునులు పాఠ్యాంశం ఏ కావ్యం నుండి గ్రహించబడింది? || వసుచరిత్ర / ఉత్తర హరివంశం / *ఆంధ్ర మహాభారతం / మనుచరిత్ర || ధర్మార్జునులు పాఠ్యాంశం తిక్కన సోమయాజి రచించిన ఆంధ్ర మహాభారతంలోని విరాట పర్వం నుండి గ్రహించబడింది.
+Q|Grade 10 · Telan|Telugu|ధర్మరాజు ఎవరిని ఉద్దేశించి 'నీవు మత్స్య దేశాధిపతివి' అని సంబోధించాడు? || భీముడిని / *విరాటరాజును / అర్జునుడిని / నకులుడిని || పాండవులు అజ్ఞాతవాసంలో ఉన్నప్పుడు విరాటరాజు కొలువులో ఉండటం వల్ల ధర్మరాజు ఆయనను మత్స్య దేశాధిపతిగా సంబోధించాడు.
+Q|Grade 10 · Telan|Telugu|తిక్కన సోమయాజికి గల బిరుదు ఏమిటి? || *కవిబ్రహ్మ / ఆంధ్ర కవితా పితామహుడు / ప్రబంధ పరమేశ్వరుడు / కవిసార్వభౌమ || తిక్కన సోమయాజి తన అద్భుతమైన కవితా శక్తి వల్ల కవిబ్రహ్మ అనే బిరుదును పొందారు.
+Q|Grade 10 · Telan|Hindi|barse badal kavita ke rachnakar kaun hain? || tulsidas / surdas / *sumitranandan pant / kabirdas || barse badal kavita ke rachyita prakriti ke sukumar kavi sumitranandan pant hain.
+Q|Grade 10 · Telan|Hindi|idgah kahani ke lekhak ka naam kya hai? || yashpal / bhagwaticharan verma / *premchand / jainendra kumar || idgah prasiddh kahanikara munshi premchand ki ek marmik kahani hai.
+Q|Grade 10 · Telan|Hindi|himalay shabd ka sahi sandhi-vichhed kya hai? || *him + alay / him + lay / hima + alay / hi + malay || him aur alay milkar himalay banta hai jisme dirgha swar sandhi hai.
+Q|Grade 11 · IB Di|Maths AA|What is the derivative of f(x) = 3x² - 5x + 2? || 6x² - 5 / 3x - 5 / *6x - 5 / 6x + 2 || Using the power rule, the derivative of 3x² is 6x and the derivative of -5x is -5.
+Q|Grade 11 · IB Di|Maths AA|Find the gradient of the tangent to the curve y = x³ at the point where x = 2. || 4 / 8 / 6 / *12 || The derivative is dy/dx = 3x², and substituting x = 2 gives 3(2)² = 12.
+Q|Grade 11 · IB Di|Maths AA|What is the derivative of f(x) = e^(2x)? || (1/2)e^(2x) / *2e^(2x) / 2xe^(2x) / e^(2x) || By the chain rule, multiply the derivative of the inner function (2) by the exponential function itself.
+Q|Grade 10 · Telan|Physical Science|What is the point inside a lens through which a ray of light passes without any deviation? || Pole / *Optic centre / Center of curvature / Focus || A ray of light passing through the optic centre of a lens does not suffer any deviation.
+Q|Grade 10 · Telan|Physical Science|Which type of lens is thicker at the middle and thinner at the edges? || Plano-concave lens / Concave lens / *Convex lens / Diverging lens || A convex lens is characterized by being thicker in the middle than at its edges.
+Q|Grade 10 · Telan|Physical Science|The formula relating object distance (u), image distance (v), and focal length (f) for a lens is: || f = u - v / f = uv / (u + v) / *1/f = 1/v - 1/u / 1/f = 1/u + 1/v || The lens formula is given by 1/f = 1/v - 1/u based on the sign convention.
+Q|Grade 10 · Telan|Social Studies|Which of the following is the highest peak in India? || Mount Everest / *K2 (Godwin-Austen) / Nanda Devi / Kangchenjunga || K2 is the highest peak in India and second highest in the world.
+Q|Grade 10 · Telan|Social Studies|The northern plains of India are formed by the interplay of three major river systems: the Indus, the Ganga, and the... || Narmada / Godavari / Kaveri / *Brahmaputra || The Indo-Gangetic-Brahmaputra river systems form the vast northern plains.
+Q|Grade 10 · Telan|Social Studies|Which of the following mountain ranges is the outermost range of the Himalayas? || *Shiwaliks / Greater Himalayas / Trans Himalayas / Lesser Himalayas || The Shiwaliks form the southernmost and outermost foothill range of the Himalayas.
+Q|Grade 11 · Cambr|Further Mathematics|What is the determinant of the 2x2 matrix [[3, 1], [2, 4]]? || *10 / 16 / 14 / 12 || The determinant is calculated as (3 x 4) - (1 x 2), which equals 12 - 2 = 10.
+Q|Grade 11 · Cambr|Further Mathematics|If matrix A = [[2, 1], [5, 3]], what is the element in row 1, column 1 of A inverse? || -1 / 0.5 / *3 / 2 || The inverse has a determinant of 1, and swapping the main diagonal elements gives 3 in the top-left position.
+Q|Grade 11 · Cambr|Further Mathematics|What are the eigenvalues of the matrix [[1, 2], [2, 1]]? || -1 and -2 / 1 and 2 / 0 and 3 / *3 and -1 || Solving the characteristic equation (1-lambda)² - 4 = 0 yields eigenvalues 3 and -1.
+Q|Grade 10 · Telan|Biology|What is the mode of nutrition in green plants? || *Autotrophic / Saprophytic / Heterotrophic / Parasitic || Green plants synthesize their own food using sunlight, carbon dioxide, and water.
+Q|Grade 10 · Telan|Biology|Which gas is released as a byproduct during photosynthesis? || Nitrogen / Hydrogen / *Oxygen / Carbon dioxide || Water molecules split during light reactions, releasing oxygen into the atmosphere.
+Q|Grade 10 · Telan|Biology|Name the green-colored pigment present in chloroplasts that traps solar energy. || Anthocyanin / Xanthophyll / *Chlorophyll / Carotene || Chlorophyll is the primary pigment responsible for absorbing light energy for photosynthesis.
+Q|Grade 11 · Cambr|Media Studies|What term describes the simplified and generalized representation of a social group? || Archetype / Hegemony / Counter-type / *Stereotype || Stereotypes reduce groups to a set of fixed, oversimplified characteristics.
+Q|Grade 11 · Cambr|Media Studies|Who is famous for developing the theory of representation that involves the idea of encoding and decoding? || Roland Barthes / David Gauntlett / Richard Dyer / *Stuart Hall || Stuart Hall's encoding/decoding model explains how media texts are produced and interpreted.
+Q|Grade 11 · Cambr|Media Studies|What is a counter-type in media representation? || *A direct challenge to an existing stereotype / A background extra with no dialogue / An exact copy of a stereotype / A completely unrealistic character || Counter-types actively subvert and challenge dominant, lazy generalizations.
+Q|Grade 11 · Cambr|Law|What is the term for the legal reason for a decision, which forms a binding precedent? || Stare decisis / Obiter dicta / Per incuriam / *Ratio decidendi || Ratio decidendi translates to the reason for the decision and forms the binding part of a precedent.
+Q|Grade 11 · Cambr|Law|Which court sits at the apex of the English civil and criminal court hierarchy? || High Court / Court of Appeal / *Supreme Court / Crown Court || The UK Supreme Court is the highest appellate court in the English legal system.
+Q|Grade 11 · Cambr|Law|What are the observations made by a judge "by the way" that do not form part of the binding precedent? || *Obiter dicta / Ultra vires / Ratio decidendi / Stare decisis || Obiter dicta are translated as things said by the way and are persuasive rather than binding.
+Q|Grade 11 · IB Di|Maths AI|What is the derivative of f(x) = 3x² - 5x + 2? || 6x² - 5 / 3x - 5 / *6x - 5 / 6x + 2 || Using the power rule, the derivative of 3x² is 6x and the derivative of -5x is -5.
+Q|Grade 11 · IB Di|Maths AI|Find the gradient of the tangent to the curve y = x³ at the point where x = 2. || 4 / 8 / 6 / *12 || The derivative is dy/dx = 3x², and substituting x = 2 gives 3(2)² = 12.
+Q|Grade 11 · IB Di|Maths AI|What is the derivative of f(x) = e^(2x)? || (1/2)e^(2x) / *2e^(2x) / 2xe^(2x) / e^(2x) || By the chain rule, multiply the derivative of the inner function (2) by the exponential function itself.
+Q|Grade 11 · Cambr|Thinking Skills|Which of the following best defines an intermediate conclusion in an argument? || The final main point the author is trying to prove / An unstated assumption required for the argument to hold / Background information used to introduce the topic / *A claim that is supported by evidence and in turn supports the main conclusion || An intermediate conclusion acts as both a support for the final conclusion and a claim supported by premises.
+Q|Grade 11 · Cambr|Thinking Skills|Identify the primary flaw in the following reasoning: 'Ice cream sales increase during the summer, and shark attacks also increase during the summer. Therefore, eating ice cream causes shark attacks.' || Ad hominem attack / Straw man fallacy / *Confusing correlation with causation / Circular argument || The argument assumes a causal relationship merely because two events occur at the same time, ignoring a common third factor like warm weather.
+Q|Grade 11 · Cambr|Thinking Skills|When assessing the credibility of a witness, which factor most strongly increases their vested interest? || Possessing relevant professional expertise / Having no prior connection to the event / Observing the event from a great distance / *Standing to gain financially from a specific verdict || A vested interest involves a personal stake or gain in a particular outcome, which reduces impartiality.
+Q|B.Tech 2nd year |Data Structures|What is the time complexity of searching in a balanced Binary Search Tree with n nodes? || *O(log n) / O(n) / O(1) / O(n log n) || A balanced BST halves the search space at each step, resulting in logarithmic time complexity.
+Q|B.Tech 2nd year |Data Structures|Which tree traversal method visits the root node first, then the left subtree, and finally the right subtree? || Inorder / *Preorder / Level order / Postorder || Preorder traversal processes the root before visiting its left and right subtrees.
+Q|B.Tech 2nd year |Data Structures|If you perform an inorder traversal on a Binary Search Tree, the resulting elements are in which order? || *Ascending order / Insertion order / Descending order / Random order || The BST property ensures that left child values are smaller and right child values are larger than the parent, yielding sorted order during inorder traversal.
+Q|B.Tech 2nd year |Electronics|What is the ideal input impedance of an operational amplifier? || *Infinity / Zero / 100 ohms / Unity || An ideal op-amp draws no current at its input terminals, representing infinite input impedance.
+Q|B.Tech 2nd year |Electronics|What is the ideal output impedance of an operational amplifier? || Infinity / 50 ohms / *Zero / 1 kiloohm || An ideal op-amp acts as a perfect voltage source with zero internal resistance, meaning zero output impedance.
+Q|B.Tech 2nd year |Electronics|In an ideal op-amp, what is the voltage difference between the inverting and non-inverting terminals when negative feedback is applied? || Infinity / 5 volts / Supply voltage / *Zero || Due to the concept of a virtual short, the differential input voltage approaches zero in negative feedback configurations.
+Q|B.Tech 2nd year |Mechanics|Where is the maximum shear stress located in a simply supported beam with a rectangular cross-section under transverse loading? || At the supports / At the top fiber / At the bottom fiber / *At the neutral axis || The shear stress distribution across a rectangular section follows a parabolic curve with a maximum value at the neutral axis.
+Q|B.Tech 2nd year |Mechanics|The bending stress in a symmetrically loaded beam is zero at which of the following locations? || Point of inflection / Maximum moment location / *Neutral axis / Outer fiber || Bending stress varies linearly and is zero at the neutral axis where the radius of curvature experiences no longitudinal strain.
+Q|B.Tech 2nd year |Mechanics|What is the standard engineering expression for the flexural rigidity of a beam? || *E x I / V x Q / (I x t) / M / y / sigma x y || Flexural rigidity is the product of the modulus of elasticity E and the area moment of inertia I.
+Q|Grade 8 · Americ|US History|Which act passed by the British Parliament placed a tax on printed materials in the colonies such as newspapers, legal documents, and playing cards? || *The Stamp Act / The Tea Act / The Townshend Acts / The Sugar Act || The Stamp Act of 1765 directly taxed all paper goods in the American colonies.
+Q|Grade 8 · Americ|US History|What phrase became a major rallying cry for the colonists due to taxes being levied without their representation in Parliament? || Give me liberty or give me death / Liberty, equality, fraternity / *No taxation without representation / Don't tread on me || Colonists argued that because they had no members in the British Parliament, taxes like the Stamp Act were illegal.
+Q|Grade 8 · Americ|US History|Which event in 1770 resulted in British soldiers killing five colonists after a mob harassed them? || Bunker Hill / The Lexington Massacre / *The Boston Massacre / The Boston Tea Party || The Boston Massacre heightened tensions between Great Britain and the American colonies.
+Q|B.Tech 2nd year |Thermodynamics|What does the Clausius statement of the Second Law of Thermodynamics assert? || *Heat cannot spontaneously flow from a colder body to a warmer body / Energy can neither be created nor destroyed / Perpetual motion machines of the first kind are possible / The entropy of an isolated system always decreases || The Clausius statement deals specifically with the impossibility of an uncompensated heat transfer from low to high temperature.
+Q|B.Tech 2nd year |Thermodynamics|The Kelvin-Planck statement relates to the limitations of which of the following devices? || Compressor / Refrigerator / *Heat engine / Heat pump || It states that no heat engine can produce a net work output while exchanging heat with a single thermal reservoir.
+Q|B.Tech 2nd year |Thermodynamics|Which thermodynamic property is a measure of a system's thermal energy per unit temperature that is unavailable for doing useful work? || Internal energy / Gibbs free energy / *Entropy / Enthalpy || Entropy quantifies the amount of energy unavailable for work in a thermodynamic process.
+Q|Grade 8 · Americ|Pre-Algebra|What is the value of x in the equation 3x + 5 = 20? || 3 / 15 / 25 / *5 || Subtracting 5 from both sides gives 3x = 15, and dividing by 3 gives x = 5.
+Q|Grade 8 · Americ|Pre-Algebra|Solve for y: 4y - 7 = 2y + 5 || 1 / 3 / *6 / 12 || Subtracting 2y and adding 7 to both sides gives 2y = 12, so y = 6.
+Q|Grade 8 · Americ|Pre-Algebra|What is the solution to the equation 2(x + 3) = 16? || 6.5 / 10 / *5 / 8 || Dividing both sides by 2 gives x + 3 = 8, so x = 5.
+Q|Grade 8 · Americ|Health|Which of the following nutrients is the body's primary source of energy? || *Carbohydrates / Minerals / Proteins / Vitamins || Carbohydrates are broken down into glucose, which provides the main source of energy for the body's cells.
+Q|Grade 8 · Americ|Health|Which food group makes up the largest section on the USDA MyPlate graphic? || *Vegetables / Grains / Proteins / Fruits || The MyPlate visual guide designates the largest portions for vegetables and grains to promote a balanced diet.
+Q|Grade 8 · Americ|Health|What type of fats are generally liquid at room temperature and considered healthier for the heart? || Cholesterol / Trans fats / *Unsaturated fats / Saturated fats || Unsaturated fats, found in plant oils and fish, help improve blood cholesterol levels when used to replace saturated fats.
+Q|Grade 9 · Pakist|Urdu|ردیف کسے کہتے ہیں؟ || مقطع کا آخری شعر / شعر کے آخر میں آنے والے ہم آواز الفاظ / مطلع کا پہلا مصرع / *قافیہ کے بعد دہرائے جانے والے یکساں الفاظ || ردیف وہ الفاظ ہیں جو غزل یا قصیدہ کے اشعار میں قافیہ کے بالکل بعد بار بار دہرائے جاتے ہیں۔
+Q|Grade 9 · Pakist|Urdu|قلم توڑنا کا کیا مطلب ہے؟ || *بہت اچھا لکھنا / لکھنا بند کرنا / قلم ضائع کرنا / امتحان میں فیل ہونا || قلم توڑنا ایک مشہور محاورہ ہے جس کا مفہوم کمال درجے کی تحریر پیش کرنا ہے۔
+Q|Grade 9 · Pakist|Urdu|اسم نکرہ کی دوسری قسم کیا کہلاتی ہے؟ || *اسم صفت / اسم ذات / اسم اشارہ / اسم عام || اسم نکرہ یا اسم عام کی بنیادی اقسام میں اسم صفت بھی شامل ہے۔
+Q|Grade 8 · Americ|Language Arts|Which of the following is an example of a simile? || The wind whispered through the trees. / *Her smile was as bright as the sun. / The classroom was a zoo. / I have told you a million times to clean your room. || A simile compares two things using the words like or as.
+Q|Grade 8 · Americ|Language Arts|What type of figurative language gives human qualities to non-human objects? || Hyperbole / Metaphor / Idiom / *Personification || Personification attributes human traits, emotions, or intentions to non-living things.
+Q|Grade 8 · Americ|Language Arts|Identify the metaphor in the following choices. || The car engine roared to life. / The blanket of snow was thick. / He is as brave as a lion. / *Time is a thief. || A metaphor makes a direct comparison between two unrelated things without using like or as.
+Q|Grade 9 · Pakist|Pakistan Studies|Who is considered the pioneer of the Two-Nation Theory in the context of the Indian subcontinent? || Maulana Muhammad Ali Johar / Quaid-e-Azam / Allama Muhammad Iqbal / *Sir Syed Ahmed Khan || Sir Syed Ahmed Khan first used the term 'Two Nations' to describe Hindus and Muslims as separate entities with distinct cultures.
+Q|Grade 9 · Pakist|Pakistan Studies|In which city did Allama Iqbal deliver his famous presidential address in 1930? || Delhi / Aligarh / Lahore / *Allahabad || Allama Iqbal presented the vision of a separate Muslim state in his historic Allahabad address in 1930.
+Q|Grade 9 · Pakist|Pakistan Studies|What was the main reason for the Muslims of the subcontinent to demand a separate homeland? || Geographical expansion / *Protection of Islamic identity / Political power sharing / Economic prosperity || The core ideology of Pakistan is based on the preservation of Islamic values and the distinct cultural identity of Muslims.
+Q|Grade 7 · Chines|Chinese|下列词语中，加点字的注音完全正确的一项是： || 嘹亮 (liáo) / 黄晕 (yùn) / *酝酿 (niàng) / 应和 (hè) || 酝酿的酿读四声niàng，是正确的读音。
+Q|Grade 7 · Chines|Chinese|《春》的作者朱自清，字佩弦，他是中国现代著名的什么家？ || 诗人 / 小说家 / *散文家 / 剧作家 || 朱自清是中国现代著名的散文家、诗人、学者。
+Q|Grade 7 · Chines|Chinese|“海日生残夜，江春入旧年”这一名句出自王湾的哪首诗？ || 《天净沙·秋思》 / *《次北固山下》 / 《峨眉山月歌》 / 《闻王昌龄左迁龙标遥有此寄》 || 这两句诗出自唐代诗人王湾的《次北固山下》。
+Q|Grade 7 · Chines|Morality and Law|What is one of the major changes you experience when entering junior high school? || Fewer subjects to study / Completely unstructured daily schedules / *More subjects and higher academic demands / No homework assigned by teachers || Junior high school introduces new subjects and higher learning expectations than primary school.
+Q|Grade 7 · Chines|Morality and Law|How should a Grade 7 student best view the new environment of junior high school? || As a stressful burden to avoid / As a place only for exams / *As a new stage of growth and a fresh start / As exactly the same as primary school || Entering junior high school marks a brand-new developmental stage in a student's life.
+Q|Grade 7 · Chines|Morality and Law|What does it mean to "learn to learn" during this stage? || *Mastering scientific learning methods and building good habits / Staying up all night to study every single day / Avoiding group work and studying strictly alone / Waiting for teachers to give all the answers || Learning to learn emphasizes developing effective strategies and lifelong learning habits.
+Q|Grade 11 · IB Di|TOK|What are the four elements of the TOK framework used to explore Areas of Knowledge? || Past, Present, Future, Context / Logic, Emotion, Sense perception, Language / Truth, Belief, Justification, Knowledge / *Scope, Perspectives, Methods and tools, Ethics || The TOK framework consists of scope, perspectives, methods and tools, and ethics.
+Q|Grade 11 · IB Di|TOK|Which element of the TOK framework examines the ethical considerations and moral implications in an Area of Knowledge? || Scope / Perspectives / *Ethics / Methods and tools || Ethics focuses on the responsibilities and moral issues involved in the pursuit of knowledge.
+Q|Grade 11 · IB Di|TOK|What term is used to describe the underlying assumptions, breadth, and boundaries that define a particular Area of Knowledge? || Paradigm / Empirical data / Justification / *Scope || Scope explores the breadth, boundaries, and nature of an Area of Knowledge.
+Q|Grade 11 · IB Di|ESS|What is defined as an assemblage of parts and their relationships forming a functioning entirety? || An ecosystem / A biosphere / A niche / *A system || A system is defined as an assemblage of parts and their relationships working together as a whole.
+Q|Grade 11 · IB Di|ESS|Which type of system exchanges both matter and energy across its boundaries? || Static system / Closed system / *Open system / Isolated system || An open system freely exchanges both matter and energy with its surroundings.
+Q|Grade 11 · IB Di|ESS|Which hypothetical system exchanges neither matter nor energy with its surroundings? || Dynamic system / *Isolated system / Open system / Closed system || An isolated system is a theoretical concept that exchanges neither matter nor energy with its environment.
+Q|Grade 6 · CBSE|Hindi|किसी व्यक्ति, वस्तु, स्थान या भाव के नाम को क्या कहते हैं? || सर्वनाम / *संज्ञा / विशेषण / क्रिया || किसी व्यक्ति, वस्तु, स्थान या भाव के नाम को संज्ञा कहते हैं।
+Q|Grade 6 · CBSE|Hindi|मोहन शब्द किस प्रकार की संज्ञा का उदाहरण है? || समूहवाचक संज्ञा / *व्यक्तिवाचक संज्ञा / जातिवाचक संज्ञा / भाववाचक संज्ञा || मोहन किसी विशेष व्यक्ति का नाम है, इसलिए यह व्यक्तिवाचक संज्ञा है।
+Q|Grade 6 · CBSE|Hindi|नदी शब्द निम्नलिखित में से किस संज्ञा भेद के अंतर्गत आता है? || व्यक्तिवाचक संज्ञा / *जातिवाचक संज्ञा / भाववाचक संज्ञा / द्रव्यवाचक संज्ञा || नदी शब्द से पूरी जाति का बोध होता है, इसलिए यह जातिवाचक संज्ञा है।
+Q|Grade 6 · CBSE|Science|Which nutrient mainly provides energy to our body? || Minerals / Proteins / *Carbohydrates / Vitamins || Carbohydrates are known as energy-giving foods.
+Q|Grade 6 · CBSE|Science|Foods containing proteins are often called what? || Energy-giving foods / *Body-building foods / Protective foods / Roughage || Proteins are essential for the growth and repair of our body and are called body-building foods.
+Q|Grade 6 · CBSE|Science|Which vitamin is destroyed by heat during cooking easily? || *Vitamin C / Vitamin D / Vitamin B / Vitamin A || Vitamin C gets easily destroyed by heat during cooking.
+Q|Grade 6 · CBSE|SST|What is the true shape of the earth? || Perfect sphere / Flat at the poles / *Geoid / Ellipsoid || The earth is flattened at the poles and bulges at the equator, which is described as a geoid shape.
+Q|Grade 6 · CBSE|SST|What is the zero degree latitude line called? || Tropic of Cancer / *Equator / Tropic of Capricorn / Prime Meridian || The Equator is the imaginary circular line running on the earth, dividing it into two equal halves.
+Q|Grade 6 · CBSE|SST|The value of the Prime Meridian is: || *0 degrees / 90 degrees / 180 degrees / 360 degrees || Longitude begins from the Prime Meridian, which passes through Greenwich and is marked as zero degrees.
+Q|Grade 6 · CBSE|Maths|What fraction of an hour is 40 minutes? || *2/3 / 4/5 / 1/3 / 3/4 || 40 minutes out of 60 minutes simplifies to 40/60 = 2/3.
+Q|Grade 6 · CBSE|Maths|Which of the following is a proper fraction? || 7/4 / 5/5 / *3/8 / 9/2 || A proper fraction has a numerator smaller than its denominator.
+Q|Grade 6 · CBSE|Maths|Convert the mixed fraction 7 3/4 into an improper fraction. || 35/4 / 21/4 / 28/4 / *31/4 || Multiply 7 by 4 and add 3 to get 31 over the denominator 4.
+Q|Grade 8 · Karnat|Kannada|ಕನ್ನಡ alphabet ನಲ್ಲಿ ಒಟ್ಟು ಎಷ್ಟು ಸ್ವರಗಳಿವೆ? || ೧೫ / ೧೨ / *೧೩ / ೧೪ || ಕನ್ನಡದಲ್ಲಿ ಒಟ್ಟು ೧೩ ಸ್ವರಗಳಿವೆ (ಅ ದಿಂದ ಔ ವರೆಗೆ).
+Q|Grade 8 · Karnat|Kannada|'ಕನ್ನಡ ನಾನು ಕಸ್ತೂರಿ ಜೇನು' ಎಂಬ ಗೀತೆಯನ್ನು ರಚಿಸಿದವರು ಯಾರು? || *ದ.ರಾ. ಬೇಂದ್ರೆ / ಕುಂ. ಸೌ. ಭದ್ರಪ್ಪ / ವಿನ್ಸೆಂಟ್ / ಕುವೆಂಪು || ದ.ರಾ. ಬೇಂದ್ರೆಯವರು ಪ್ರಸಿದ್ಧ ಕನ್ನಡ ಕವಿ.
+Q|Grade 8 · Karnat|Kannada|ಕೆಳಗಿನವುಗಳಲ್ಲಿ ಯಾವುದು ತತ್ಸಮ ಪದ? || ಹೈನು / ಮನೆ / ಹೊನ್ನು / *ದಿನ || ಸಂಸ್ಕೃತದಿಂದ ನೇರವಾಗಿ ಕನ್ನಡಕ್ಕೆ ಬಂದ ಪದವನ್ನು ತತ್ಸಮ ಎನ್ನುತ್ತಾರೆ.
+Q|Grade 8 · Karnat|Science|What is the first step before growing a crop? || Manuring / Sowing / Harvesting / *Preparation of soil || Preparation of soil involves loosening and turning it, which is the essential first step before growing crops.
+Q|Grade 8 · Karnat|Science|Which tool is used for loosening the soil? || Combine / *Hoe / Winnowing machine / Seed drill || A hoe is a simple tool used for removing weeds and loosening the soil.
+Q|Grade 8 · Karnat|Science|The process of separating grain seeds from the chaff is called: || Harvesting / *Winnowing / Threshing / Weeding || Winnowing is used by farmers to separate heavier grains from the lighter chaff using wind.
+Q|Grade 11 · Tamil|Tamil|திருக்குறளில் உள்ள மொத்த அதிகாரங்களின் எண்ணிக்கை எவ்வளவு? || 100 / 150 / *133 / 1330 || திருக்குறள் 133 அதிகாரங்களைக் கொண்டது.
+Q|Grade 11 · Tamil|Tamil|திருக்குறளில் உள்ள மொத்த குறட்பாக்களின் எண்ணிக்கை எவ்வளவு? || 1200 / *1330 / 1000 / 133 || திருக்குறள் 1330 குறட்பாக்களைக் கொண்டுள்ளது.
+Q|Grade 11 · Tamil|Tamil|திருக்குறள் எந்தப் பாவகையால் இயற்றப்பட்டது? || கலிப்பா / ஆசிரியப்பா / வஞ்சிப்பா / *குறள் வெண்பா || திருக்குறள் குறள் வெண்பாக்களால் ஆன நூல்.
+Q|Grade 8 · Karnat|Maths|What is the additive inverse of -5/7? || -5/7 / 7/5 / -7/5 / *5/7 || The additive inverse of a number a is -a, which gives a sum of zero when added.
+Q|Grade 8 · Karnat|Maths|Which of the following is the multiplicative identity for rational numbers? || 1/2 / 0 / -1 / *1 || Multiplying any rational number by 1 leaves the number unchanged.
+Q|Grade 8 · Karnat|Maths|What is the multiplicative inverse (reciprocal) of -13/19? || *-19/13 / 13/19 / 19/13 / -13/19 || The reciprocal of a/b is b/a, keeping the same negative sign.
+Q|Grade 11 · Tamil|Physics|Newton's first law of motion is also known as the law of: || Conservation of energy / Momentum / *Inertia / Gravitation || Newton's first law defines inertia and states that a body continues in its state of rest or uniform motion unless acted upon by an external force.
+Q|Grade 11 · Tamil|Physics|The linear momentum of a body of mass m moving with velocity v is given by: || p = m/v / *p = mv / p = m²v / p = mv² || Linear momentum is defined as the product of mass and velocity of the moving body.
+Q|Grade 11 · Tamil|Physics|Newton's second law of motion provides a measure of: || Inertia / *Force / Acceleration / Velocity || Newton's second law states that the rate of change of momentum is directly proportional to the applied force.
+Q|Grade 9 · Mahara|Algebra|If set A = {x | x is a prime number, 1 < x < 10}, then set A in listing method is: || {1, 2, 3, 5, 7} / {1, 3, 5, 7} / *{2, 3, 5, 7} / {2, 3, 5, 7, 9} || Prime numbers between 1 and 10 are 2, 3, 5, and 7; 1 is neither prime nor composite.
+Q|Grade 9 · Mahara|Algebra|What is the degree of the polynomial 0? || *Undefined / No degree / 0 / 1 || The degree of the zero polynomial is not defined in standard algebra.
+Q|Grade 9 · Mahara|Algebra|If A = {1, 2, 3} and B = {3, 4, 5}, what is A ∪ B? || {1, 2, 3, 3, 4, 5} / {1, 2, 4, 5} / {3} / *{1, 2, 3, 4, 5} || The union of two sets includes all unique elements present in either set.
+Q|Grade 11 · Tamil|Commerce|Which of the following is an economic activity? || *Working in a factory for a wage / Teaching one's own child at home / Cooking food for family / Playing football with friends || Economic activities are undertaken to earn money or livelihood.
+Q|Grade 11 · Tamil|Commerce|Human activities are broadly classified into economic activities and: || Political activities / *Non-economic activities / Social activities / Cultural activities || Human activities are divided into economic and non-economic based on the motive of earning.
+Q|Grade 11 · Tamil|Commerce|Commerce includes trade and: || Production / *Aids to trade / Mining / Industry || Commerce consists of trade and auxiliaries or aids to trade like transport, banking, and insurance.
+Q|Grade 9 · Mahara|Geometry|How many lines can pass through two distinct points? || Two / Infinite / *One / Zero || Euclid's postulate states that exactly one straight line can pass through two distinct points.
+Q|Grade 9 · Mahara|Geometry|If the coordinates of point A is x and point B is y, and x > y, then the distance d(A, B) is: || -(x + y) / x + y / *x - y / y - x || The distance between two points on a number line is the difference between the larger coordinate and the smaller coordinate.
+Q|Grade 9 · Mahara|Geometry|If A-B-C and d(A, C) = 11 and d(B, C) = 6.5, then d(A, B) is: || 5.5 / 17.5 / 3.5 / *4.5 || Since A-B-C, d(A, C) = d(A, B) + d(B, C), so d(A, B) = 11 - 6.5 = 4.5.
+Q|Grade 9 · Mahara|Marathi|कर्त्याच्या लिंग, वचन किंवा पुरुषानुसार क्रियापद बदलत नाही, तेव्हा कोणता प्रयोग असतो? || संकर प्रयोग / कर्मणी प्रयोग / कर्तरी प्रयोग / *भावे प्रयोग || भावे प्रयोगात क्रियापद कर्त्याच्या किंवा कर्माच्या लिंग-वचनानुसार बदलत नाही, ते नेहमी तृतीय पुरुषी नपुंसकलिंगी एकवचनी असते.
+Q|Grade 9 · Mahara|Marathi|ज्या समासात दोन्ही पदे महत्त्वाची असतात, त्याला काय म्हणतात? || अव्ययीभाव समास / *द्वंद्व समास / बहुव्रीही समास / तत्पुरुष समास || द्वंद्व समासात दोन्ही पदे समान दर्जाची किंवा महत्त्वाची असतात.
+Q|Grade 9 · Mahara|Marathi|आई-वडील हा कोणत्या प्रकारचा समास आहे? || विभक्ती तत्पुरुष / समाहार द्वंद्व / वैकल्पिक द्वंद्व / *इतरेतर द्वंद्व || ज्या समासाचा विग्रह करताना 'आणि' किंवा 'व' या उभयान्वयी अव्ययांचा वापर होतो, तो इतरेतर द्वंद्व समास असतो.
+Q|Grade 10 · Briti|German|Which modal verb correctly completes this sentence: Ich ... heute Abend meine Hausaufgaben machen. || *muss / sollte / will / kannst || The subject 'Ich' requires the conjugation 'muss' for the verb 'müssen'.
+Q|Grade 10 · Briti|German|Choose the correct preposition to complete the sentence: Wir fahren ... Urlaub nach Spanien. || auf dem / nach der / *in den / zu das || The phrase 'in den Urlaub fahren' is the standard German expression for going on holiday.
+Q|Grade 10 · Briti|German|Which sentence uses the correct word order for a subordinate clause starting with 'weil'? || Ich bleibe zu Hause, weil bin ich krank. / Ich bleibe zu Hause, weil ich bin krank. / Ich bleibe zu Hause, weil krank ich bin. / *Ich bleibe zu Hause, weil ich krank bin. || The subordinating conjunction 'weil' forces the conjugated verb to the very end of the clause.
+Q|Grade 10 · Briti|Maths|What is the standard form of a quadratic equation? || *ax² + bx + c = 0 / y = mx + c / ax³ + bx² + c = 0 / ax + b = 0 || A quadratic equation is defined by the highest power of the variable being 2.
+Q|Grade 10 · Briti|Maths|Which method is used to solve the quadratic equation ax² + bx + c = 0 when it cannot be easily factorised? || Pythagoras theorem / Trigonometric ratios / *The quadratic formula / Long division || The quadratic formula x = (-b ± √(b² - 4ac)) / 2a provides a solution for any quadratic equation.
+Q|Grade 10 · Briti|Maths|If the discriminant of a quadratic equation is greater than zero, what does this tell you about the roots? || There is one repeated real root / *There are two distinct real roots / There are no real roots / The roots are imaginary || A positive discriminant indicates the square root part of the quadratic formula yields two different values.
+Q|Grade 10 · Briti|Combined Science|What is the relative charge of a neutron? || Positive / Negative / Variable / *Neutral || Neutrons have no electrical charge.
+Q|Grade 10 · Briti|Combined Science|Which subatomic particles are found in the nucleus of an atom? || Protons and electrons / Only electrons / *Protons and neutrons / Electrons and neutrons || The nucleus contains protons and neutrons, while electrons orbit outside.
+Q|Grade 10 · Briti|Combined Science|What does the atomic number of an element represent? || Number of electrons in the outer shell / *Number of protons / Total number of protons and neutrons / Number of neutrons || The atomic number defines the element and equals the number of protons.
+Q|Grade 2 · CBSE|EVS|Which sense organ helps us to taste an apple? || Eyes / Nose / Ears / *Tongue || The tongue has taste buds that allow us to perceive different tastes like sweet, sour, salty, and bitter.
+Q|Grade 2 · CBSE|EVS|How many sense organs do we have? || Three / Six / Four / *Five || The five sense organs are eyes, ears, nose, tongue, and skin.
+Q|Grade 2 · CBSE|EVS|Which sense organ helps us to see the rainbow? || Nose / *Eyes / Ears / Skin || Our eyes are the sense organs responsible for sight and vision.
+Q|Grade 2 · CBSE|English|Which word is a naming word (noun) in this sentence: The cat is sleeping. || The / is / sleeping / *cat || A noun is a naming word for a person, place, animal, or thing, and cat is an animal.
+Q|Grade 2 · CBSE|English|Choose the correct pronoun to replace 'Ravi' in the sentence: Ravi is my friend. || She / They / It / *He || He is the correct pronoun used for a boy or a man.
+Q|Grade 2 · CBSE|English|Which word is an action word (verb) in this sentence: The boy runs fast. || boy / The / *runs / fast || A verb describes an action, and running is an action.
+Q|Grade 2 · CBSE|Maths|What is the sum of 24 and 13? || 35 / 27 / 47 / *37 || Adding 4 plus 3 gives 7 in the ones place, and 2 plus 1 gives 3 in the tens place.
+Q|Grade 2 · CBSE|Maths|Subtract 12 from 45. What is the result? || 57 / *33 / 35 / 23 || Subtracting 2 from 5 leaves 3, and subtracting 1 from 4 leaves 3.
+Q|Grade 2 · CBSE|Maths|If you have 56 apples and you buy 10 more, how many apples do you have now? || 57 / 65 / *66 / 55 || Adding 10 to a number increases the digit in the tens place by 1.
+Q|MBBS 1st year · |Anatomy|Which nerve is formed by the union of the anterior divisions of the superior and middle trunks of the brachial plexus? || Posterior cord / Medial cord / *Lateral cord / Musculocutaneous nerve || The lateral cord is formed by the anterior divisions of the superior and middle trunks.
+Q|MBBS 1st year · |Anatomy|The axillary nerve passes through the quadrangular space along with which artery? || Deep brachial artery / Axillary artery / *Posterior circumflex humeral artery / Subscapular artery || The quadrangular space transmits the axillary nerve and the posterior circumflex humeral artery.
+Q|MBBS 1st year · |Anatomy|Which muscle is the primary flexor of the elbow joint and is innervated by the musculocutaneous nerve? || Anconeus / Pronator teres / Brachioradialis / *Brachialis || The brachialis is the pure flexor of the elbow and receives innervation from the musculocutaneous nerve.
+Q|Grade 11 · CBSE|Malayalam|ആരുടെ കവിതയാണ് 'ഓണമുറ്റത്ത്'? || *ഉള്ളൂർ എസ്. പരമേശ്വരയ്യർ / വള്ളത്തോൾ നാരായണ മേനോൻ / കുമാരനാശാൻ / G. ശങ്കരക്കുറുപ്പ് || ഉള്ളൂർ എസ്. പരമേശ്വരയ്യരുടെ പ്രശസ്തമായ ഒരു കവിതയാണ് ഓണമുറ്റത്ത്.
+Q|Grade 11 · CBSE|Malayalam|കേരളത്തിന്റെ ഔദ്യോഗിക ഭാഷ ഏത്? || തമിഴ് / കന്നഡ / തെലുങ്ക് / *മലയാളം || കേരളത്തിൽ സംസാരിക്കുന്ന പ്രധാന ഭാഷയും ഔദ്യോഗിക ഭാഷയും മലയാളമാണ്.
+Q|Grade 11 · CBSE|Malayalam|ആധുനിക മലയാള കവിതയുടെ ട്രയ്ടൂർമാരിൽ ഒരാളായ കുമാരനാശാൻ ഏത് പ്രസ്ഥാനവുമായി ബന്ധപ്പെട്ടിരിക്കുന്നു? || ദളിത് സാഹിത്യം / *റൊമാന്റിക് പ്രസ്ഥാനം / ആധുനികതാവാദം / ഭക്തി പ്രസ്ഥാനം || കുമാരനാശാൻ മലയാള കാവ്യഭൂമിയിൽ റൊമാന്റിക് പ്രസ്ഥാനത്തിന് അടിത്തറയിട്ട കവിയാണ്.
+Q|Grade 6 · CBSE|Computers|Which of the following is an example of an input device? || *Keyboard / Monitor / Printer / Speaker || A keyboard is used to enter data into the computer, making it an input device.
+Q|Grade 6 · CBSE|Computers|What is the brain of the computer called? || Hard Disk / ALU / *CPU / RAM || The Central Processing Unit (CPU) performs most of the processing inside a computer.
+Q|Grade 6 · CBSE|Computers|Which of the following is system software? || *Windows 10 / MS PowerPoint / Paint / MS Word || Windows 10 is an operating system, which is a type of system software.
+Q|Grade 11 · CBSE|Applied Maths|What does the notation a congruent to b (mod m) mean? || b divides a minus m / *m divides a minus b / m divides a plus b / a divides b minus m || By definition, a is congruent to b modulo m if m is a divisor of a - b.
+Q|Grade 11 · CBSE|Applied Maths|What is the least positive remainder when 23 is divided by 5? || 1 / 2 / *3 / 4 || 23 divided by 5 gives a quotient of 4 and a remainder of 3.
+Q|Grade 11 · CBSE|Applied Maths|If today is Wednesday, what day of the week will it be after 100 days? || Thursday / *Friday / Saturday / Sunday || 100 divided by 7 leaves a remainder of 2, and 2 days after Wednesday is Friday.
+Q|MBBS 1st year · |Biochemistry|What does the Michaelis constant (Km) signify in enzyme kinetics? || Maximum velocity of reaction / *Substrate concentration at half Vmax / Turnover number of the enzyme / Inhibitor dissociation constant || Km is defined as the substrate concentration at which the reaction velocity is half of its maximal velocity.
+Q|MBBS 1st year · |Biochemistry|Which type of enzyme inhibition increases apparent Km without changing Vmax? || *Competitive inhibition / Non-competitive inhibition / Suicide inhibition / Uncompetitive inhibition || Competitive inhibitors bind the active site, requiring higher substrate concentrations to reach Vmax.
+Q|MBBS 1st year · |Biochemistry|What is the standard unit of the catalytic constant (kcat) or turnover number? || *per second / litre per mole per second / gram per litre / moles per second || kcat represents the number of substrate molecules converted to product per enzyme molecule per unit time.
+Q|Grade 11 · CBSE|Gujarati|નીચેનામાંથી કયો અલંકાર 'ઉપમા' અલંકાર દર્શાવે છે? || મુખ જાણે ચંદ્ર છે / ચંદ્ર જેવું મુખ / મુખ એ જ ચંદ્ર છે / *મુખ ચંદ્ર જેવું સુંદર છે || ઉપમા અલંકારમાં બે વસ્તુઓની સરખામણી કરવામાં આવે છે.
+Q|Grade 11 · CBSE|Gujarati|સૂર્ય' શબ્દનો સમાનાર્થી કયો છે? || *ભાનુ / અગ્નિ / વાયુ / ચંદ્ર || ભાનુ એ સૂર્યનો સમાન અર્થ ધરાવતો શબ્દ છે.
+Q|Grade 11 · CBSE|Gujarati|સત્યાગ્રહ' શબ્દની સાચી સંધિ કઈ છે? || *સત્ય + આગ્રહ / સત્ + આગ્રહ / સત્ય + ગ્રહ / સતિ + આગ્રહ || અ + આ મળીને આ બને છે જે સ્વર સંધિ છે.
+Q|Grade 9 · Pearso|Russian|Выберите правильную форму личного местоимения: Я вижу (она). || *ее / неe / ней / ей || В винительном падеже местоимение она имеет форму ее.
+Q|Grade 9 · Pearso|Russian|Какой предлог с предложным падежом указывает на нахождение внутри здания? || у / около / *в / на || Предлог в с предложным падежом обозначает нахождение внутри пространства или здания.
+Q|Grade 9 · Pearso|Russian|Какое слово является антонимом к слове 'молодой'? || большой / красивый / *старый / новый || Слово старый является прямым антонимом прилагательного молодой.
+Q|Grade 9 · Pearso|Japanese|Which particle is used to mark the direct object of a verb in Japanese? || *wo / ga / ni / wa || The particle wo marks the direct object that receives the action of the verb.
+Q|Grade 9 · Pearso|Japanese|What is the correct polite Japanese word for 'library'? || gakkou / *toshokan / yuubinkyoku / byouin || Toshokan translates directly to library in Japanese.
+Q|Grade 9 · Pearso|Japanese|Which particle indicates the location where an action takes place? || no / *de / e / ni || The particle de marks the location of an action, whereas ni marks a destination or existence.
+Q|Grade 9 · Pearso|Physics|What is the SI unit of acceleration? || *meters per second squared / meters per second / kilograms per meter squared / Newtons || Acceleration is the rate of change of velocity, measured in meters per second squared.
+Q|Grade 9 · Pearso|Physics|Which of the following is a scalar quantity? || Acceleration / *Speed / Displacement / Velocity || Speed has magnitude only, whereas velocity, displacement, and acceleration are vector quantities.
+Q|Grade 9 · Pearso|Physics|What does the gradient of a distance-time graph represent? || Acceleration / Distance / Force / *Speed || The gradient of a distance-time graph gives the speed of the object.
+Q|Grade 10 · Briti|Religious Studies|What does the term omnipotent mean in Christian theology? || *All-powerful / Knowing everything / Present everywhere / All-loving || Omnipotent translates to having unlimited power.
+Q|Grade 10 · Briti|Religious Studies|Which of the following best describes the Christian belief in the Trinity? || Three separate gods working together / God the Father changing into the Son / A metaphor for human relationships / *One God in three persons || The Trinity teaches that God is Father, Son, and Holy Spirit as one being.
+Q|Grade 10 · Briti|Religious Studies|Which biblical account describes God creating the universe in six days? || *Genesis / Revelation / Exodus / Psalms || The Book of Genesis contains the traditional creation story.
+Q|Grade 9 · Pearso|Human Biology|Which blood vessel carries deoxygenated blood from the heart to the lungs? || Vena cava / *Pulmonary artery / Pulmonary vein / Aorta || The pulmonary artery transports deoxygenated blood away from the right ventricle towards the lungs.
+Q|Grade 9 · Pearso|Human Biology|What is the main function of white blood cells? || Carry oxygen / *Fight infection / Transport glucose / Clot blood || White blood cells are a key part of the immune system and destroy pathogens.
+Q|Grade 9 · Pearso|Human Biology|Which chamber of the heart pumps oxygenated blood into the aorta? || Right atrium / *Left ventricle / Right ventricle / Left atrium || The left ventricle has thick muscular walls to pump oxygenated blood around the entire body via the aorta.
+Q|Grade 11 · CBSE|Punjabi|ਗੁਰਮੁਖੀ ਲਿਪੀ ਵਿੱਚ ਕਿੰਨੇ ਸਵਰ ਵਾਹਕ (ਅੱਖਰ) ਹਨ? || *3 / 5 / 2 / 4 || ਗੁਰਮੁਖੀ ਲਿਪੀ ਵਿੱਚ ੳ, ਅ ਅਤੇ ੲ ਤਿੰਨ ਸਵਰ ਵਾਹਕ ਹੁੰਦੇ ਹਨ।
+Q|Grade 11 · CBSE|Punjabi|ਪੰਜਾਬੀ ਭਾਸ਼ਾ ਵਿੱਚ ਕੁੱል ਕਿੰਨੀਆਂ ਲਗਾਂ ਹਨ? || *10 / 12 / 8 / 9 || ਪੰਜਾਬੀ ਵਿੱਚ ਮੁक्ता, ਕନ୍ਨਾ, ਸਿਹਾਰੀ, ਬਿਹਾਰੀ, ਔਂਕੜ, ਦੁਲੈਂਕੜ, ਲਾਂਵ, ਦੁਲਾਂਵ, ਹੋੜਾ ਅਤੇ ਕਨੌੜਾ ਸਮੇਤ 10 ਲਗਾਂ ਹਨ।
+Q|Grade 11 · CBSE|Punjabi|ਗੁਰਮੁਖੀ ਲਿਪੀ ਵਿੱਚ ਕਿੰਨੇ ਲਗਾਖਰ ਹਨ? || *3 / 4 / 5 / 2 || ਬਿੰਦੀ, ਟਿੱਪੀ ਅਤੇ ਅਧਕ ਤਿੰਨ ਲਗਾਖਰ ਹੁੰਦੇ ਹਨ।
+PING {"main":"gemini-3.5-flash-lite: 200","free":"gemini-3.1-flash-lite: 200","plus":"200","backup":"gemini-3.5-flash: 503 UNAVAILABLE This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","recentErrors":["2026-12-26T14:57 starter Religious Studies: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15 | gemini-3.1-flash-lite took too long","2026-12-26T14:57 starter Computer Science: gemini-3.5-flash-lite HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t | gemini-3.1-flash-lite took too long","2026-12-26T14:57 starter Anatomy: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-26T14:57 starter Maths: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-26T14:57 starter English: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-26T14:57 starter Environmental Studies (EVS): gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-26T14:57 starter Maths: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-26T14:57 starter German: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-26T14:57 starter Marathi: gemini-3.5-flash-lite HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-26T14:57 starter Geometry: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15"]}
+##[group]Run actions/upload-artifact@v4
+with:
+  name: out
+  path: out.json
+  if-no-files-found: warn
+  compression-level: 6
+  overwrite: false
+  include-hidden-files: false
+##[endgroup]
+(node:2141) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+With the provided path, there will be 1 file uploaded
+Artifact name is valid!
+Root directory input is valid!
+Beginning upload of artifact content to blob storage
+(node:2141) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+Uploaded bytes 103835
+Finished uploading artifact content to blob storage!
+SHA256 digest of uploaded artifact zip is 46a4e6cfd0076a75278b1caf404899e41e09e36fed1f5313b014d620afe4d2dc
+Finalizing artifact upload
+Artifact out.zip successfully finalized. Artifact ID 17917952856
+Artifact out has been successfully uploaded! Final size is 103835 bytes. Artifact ID is 17917952856
+Artifact download URL: https://github.com/Sasyak662/Study-flow-/actions/runs/51964439001/artifacts/17917952856
+Post job cleanup.
+[command]/usr/bin/git version
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/7aea43d5-d903-499b-9449-c814da468919' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/Study-flow-/Study-flow-
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+[command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Cleaning up orphan processes
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
