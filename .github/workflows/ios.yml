@@ -5,4 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip3 install -q playwright && python3 -m playwright install --with-deps webkit >/dev/null 2>&1; python3 t/tel.py
+      - run: pip3 install -q playwright && python3 -m playwright install --with-deps webkit >/dev/null 2>&1; python3 t/fl.py
