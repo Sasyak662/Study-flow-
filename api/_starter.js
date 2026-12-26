@@ -1,0 +1,110 @@
+// Starter quizzes and flashcards for ANY subject. Each one is made once per course + subject, checked, and saved for
+// every student, so it never uses a student's daily AI allowance and never depends on who else shares their internet.
+const crypto = require('crypto');
+const S = require('./_store.js');
+
+const clip = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+const clean = t => String(t == null ? '' : t)
+  .replace(/\\(?:d|t)?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (m, a, b) => (/^[\w.]+$/.test(a) ? a : '(' + a + ')') + '/' + (/^[\w.]+$/.test(b) ? b : '(' + b + ')'))
+  .replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)').replace(/\\(?:text|mathrm|mathbf)\s*\{([^{}]*)\}/g, '$1')
+  .replace(/\\times/g, '×').replace(/\\div/g, '÷').replace(/\\cdot/g, '·').replace(/\\pi/g, 'π').replace(/\\theta/g, 'θ').replace(/\\leq?/g, '≤').replace(/\\geq?/g, '≥').replace(/\\neq/g, '≠').replace(/\\(?:rightarrow|to)\b/g, '→').replace(/\\circ/g, '°')
+  .replace(/\\[()[\]]/g, '').replace(/\$([^$]*[\\^_=][^$]*)\$/g, '$1').replace(/\^\{?2\}?(?!\d)/g, '²').replace(/\^\{?3\}?(?!\d)/g, '³').replace(/\*\*/g, '');
+
+// Reads the AI's reply even when it was cut off or has a stray backslash: every complete {...} item is kept.
+function items(text, name) {
+  text = String(text || '').replace(/\\(?=(?:frac|dfrac|tfrac|times|theta|text|tan|to\b|rightarrow|rho|right|beta|neq|nu\b|bar)\b)/g, '\\\\');
+  const tryParse = t => { try { return JSON.parse(t); } catch (e) { try { return JSON.parse(t.replace(/\\(?!["\\/bfnrtu])/g, '\\\\').replace(/,\s*([}\]])/g, '$1').replace(/[\u0000-\u001f]+/g, ' ')); } catch (e2) { return null; } } };
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  const whole = a >= 0 && b > a ? tryParse(text.slice(a, b + 1)) : null;
+  if (whole && Array.isArray(whole[name])) return { head: whole, list: whole[name] };
+  const at = text.indexOf('"' + name + '"'), list = [];
+  let depth = 0, start = -1, str = false;
+  for (let i = text.indexOf('[', at < 0 ? 0 : at); i >= 0 && i < text.length; i++) {
+    const c = text[i];
+    if (str) { if (c === '\\') i++; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true;
+    else if (c === '{') { if (!depth++) start = i; }
+    else if (c === '}' && depth && !--depth) { const o = tryParse(text.slice(start, i + 1)); if (o) list.push(o); }
+  }
+  const h = k => { const m = new RegExp('"' + k + '"\\s*:\\s*"([^"]{1,120})"').exec(text.slice(0, at < 0 ? 0 : at)); return m ? m[1] : ''; };
+  return { head: { title: h('title'), topic: h('topic') }, list };
+}
+const same = x => String(x || '').toLowerCase().replace(/[\s.,;:!?'"“”‘’।]+/g, '');
+function question(q) {
+  if (!q || typeof q !== 'object') return null;
+  const text = clip(clean(q.q || q.question || q.text), 300);
+  let opts = (Array.isArray(q.options) ? q.options : q.options && typeof q.options === 'object' ? Object.values(q.options) : []).map(o => clip(clean(o && typeof o === 'object' ? o.text : o), 160));
+  if (opts.length === 4 && opts.every((o, i) => new RegExp('^\\(?' + 'ABCD'[i] + '[).:]\\s*', 'i').test(o))) opts = opts.map(o => o.replace(/^\(?[A-D][).:]\s*/i, ''));
+  if (!text || opts.length !== 4 || opts.some(o => !o) || new Set(opts.map(o => o.toLowerCase())).size !== 4) return null;
+  // the answer is asked for twice (its words and its number): the words decide, and a question where they disagree is dropped
+  const raw = q.correct != null ? q.correct : q.correctIndex;
+  let c = typeof raw === 'string' && /^[A-D]$/i.test(raw.trim()) ? raw.trim().toUpperCase().charCodeAt(0) - 65 : raw == null || raw === '' ? -1 : Number(raw);
+  if (q.answer != null && String(q.answer).trim()) {
+    const w = same(clip(clean(q.answer), 160)); const hit = opts.findIndex(o => same(o) === w);
+    if (hit >= 0) { if (c >= 0 && c < 4 && c !== hit) return null; c = hit; }
+  }
+  if (!Number.isInteger(c) || c < 0 || c > 3) return null;
+  const right = opts[c], fixed = opts.some(o => /\b(all|none|both|neither) of\b|\b[A-D] and [A-D]\b/i.test(o));
+  if (!fixed) for (let i = 3; i > 0; i--) { const j = crypto.randomInt(i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+  return { q: text, options: opts, correct: opts.indexOf(right), why: clip(clean(q.why || q.explanation), 300) };
+}
+const card = c => { const f = clip(clean(c && (c.front || c.q)), 200), b = clip(clean(c && (c.back || c.a)), 400); return f && b && f !== b ? { f, b } : null; };
+
+const COMMON = 'You write accurate, syllabus-aligned study material for school and college students. The subject may be ANY subject in the world (academic, language, arts, sport, religion, vocational, or a local or shortened name such as EVS, EVM, ICT, GP, SST, PE): first work out the real subject it means for this grade and board, then write ONLY about that subject. Never write general-knowledge or study-skills questions, and never refuse because a subject is unusual. Practical subjects (art, music, PE, dance) are asked about their terms, techniques, rules and famous works. If the subject is a language (Hindi, Telugu, Tamil, French, Arabic, Sanskrit...), test that language itself (words, grammar, usage, reading) in its own script; a first language at school is written fully in that language, a foreign language for beginners may ask in simple English. Plain text only: no LaTeX, no $ signs around maths, no backslashes; write x², √, ×, ÷, 3/4. Use the money and units of the student\'s own country. Only facts that are certainly true. Return ONLY JSON.';
+
+async function starter(req, res, body, ctx) {
+  const { send, ip, poolKey, models, prices } = ctx, T0 = Date.now(), left = () => 55000 - (Date.now() - T0);
+  const lv = clip(body.lv, 80), sub = clip(body.sub, 60), cards = body.kind === 'cards', n = Math.max(0, Math.min(3, parseInt(body.n, 10) || 0));
+  if (!lv || !sub) return send(res, 400, { error: 'Invalid request.' });
+  if (!S.configured()) return send(res, 503, { error: 'This needs the StudyStarX server. Try again later.' });
+  const hash = poolKey(lv, sub).slice(6), K = x => 'sf:pk1:' + hash + ':' + x, me = K(cards ? 'c' : 'q' + n);
+  const read = async k => { try { const v = await S.cmd('GET', k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+  let hit = await read(me);
+  if (hit) return send(res, 200, Object.assign({ cached: true }, hit));
+  if (body.peek) return send(res, 200, { none: true });
+  // one student makes it, the others who ask at the same moment wait for the same one
+  const lock = me + ':l';
+  if (!(await S.cmd('SET', lock, '1', 'NX', 'EX', 60))) {
+    while (left() > 12000) { await new Promise(r => setTimeout(r, 1500)); hit = await read(me); if (hit) return send(res, 200, Object.assign({ cached: true }, hit)); }
+    return send(res, 503, { error: 'This quiz is still being made. It will appear by itself.' });
+  }
+  const done = (s, b) => { S.cmd('DEL', lock).catch(() => {}); return send(res, s, b); };
+  try {
+    // caps on NEW material only (saved quizzes are always free and unlimited). Many students can share one connection.
+    const email = S.readSession(req), uk = 'sf:pku:' + (email || 'ip:' + ip) + ':' + S.today(), used = Number(await S.cmd('INCR', uk)) || 0;
+    if (used === 1) await S.cmd('EXPIRE', uk, 172800);
+    if (used > (email ? 100 : 600)) return done(429, { limit: true, error: 'A lot of new quizzes were made today. More tomorrow.' });
+    const month = 'sf:spend:free:' + new Date(Date.now() + 19800000).toISOString().slice(0, 7);
+    if ((Number(await S.cmd('GET', month)) || 0) >= ctx.budget) return done(429, { limit: true, budget: true, error: 'Free AI has been used up for this month. It comes back on the 1st.' });
+    const syl = await read('sf:syl:' + hash), topics = [];
+    if (!cards) for (let i = 0; i < 4; i++) if (i !== n) { const o = await read(K('q' + i)); if (o) topics.push(o.topic); }
+    const need = cards ? 12 : 8, ok = cards ? 8 : 6;
+    const system = COMMON + (cards
+      ? ' Make revision flashcards: {"cards":[{"front":"term or question (max 80 characters)","back":"short answer (max 160 characters)"}]}. Exactly 12 cards on the most important topics.'
+      : ' Make a quiz: {"title":"short quiz title","topic":"topic name","questions":[{"q":"question","options":["","","",""],"answer":"the correct option, copied exactly","correct":0,"why":"one short sentence that proves it"}]}. Exactly 9 questions on ONE important topic. Exactly 4 different options, only one correct; no "all of these" and no letters in front. "correct" is the position (0 to 3) of "answer". Work each answer out before you write it.');
+    const user = 'Subject: ' + sub + '\nStudent: ' + lv + (syl ? (syl.subject ? '\nFull subject name: ' + clip(syl.subject, 100) : '') + '\nOfficial topics for this grade (stay inside these): ' + clip((syl.topics || []).join('; '), 900) + (syl.avoid ? '\nDo NOT ask about: ' + clip(syl.avoid, 200) : '') + (syl.language ? '\nLanguage of the questions: ' + clip(syl.language, 40) : '') : '') + (topics.length ? '\nPick a DIFFERENT topic from: ' + topics.join('; ') : '');
+    const got = [], seen = new Set(); let title = '', topic = ''; const why = [];
+    for (const model of models) {
+      if (got.length >= ok || left() < 9000) break;
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(27000, left() - 3000));
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' } } }) });
+        const j = await r.json().catch(() => ({}));
+        const um = j.usageMetadata; if (um) { const p = prices(String(j.modelVersion || model)); const paise = Math.max(1, Math.ceil(((Number(um.promptTokenCount) || 0) * p[0] + ((Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0)) * p[1]) / 1e6 * 9000)); const tot = Number(await S.cmd('INCRBY', month, paise)) || 0; if (tot === paise) await S.cmd('EXPIRE', month, 3456000); }
+        if (!r.ok) { why.push(model + ' HTTP ' + r.status + ' ' + clip(j.error && j.error.message, 80)); continue; }
+        const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
+        const o = items(text, cards ? 'cards' : 'questions'), before = got.length;
+        if (!got.length) { title = clip(o.head.title, 80); topic = clip(o.head.topic, 60); }
+        for (const x of o.list) { const v = cards ? card(x) : question(x), id = v && same(v.q || v.f); if (v && !seen.has(id) && got.length < need) { seen.add(id); got.push(v); } }
+        if (got.length < ok) why.push(model + ' gave ' + (got.length - before) + ' of ' + o.list.length + ' usable ' + ((j.candidates && j.candidates[0] && j.candidates[0].finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || ''));
+      } catch (e) { why.push(model + ' ' + (e.name === 'AbortError' ? 'took too long' : clip(e.message, 80))); } finally { clearTimeout(timer); }
+    }
+    if (why.length) S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' starter ' + sub + ': ' + why.join(' | ').slice(0, 260)).then(() => S.cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
+    if (got.length < (cards ? 6 : 5)) return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' });
+    const out = cards ? { cards: got } : { title: title || sub + ' quiz ' + (n + 1), topic: topic || sub, questions: got };
+    await S.cmd('SET', me, JSON.stringify(out), 'EX', 31536000);
+    return done(200, out);
+  } catch (e) { console.error('starter failed', e.message); return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' }); }
+}
+module.exports = { starter, items, question, card };

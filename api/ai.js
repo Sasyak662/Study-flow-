@@ -7,6 +7,7 @@
 // Error    (4xx/5xx, JSON):      { error }
 
 const S = require('./_store.js');
+const { starter } = require('./_starter.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 // Free users use Gemini 3.1 Flash-Lite (fast, about 30% cheaper); Plus members and credit users get the smarter Gemini 3.5 Flash-Lite.
 const MARK_PROMPT = "You are a senior school examiner. A student sends photos of an exam question and their handwritten answer. Mark it exactly as the exam board would.\nSteps: 1) Read the question and the student's answer from the photos (transcribe handwriting carefully). 2) Find the marks available (usually shown like [6] or (4 marks)); if none is shown and none is given, choose the most likely total for this question type. 3) Mark against the board's marking points and command word (State = brief, Describe = what, Explain = why/how with reasons, Evaluate/Discuss = balanced judgement with a conclusion). Positive marking, no half marks, credit any correct wording and correct working (error carried forward). Only expect content from this level's syllabus.\nBe honest: this is an AI estimate, not an official mark. If the photos are not an exam question with a student's answer, or are too blurry to read, set \"readable\" to false and explain in \"problem\".\nWrite in plain text (no LaTeX, no markdown). Write powers as x^2 and use symbols such as ×, ÷, √, ≤, °.\nReturn ONLY JSON: {\"readable\":true,\"problem\":\"\",\"subject\":\"subject\",\"topic\":\"short topic\",\"question\":\"the question in one or two short sentences\",\"answer\":\"the student's answer as text (short)\",\"total\":integer,\"awarded\":integer,\"low\":integer,\"high\":integer,\"earned\":[\"each marking point the student got, short\"],\"lost\":[\"each marking point the student missed or got wrong, short and specific\"],\"improve\":[\"2-4 specific things to do next time\"],\"modelAnswer\":\"a full-mark answer, as a strong student would write it in the exam time\",\"tip\":\"one examiner tip for this command word\"}\nRules: low ≤ awarded ≤ high ≤ total; awarded equals the number of earned marking points for point-based questions.";
@@ -50,6 +51,7 @@ function refundUse(res) {
     if (res.__uk) { const k = res.__uk, n = res.__uu || 1; res.__uk = null; S.cmd('DECRBY', k, n).catch(() => {}); }
   } catch (e) {}
 }
+const priceOf = mv => /3\.1-flash-lite/.test(mv) ? [0.25, 1.50] : /2\.5-flash-lite/.test(mv) ? [0.10, 0.40] : /flash-lite/.test(mv) ? [0.30, 2.50] : /3\.5-flash|3\.6-flash/.test(mv) ? [1.50, 9.00] : [0.30, 2.50];
 function send(res, status, body) {
   // If an AI credit was taken for this request but the AI failed, give the credit back.
   if (status >= 400) refundUse(res);
@@ -104,7 +106,7 @@ function poolKey(lv, sub) {
   return 'sf:qp:' + require('crypto').createHash('sha1').update(t).digest('hex').slice(0, 24);
 }
 // junk an AI sometimes leaves behind: "6.1ot", LaTeX, US coins in an Indian/Cambridge course
-const UNITS = /^(cm|mm|m|km|g|kg|mg|l|ml|s|h|hr|hrs|min|mins|am|pm|st|nd|rd|th|x|y|n|grams?|metres?|meters?|litres?|liters?|kilograms?|hours?|minutes?|seconds?|days?|years?)$/i;
+const UNITS = /^(j|kj|mj|w|kw|mw|kwh|v|mv|kv|a|ma|n|kn|nm|pa|kpa|mpa|hz|khz|mhz|ghz|c|k|f|ohms?|t|mol|moles?|dm|um|nm|bits?|bytes?|kb|mb|gb|tb|kbps|mbps|bpm|db|eur|usd|rs|ha|sq|cc|cal|kcal|atm|bar|amu|ev|joules?|watts?|volts?|amps?|amperes?|newtons?|pascals?|hertz|coulombs?|weeks?|months?|centur(?:y|ies)|bc|bce|ad|ce|s|es|i|r|p|d|e|g|h|m|z|km|cm|mm|m|km|g|kg|mg|l|ml|s|h|hr|hrs|min|mins|am|pm|st|nd|rd|th|x|y|n|grams?|metres?|meters?|litres?|liters?|kilograms?|hours?|minutes?|seconds?|days?|years?)$/i;
 function badQ(text, opts) {
   const all = text + ' ' + opts.join(' ');
   if (/\\(frac|sqrt|times|div|cdot|left|right)|\$[^$\d][^$]*\$/.test(all)) return true;
@@ -168,6 +170,8 @@ module.exports = async function handler(req, res) {
   try { body = await readBody(req); } catch (e) { return send(res, 400, { error: 'Invalid JSON request.' }); }
   // StudyQuest question-bank top-ups have their own small daily allowance, so they never use up AI Coach questions.
   const quest = body && body.purpose === 'quest';
+  // First quizzes and flashcards for any subject: made once per course, saved for everyone (see _starter.js).
+  if (body && body.purpose === 'starter') return starter(req, res, body, { send, ip, poolKey, models: [...new Set([MODEL, FREE_MODEL, backupModel()])], prices: priceOf, budget: Number(process.env.AI_FREE_MONTHLY_INR || 5000) * 100 });
   // The first-day starter pack (quizzes, flashcards, StudyQuest questions) sends many small requests at once;
   // those have their own daily cap below, so the per-minute limit does not block a new student's setup.
   if (fastHit && !(body && body.first === true && (body.purpose === 'quest' || body.purpose === 'setup'))) return send(res, 429, { error: 'You are asking questions very fast. Please wait a minute and try again.' });
@@ -315,7 +319,7 @@ module.exports = async function handler(req, res) {
         const uk = 'sf:sylu:' + ip + ':' + S.today();
         const n = Number(await S.cmd('INCR', uk)) || 0;
         if (n === 1) await S.cmd('EXPIRE', uk, 172800);
-        if (n > 25 && !OWNER) return send(res, 429, { error: 'Too many new syllabus look-ups today.' });
+        if (n > 150 && !OWNER) return send(res, 429, { error: 'Too many new syllabus look-ups today.' });
       } catch (e) { console.error('syllabus cache failed', e.message); }
     }
     body.system = 'You are an expert on school syllabuses worldwide. Give the OFFICIAL, CURRENT (latest edition) syllabus content for exactly this subject, grade and board. Use web search to check the latest official syllabus or curriculum framework (and the textbook chapters used for it). Return ONLY JSON: {"subject":"full subject name (expand abbreviations using the board, e.g. GP in Cambridge Primary = Global Perspectives)","language":"language the questions must be written in (e.g. Hindi for a Hindi language subject, Spanish for Spanish, otherwise English)","topics":["15-30 short topic names actually taught in THIS grade, in teaching order"],"skills":"one sentence on what students do in this subject at this grade","avoid":"topics that belong to other grades and must not be asked"}. Only include topics that are really in this grade of this syllabus.';
@@ -355,13 +359,14 @@ module.exports = async function handler(req, res) {
         // only ONE starter pack per account (or per internet connection when not signed in), ever:
         // resetting the app or signing up again does not give another free starter pack
         const dk = 'sf:firstday:' + who;
-        await S.cmd('SET', dk, S.today(), 'NX', 'EX', 31536000);
-        const firstDay = String(await S.cmd('GET', dk) || '');
+        if (u) await S.cmd('SET', dk, S.today(), 'NX', 'EX', 31536000);
+        // not signed in: thousands of students can share one mobile network, so the connection only has a daily cap
+        const firstDay = u ? String(await S.cmd('GET', dk) || '') : S.today();
         if (firstDay === S.today()) {
           const fk = 'sf:first:' + who + ':' + S.today();
           const fn = Number(await S.cmd('INCR', fk)) || 0;
           if (fn === 1) await S.cmd('EXPIRE', fk, 172800);
-          firstOk = fn <= 24;
+          firstOk = fn <= (u ? 24 : 240);
         }
       }
       // Yearly Plus: no daily limit — every AI question uses one credit from the yearly pack (10,950), plus any extra credits bought.
@@ -475,7 +480,8 @@ module.exports = async function handler(req, res) {
   if (S.configured() && planNow !== 'plus') {
     try {
       const spent = Number(await S.cmd('GET', monthKey)) || 0;
-      if (spent >= BUDGET_PAISE) return send(res, 429, { limit: true, budget: true, plan: 'free', error: 'Free AI has been used up for this month by everyone using StudyStarX. It comes back on the 1st. Get StudyStarX Plus to keep using the AI now. (Coins-without-quizzes games still work!)' });
+      // the last 10% is kept for first quizzes, so a new subject still gets its quizzes at the end of a busy month
+      if (spent >= BUDGET_PAISE * 0.9) return send(res, 429, { limit: true, budget: true, plan: 'free', error: 'Free AI has been used up for this month by everyone using StudyStarX. It comes back on the 1st. Get StudyStarX Plus to keep using the AI now. (Coins-without-quizzes games still work!)' });
     } catch (e) { console.error('budget check failed', e.message); }
   }
   // Plus members use their own Gemini key (GEMINI_API_KEY_PLUS, ideally from a separate Google Cloud project),
@@ -575,7 +581,7 @@ module.exports = async function handler(req, res) {
     if (S.configured()) {
       try {
         const um = json?.usageMetadata || {}, mv = String(json?.modelVersion || MODEL);
-        const pr = /3\.1-flash-lite/.test(mv) ? [0.25, 1.50] : /2\.5-flash-lite/.test(mv) ? [0.10, 0.40] : /flash-lite/.test(mv) ? [0.30, 2.50] : /3\.5-flash|3\.6-flash/.test(mv) ? [1.50, 9.00] : [0.30, 2.50];
+        const pr = priceOf(mv);
         const usd = (Number(um.promptTokenCount) || 0) * pr[0] / 1e6 + ((Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0)) * pr[1] / 1e6 + (usedSearch ? 0.014 : 0);
         const paise = Math.max(1, Math.ceil(usd * 90 * 100));
         const tot = Number(await S.cmd('INCRBY', monthKey, paise)) || 0;
