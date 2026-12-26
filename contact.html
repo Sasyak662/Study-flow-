@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact us · StudyStarX</title>
+<meta name="description" content="How to reach StudyStarX.">
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#fff6ea;--card:#fff;--ink:#0e1c48;--mut:#44506f;--acc:#1f49d6;--line:#eadfcd}
+@media (prefers-color-scheme:dark){:root{--bg:#070e20;--card:#101c3a;--ink:#f4f7ff;--mut:#a9b8da;--acc:#f2c14e;--line:#26365a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 24px}
+h1{font-size:32px;line-height:1.2;margin:0 0 10px;letter-spacing:-.02em}h2{font-size:20px;margin:30px 0 6px}p,li,td,th{color:var(--mut)}b{color:var(--ink)}a{color:var(--acc)}
+.top{display:inline-block;margin-bottom:18px;font-weight:800;font-size:19px;text-decoration:none;color:var(--ink)}table{width:100%;border-collapse:collapse;margin:10px 0}td,th{text-align:left;padding:12px 6px;border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right}td b{font-size:18px}
+nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:24px;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<a class="top" href="/welcome">StudyStarX</a>
+<div class="card">
+<h1>Contact us</h1>
+<p>Questions about the app, a payment or your account? Write to us and include the email of your StudyStarX account.</p>
+<p><b>Email:</b> <span id="em">Loading…</span></p>
+<p>We are in Hyderabad, Telangana, India.</p>
+<p>Never send us your password, card details, UPI PIN or any code from your bank. We will never ask for them.</p>
+<script>fetch('/api/account').then(function(r){return r.json()}).then(function(j){var e=document.getElementById('em'),s=String(j.support||'');if(s){var a=document.createElement('a');a.href='mailto:'+s;a.textContent=s;e.textContent='';e.appendChild(a)}else e.textContent='Open the app, then Settings, then Send feedback.'}).catch(function(){document.getElementById('em').textContent='Open the app, then Settings, then Send feedback.'})</script>
+</div>
+<nav><a href="/?open=1">Open the app</a><a href="/about.html">About</a><a href="/pricing.html">Pricing</a><a href="/contact.html">Contact</a><a href="/refunds.html">Refunds</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav>
+</main>
+</body>
+</html>

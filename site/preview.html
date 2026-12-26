@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex">
+<link rel="canonical" href="https://studystarx.app/welcome">
 <meta name="theme-color" content="#2a55e0">
 <title>StudyStarX · Study smarter, every day</title>
 <meta name="description" content="StudyStarX is a fun study app with an AI coach, quizzes made for your syllabus, flashcards, Focus Lock and StudyQuest.">
@@ -253,7 +253,7 @@ footer span{margin-left:auto}
   <div class="hcopy">
     <h1 class="rv">Study smarter, every day.</h1>
     <p class="lead rv">The fun study app for students. Keep your streak, beat quizzes, level up your own world and actually remember what you learn.</p>
-    <div class="cta rv"><a class="btn gold" id="heroGet" href="#get"><span id="heroTxt">Download free<small>Android, iPhone, Windows, Mac</small></span></a><a class="btn white" href="/"><span>Open in browser<small>Nothing to install</small></span></a></div>
+    <div class="cta rv"><a class="btn gold" id="heroGet" href="#get"><span id="heroTxt">Download free<small>Android, iPhone, Windows, Mac</small></span></a><a class="btn white" href="/?open=1"><span>Open in browser<small>Nothing to install</small></span></a></div>
   </div>
   <span class="chip c1" id="chip1">🔥 <span>4-day streak</span></span>
   <span class="chip c2" id="chip2">⚡ <b>+50 XP</b></span>
@@ -298,10 +298,10 @@ footer span{margin-left:auto}
         </div>
       </div>
       <div class="also rv"><span>Also on</span><div id="alsoBtns"></div></div>
-      <p class="fine rv">Plus unlocks unlimited AI quizzes and every StudyQuest world.</p>
+      <p class="fine rv">Plus unlocks every StudyQuest world and more AI help each day.</p>
     </div>
   </section>
-<footer><a href="/">Open StudyStarX</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/delete-account.html">Delete account</a><span>© StudyStarX</span></footer>
+<footer><a href="/?open=1">Open StudyStarX</a><a href="/about.html">About</a><a href="/pricing.html">Pricing</a><a href="/contact.html">Contact</a><a href="/refunds.html">Refunds</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/delete-account.html">Delete account</a><span>© StudyStarX</span></footer>
 
 <script src="/three-r128.min.js"></script>
 <script src="/gltf-loader-r128.js"></script>
@@ -316,13 +316,13 @@ var ua=navigator.userAgent,OS="windows";
 if(/Android/i.test(ua))OS="android";else if(/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1))OS="ios";else if(/Macintosh|Mac OS X/i.test(ua))OS="mac";
 var MINE=OS,IC={android:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><rect x="11" y="3" width="18" height="34" rx="4"/><path d="M17 32h6"/></svg>',ios:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><rect x="10" y="3" width="20" height="34" rx="5"/><path d="M17 7h6"/></svg>',windows:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="32" height="21" rx="3"/><path d="M15 34h10M20 28v6"/></svg>',mac:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9h24a2 2 0 0 1 2 2v16H6V11a2 2 0 0 1 2-2z"/><path d="M3 27h34l-2 4H5z"/></svg>'};
 var D={android:{n:"Android",t:"Get it for Android",d:"The full app, including Focus Lock that blocks YouTube, Instagram and other apps while you study.",b:'<a class="btn gold" href="/StudyStarx.apk" download><span>Download app<small>Free · about 2 MB</small></span></a>',s:["Open the downloaded StudyStarX file.","If your phone asks, allow installs from your browser.","Tap Install, then Open."],dev:"phone"},
- ios:{n:"iPhone & iPad",t:"Get it for iPhone",d:"Add StudyStarX to your Home Screen and it opens full screen, just like an app.",b:'<a class="btn gold" href="/"><span>Open StudyStarX<small>In Safari</small></span></a>',s:["Open StudyStarX in Safari.","Tap the Share button.","Tap Add to Home Screen, then Add."],dev:"phone"},
+ ios:{n:"iPhone & iPad",t:"Get it for iPhone",d:"Add StudyStarX to your Home Screen and it opens full screen, just like an app.",b:'<a class="btn gold" href="/?open=1"><span>Open StudyStarX<small>In Safari</small></span></a>',s:["Open StudyStarX in Safari.","Tap the Share button.","Tap Add to Home Screen, then Add."],dev:"phone"},
  windows:{n:"Windows",t:"Get it for Windows",d:"Installs as a desktop app with its own window, a Start menu icon and a spot on your taskbar.",b:'<button class="btn gold" data-install><span>Install app<small>Free · Chrome or Edge</small></span></button>',s:["Open StudyStarX in Chrome or Edge.","Click the Install icon at the right of the address bar.","Click Install. It's now in your Start menu."],dev:"laptop"},
  mac:{n:"Mac",t:"Get it for Mac",d:"Installs as an app with its own window, right in your Dock and Launchpad.",b:'<button class="btn gold" data-install><span>Install app<small>Free · Chrome or Safari</small></span></button>',s:["Open StudyStarX in Chrome or Safari.","Chrome: click the Install icon in the address bar. Safari: choose File, then Add to Dock.","Open it from your Dock or Launchpad."],dev:"laptop"}};
 var deferred=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e});
 try{navigator.serviceWorker&&navigator.serviceWorker.register("/sw.js").catch(function(){})}catch(x){}
 function show(k){var d=D[k];$("#fTag").textContent=k===MINE?"Your device":d.n;$("#fTag").className="ftag"+(k===MINE?"":" alt");$("#fIc").innerHTML=IC[k];$("#fTitle").textContent=d.t;$("#fDesc").textContent=d.d;$("#fBtns").innerHTML=d.b;$("#fSteps").innerHTML=d.s.map(function(x){return"<li>"+x+"</li>"}).join("");$("#fDev").className="dev "+d.dev;$("#fDev img").src=d.dev==="laptop"?"/site/desktop.jpg":"/site/dashboard.jpg";
- $$("#fBtns [data-install]").forEach(function(b){b.onclick=function(){if(deferred){deferred.prompt();deferred=null}else location.href="/"}});
+ $$("#fBtns [data-install]").forEach(function(b){b.onclick=function(){if(deferred){deferred.prompt();deferred=null}else location.href="/?open=1"}});
  $("#alsoBtns").innerHTML=Object.keys(D).filter(function(x){return x!==k}).map(function(x){return'<button type="button" data-os="'+x+'">'+IC[x]+D[x].n+"</button>"}).join("");
  $$("#alsoBtns button").forEach(function(b){b.onclick=function(){show(b.getAttribute("data-os"))}})}
 show(OS);

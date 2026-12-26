@@ -125,5 +125,11 @@
       "path": "/api/push",
       "schedule": "0 2 * * *"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/welcome",
+      "destination": "/site/preview.html"
+    }
   ]
 }
