@@ -17,14 +17,14 @@ small{display:block;margin-top:10px;color:#64748b;font-size:13px}
 </style></head>
 <body><div class="c"><div class="logo">✦</div><h1>Sign in to the StudyStarX app</h1><p>Choose your Google account. Then you go straight back to the app.</p><div id="g"></div><div id="msg"></div></div>
 <script>
-/* Google sign-in for the Android app (a small page of its own, so nothing else on the page can interfere):
+/* Google sign-in for the Android, Mac and Windows apps (a small page of its own, so nothing else on the page can interfere):
    Google sign-in -> /api/account google -> one-time app code -> studystarx://auth?code=... opens the app. */
 (function(){
 var msg=document.getElementById('msg'),box=document.getElementById('g');
 function say(t,bad){msg.className=bad?'err':'';msg.textContent=t}
 function post(body,tok){return fetch('/api/account',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},tok?{Authorization:'Bearer '+tok}:{}),body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong. Try again.');return j})})}
 function done(code){
- var url='intent://auth?code='+encodeURIComponent(code)+'#Intent;scheme=studystarx;package=app.studyflow.android;end';
+ var url=/[?&]desktop=1/.test(location.search)?'studystarx://auth?code='+encodeURIComponent(code):'intent://auth?code='+encodeURIComponent(code)+'#Intent;scheme=studystarx;package=app.studyflow.android;end';
  box.style.display='none';
  msg.innerHTML='<span class="ok">✓ Signed in</span><a class="open" href="'+url+'">Open the StudyStarX app</a><small>If the app does not open by itself, tap the blue button.</small>';
  try{location.href=url}catch(e){}

@@ -1,3 +1,5 @@
 *.keystore
 *.jks
 SECRET-*
+desktop/node_modules
+desktop/dist

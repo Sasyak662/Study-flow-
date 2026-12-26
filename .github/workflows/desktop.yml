@@ -1,0 +1,40 @@
+name: Laptop app (Mac and Windows)
+on:
+  push:
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, args: '--mac', file: StudyStarX-Mac.dmg }
+          - { os: windows-latest, args: '--win', file: StudyStarX-Windows.exe }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash, working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Open the finished app and take a picture
+        run: |
+          mkdir -p shot; export SMOKE_SHOT="$(node -p "require('path').resolve('shot/${{ matrix.os }}')")"
+          if [ "$RUNNER_OS" = macOS ]; then
+            hdiutil attach dist/StudyStarX-Mac.dmg -mountpoint /tmp/m; cp -R /tmp/m/StudyStarX.app /tmp/; codesign --verify --deep --strict /tmp/StudyStarX.app && echo SIGNATURE-OK
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes' /tmp/StudyStarX.app/Contents/Info.plist; lipo -archs /tmp/StudyStarX.app/Contents/MacOS/StudyStarX
+            /tmp/StudyStarX.app/Contents/MacOS/StudyStarX
+          else dist/win-unpacked/StudyStarX.exe; for i in $(seq 60); do [ -f shot/*.json ] && break; sleep 1; done; fi
+          cat shot/*.json; ls -la dist/${{ matrix.file }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'shot-${{ matrix.os }}', path: desktop/shot }
+      - name: Put the installer in the downloads
+        run: |
+          gh release view desktop >/dev/null 2>&1 || gh release create desktop --title "StudyStarX for laptop" --notes "Installers for Mac and Windows" --latest=false || true
+          gh release upload desktop dist/${{ matrix.file }} --clobber
+        env: { GH_TOKEN: '${{ github.token }}' }

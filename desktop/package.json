@@ -1,0 +1,22 @@
+{
+  "name": "studystarx",
+  "productName": "StudyStarX",
+  "version": "1.0.0",
+  "description": "StudyStarX study app for Mac and Windows",
+  "author": "StudyStarX",
+  "main": "main.js",
+  "private": true,
+  "scripts": { "start": "electron ." },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "app.studystarx.desktop",
+    "productName": "StudyStarX",
+    "files": ["main.js", "preload.js", "offline.html"],
+    "protocols": [{ "name": "StudyStarX", "schemes": ["studystarx"] }],
+    "electronLanguages": ["en", "en-US"],
+    "mac": { "category": "public.app-category.education", "target": [{ "target": "dmg", "arch": ["universal"] }], "artifactName": "StudyStarX-Mac.${ext}", "identity": "-", "hardenedRuntime": false, "gatekeeperAssess": false, "extendInfo": { "NSCameraUsageDescription": "To take photos of your answers and join classes.", "NSMicrophoneUsageDescription": "To talk to your coach and join classes." } },
+    "dmg": { "title": "StudyStarX", "contents": [{ "x": 140, "y": 180 }, { "x": 400, "y": 180, "type": "link", "path": "/Applications" }] },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "StudyStarX-Windows.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "StudyStarX" }
+  }
+}
