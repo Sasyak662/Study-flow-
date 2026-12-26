@@ -1,0 +1,25 @@
+name: iPhone app
+on: { push: { branches: [iphone-app] } }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen >/dev/null 2>&1; xcodegen generate; xcodebuild -version
+      - name: Build for a real iPhone (unsigned)
+        run: set -o pipefail; xcodebuild -project StudyStarX.xcodeproj -scheme StudyStarX -configuration Release -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning: .*swift|BUILD" | sort -u | head -60
+      - name: Run in the iPhone simulator
+        if: always()
+        run: |
+          mkdir -p out; U=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]|iPhone Air" | head -1 | grep -oE '[0-9A-F-]{36}'); xcrun simctl boot $U; xcrun simctl bootstatus $U -b >/dev/null
+          xcodebuild -project StudyStarX.xcodeproj -scheme StudyStarX -configuration Debug -destination "id=$U" -derivedDataPath dd CODE_SIGN_IDENTITY=- build 2>&1 | grep -E "error|BUILD" | sort -u | head -40
+          A=$(find dd -name StudyStarX.app -path '*simulator*' | head -1); ls "$A/PlugIns"; xcrun simctl install $U "$A"
+          for d in pick run; do xcrun simctl launch --terminate-running-process $U app.studystarx.ios -demo $d; sleep 6; xcrun simctl io $U screenshot out/$d.png; done
+          xcrun simctl launch --terminate-running-process $U app.studystarx.ios; sleep 30; xcrun simctl io $U screenshot out/web.png
+          xcrun simctl spawn $U launchctl list | grep -i studystarx || echo CRASHED
+      - name: Save pictures
+        if: always()
+        run: |
+          mkdir -p p; for f in out/*.png; do sips -s format jpeg -Z 1300 "$f" --out "p/$(basename ${f%.png}).jpg" >/dev/null; done
+          git config user.email t@t; git config user.name t; git checkout --orphan iphone-app-shots; git reset -q; git add -f p; git commit -qm shots; git push -qf origin iphone-app-shots
