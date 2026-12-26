@@ -54,7 +54,7 @@ module.exports = async function handler(req, res) {
   const SITE = String(process.env.SITE_HOST || 'study-flow-app-ecru.vercel.app');
   const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
   // Only send buyers back to our own site (a faked Host header cannot redirect them elsewhere).
-  const host = (rawHost === SITE || rawHost === 'studystarx-app.vercel.app' || /^study-flow-[a-z0-9-]+\.vercel\.app$/.test(rawHost)) ? rawHost : SITE;
+  const host = (rawHost === SITE || rawHost === 'studystarx-app.vercel.app' || rawHost === 'studystarx.app' || /^study-flow-[a-z0-9-]+\.vercel\.app$/.test(rawHost)) ? rawHost : SITE;
   if (body.inline) { // the payment window inside StudyStarX
     try { const o = await P.order(total, notes); if (o) return send(res, 200, Object.assign(o, { total, items, label: `${items.length} StudyStarX book${items.length === 1 ? '' : 's'}` })); } catch (e) { console.error('order error', e && e.message); }
     return send(res, 502, { error: 'Could not start the payment. Please try again.' });
