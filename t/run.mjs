@@ -1,0 +1,23 @@
+import fs from 'fs';
+const B='https://studystarx.app/api/ai';
+const T={
+'Grade 10 · CBSE':['Mathematics','Science','English','Social Science','Hindi','Telugu','Sanskrit','Tamil','Marathi','Kannada','Urdu','Information Technology','Home Science','Painting','Artificial Intelligence','French'],
+'Grade 12 · CBSE':['Physics','Chemistry','Biology','Accountancy','Business Studies','Economics','Political Science','History','Geography','Sociology','Psychology','Computer Science','Informatics Practices','Physical Education','Legal Studies','Entrepreneurship','Hindustani Music','Biotechnology'],
+'Grade 9 · Cambridge IGCSE':['Maths','Additional Maths','ICT','Environmental Management','Business Studies','Global Perspectives','Accounting','Literature in English','Travel and Tourism','Spanish','Arabic','Art and Design','Music','Drama','Food and Nutrition','Design and Technology','Marine Science','EVM','Islamiyat','Enterprise'],
+'Grade 4 · Cambridge Primary':['EVS','GP','Science','Maths','Computing','Kannada'],
+'Grade 11 · IB Diploma':['Maths AA','Maths AI','TOK','ESS','Philosophy','English A','Film','Spanish B','Digital Society','World Religions'],
+'Grade 10 · ICSE (CISCE)':['Civics','Commercial Applications','Computer Applications','Bengali','Economic Applications'],
+'Grade 10 · Telangana State Board':['Telugu','Hindi','Physical Science','Social Studies','Biology'],
+'Grade 11 · Cambridge AS & A Level':['Further Mathematics','Media Studies','Law','Thinking Skills'],
+'B.Tech 2nd year · College / university course':['Data Structures','Electronics','Mechanics','Thermodynamics'],
+'Grade 8 · American Curriculum (Common Core)':['US History','Pre-Algebra','Health','Language Arts'],
+'Grade 9 · Pakistani Curriculum (FBISE/BISE)':['Urdu','Pakistan Studies'],
+'Grade 7 · Chinese National Curriculum':['Chinese','Morality and Law']};
+const jobs=[];for(const lv in T)for(const sub of T[lv])jobs.push({lv,sub});
+const out=[];let i=0;
+async function w(){while(i<jobs.length){const j=jobs[i++];const t=Date.now();let r,o;try{r=await fetch(B,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({purpose:'starter',kind:'quiz',n:0,...j})});o=await r.json()}catch(e){o={error:String(e)}}
+const s=Math.round((Date.now()-t)/1000);out.push({...j,status:r&&r.status,s,...o});console.log(r&&r.status,s+'s',j.lv,'|',j.sub,'|',o.title||o.error,'|',(o.questions||[]).length)}}
+await Promise.all([w(),w(),w(),w()]);
+const bad=out.filter(o=>!(o.questions&&o.questions.length>=5));console.log('TOTAL',out.length,'OK',out.length-bad.length,'BAD',bad.map(b=>b.sub+':'+b.error).join(' ; '));
+fs.writeFileSync('out.json',JSON.stringify(out));
+const p=await fetch(B+'?ping=1');console.log('PING',await p.text());

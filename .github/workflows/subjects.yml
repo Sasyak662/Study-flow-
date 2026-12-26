@@ -1,0 +1,10 @@
+name: subjects
+on: { push: { branches: [test-subjects] } }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node t/run.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: out, path: out.json }
