@@ -6,7 +6,6 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py
       - if: always()
         run: mkdir -p out; bash t/sim.sh
       - if: always()
