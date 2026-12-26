@@ -50,11 +50,15 @@ function question(q) {
 }
 const card = c => { const f = clip(clean(c && (c.front || c.q)), 200), b = clip(clean(c && (c.back || c.a)), 400); return f && b && f !== b ? { f, b } : null; };
 
+// Short names schools use. Written out in full so the AI never guesses (EVM once became "Earned Value Management").
+const FULL = [[/^evm$/i, 'Environmental Management'], [/^evs$/i, 'Environmental Studies (EVS)'], [/^(sst|s\.?s\.?t\.?)$/i, 'Social Studies'], [/^(ict|i\.?t\.?|info ?tech)$/i, 'Information and Communication Technology'], [/^(pe|p\.?e\.?|p\.?t\.?|phys ed)$/i, 'Physical Education'],
+  [/^(cs|comp(uter)?s?|comp sci)$/i, 'Computer Science'], [/^tok$/i, 'Theory of Knowledge'], [/^ess$/i, 'Environmental Systems and Societies'], [/^(bst|bs|b\.?st\.?)$/i, 'Business Studies'], [/^(ip)$/i, 'Informatics Practices'], [/^(d ?& ?t|dt)$/i, 'Design and Technology'], [/^(re|rs)$/i, 'Religious Education'], [/^gk$/i, 'General Knowledge'], [/^(ai)$/i, 'Artificial Intelligence']];
+const fullName = (sub, lv) => /^gp$/i.test(sub) ? (/a level|grade 1[12]/i.test(lv) ? 'General Paper' : 'Global Perspectives') : (FULL.find(x => x[0].test(sub)) || [0, sub])[1];
 const COMMON = 'You write accurate, syllabus-aligned study material for school and college students. The subject may be ANY subject in the world (academic, language, arts, sport, religion, vocational, or a local or shortened name such as EVS, EVM, ICT, GP, SST, PE): first work out the real subject it means for this grade and board, then write ONLY about that subject. Never write general-knowledge or study-skills questions, and never refuse because a subject is unusual. Practical subjects (art, music, PE, dance) are asked about their terms, techniques, rules and famous works. If the subject is a language (Hindi, Telugu, Tamil, French, Arabic, Sanskrit...), test that language itself (words, grammar, usage, reading) in its own script; a first language at school is written fully in that language, a foreign language for beginners may ask in simple English. Plain text only: no LaTeX, no $ signs around maths, no backslashes; write x², √, ×, ÷, 3/4. Use the money and units of the student\'s own country. Only facts that are certainly true. Return ONLY JSON.';
 
 async function starter(req, res, body, ctx) {
   const { send, ip, poolKey, models, prices } = ctx, T0 = Date.now(), left = () => 55000 - (Date.now() - T0);
-  const lv = clip(body.lv, 80), sub = clip(body.sub, 60), cards = body.kind === 'cards', n = Math.max(0, Math.min(3, parseInt(body.n, 10) || 0));
+  const lv = clip(body.lv, 80), sub = fullName(clip(body.sub, 60), clip(body.lv, 80)), cards = body.kind === 'cards', n = Math.max(0, Math.min(3, parseInt(body.n, 10) || 0));
   if (!lv || !sub) return send(res, 400, { error: 'Invalid request.' });
   if (!S.configured()) return send(res, 503, { error: 'This needs the StudyStarX server. Try again later.' });
   const hash = poolKey(lv, sub).slice(6), K = x => 'sf:pk1:' + hash + ':' + x, me = K(cards ? 'c' : 'q' + n);
@@ -84,15 +88,15 @@ async function starter(req, res, body, ctx) {
       : ' Make a quiz: {"title":"short quiz title","topic":"topic name","questions":[{"q":"question","options":["","","",""],"answer":"the correct option, copied exactly","correct":0,"why":"one short sentence that proves it"}]}. Exactly 9 questions on ONE important topic. Exactly 4 different options, only one correct; no "all of these" and no letters in front. "correct" is the position (0 to 3) of "answer". Work each answer out before you write it.');
     const user = 'Subject: ' + sub + '\nStudent: ' + lv + (syl ? (syl.subject ? '\nFull subject name: ' + clip(syl.subject, 100) : '') + '\nOfficial topics for this grade (stay inside these): ' + clip((syl.topics || []).join('; '), 900) + (syl.avoid ? '\nDo NOT ask about: ' + clip(syl.avoid, 200) : '') + (syl.language ? '\nLanguage of the questions: ' + clip(syl.language, 40) : '') : '') + (topics.length ? '\nPick a DIFFERENT topic from: ' + topics.join('; ') : '');
     const got = [], seen = new Set(); let title = '', topic = ''; const why = [];
-    for (const model of models) {
+    for (const [model, key] of models) {
       if (got.length >= ok || left() < 9000) break;
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(27000, left() - 3000));
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(19000, left() - 2000));
       try {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' } } }) });
         const j = await r.json().catch(() => ({}));
         const um = j.usageMetadata; if (um) { const p = prices(String(j.modelVersion || model)); const paise = Math.max(1, Math.ceil(((Number(um.promptTokenCount) || 0) * p[0] + ((Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0)) * p[1]) / 1e6 * 9000)); const tot = Number(await S.cmd('INCRBY', month, paise)) || 0; if (tot === paise) await S.cmd('EXPIRE', month, 3456000); }
-        if (!r.ok) { why.push(model + ' HTTP ' + r.status + ' ' + clip(j.error && j.error.message, 80)); continue; }
+        if (!r.ok) { const q = JSON.stringify((j.error && j.error.details) || '').match(/"quotaId":"([^"]+)"(?:.*?"quotaValue":"([^"]+)")?/); why.push(model + ' HTTP ' + r.status + ' ' + (q ? q[1] + ' ' + (q[2] || '') : clip(j.error && j.error.message, 80))); continue; }
         const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
         const o = items(text, cards ? 'cards' : 'questions'), before = got.length;
         if (!got.length) { title = clip(o.head.title, 80); topic = clip(o.head.topic, 60); }
