@@ -10,5 +10,5 @@ jobs:
         run: mkdir -p out; bash t/sim.sh
       - if: always()
         run: |
-          cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..
-          git config user.email t@t; git config user.name t; git checkout --orphan iphone-shots; git reset -q; git add o2; git commit -qm shots; git push -qf origin iphone-shots
+          cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir -p ../o2; mv *.jpg ../o2; cd ..
+          git config user.email t@t; git config user.name t; git checkout --orphan iphone-shots; git reset -q; git add -f o2; git commit -qm shots; git push -qf origin iphone-shots

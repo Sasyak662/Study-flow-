@@ -24,7 +24,7 @@ print(tap("I'm under 18"));time.sleep(2);shot('gate');print(tap('Continue') or t
 for g in ['dashboard','planner','quiz','flashcards','focuslock','settings','premium','lost','mark']:
   d.execute_script(CL+"go(arguments[0])",g);time.sleep(2.5);d.execute_script(CL);shot(g)
 d.execute_script(CL+"go('quest')");time.sleep(25);shot('quest')
-d.execute_script(CL+"SFStarter.subject('Telugu',1)");time.sleep(8)
+d.execute_script(CL+"SFStarter.subject('Telugu',1)");time.sleep(45)
 print('telugu quiz:',d.execute_script("const q=customQuizzes.find(q=>q.starter&&q.subject==='Telugu');if(!q)return 'NONE';go('quiz');StudyFlowQuiz.play?StudyFlowQuiz.play(q,{mode:'classic'}):0;return q.title+' '+q.questions.length+' '+Object.keys(StudyFlowQuiz).join()"));time.sleep(6);shot('play')
 print('real errors',d.execute_script('return __e'))
 d.quit()

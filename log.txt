@@ -1,0 +1,200 @@
+t	Set up job	﻿2026-12-26T15:05:57.8824320Z Current runner version: '2.338.2'
+t	Set up job	2026-12-26T15:05:57.8848400Z ##[group]Runner Image Provisioner
+t	Set up job	2026-12-26T15:05:57.8849010Z Hosted Compute Agent
+t	Set up job	2026-12-26T15:05:57.8849380Z Version: 20261207.648
+t	Set up job	2026-12-26T15:05:57.8849800Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+t	Set up job	2026-12-26T15:05:57.8850550Z Build Date: 2026-12-07T12:11:09Z
+t	Set up job	2026-12-26T15:05:57.8851330Z Worker ID: {c7328129-0636-4afa-9fba-346adf166a72}
+t	Set up job	2026-12-26T15:05:57.8851920Z Region: westus
+t	Set up job	2026-12-26T15:05:57.8852450Z Cloud: MacCloud
+t	Set up job	2026-12-26T15:05:57.8853030Z ##[endgroup]
+t	Set up job	2026-12-26T15:05:57.8854540Z ##[group]Operating System
+t	Set up job	2026-12-26T15:05:57.8855090Z macOS
+t	Set up job	2026-12-26T15:05:57.8855470Z 15.8.3
+t	Set up job	2026-12-26T15:05:57.8855870Z 24H241
+t	Set up job	2026-12-26T15:05:57.8856330Z ##[endgroup]
+t	Set up job	2026-12-26T15:05:57.8856770Z ##[group]Runner Image
+t	Set up job	2026-12-26T15:05:57.8857200Z Image: macos-15-arm64
+t	Set up job	2026-12-26T15:05:57.8857670Z Version: 20261215.0602.1
+t	Set up job	2026-12-26T15:05:57.8858580Z Included Software: https://github.com/actions/runner-images/blob/macos-15-arm64/20261215.0602/images/macos/macos-15-arm64-Readme.md
+t	Set up job	2026-12-26T15:05:57.8859940Z Image Release: https://github.com/actions/runner-images/releases/tag/macos-15-arm64%2F20261215.0602
+t	Set up job	2026-12-26T15:05:57.8860710Z ##[endgroup]
+t	Set up job	2026-12-26T15:05:57.8861670Z ##[group]GITHUB_TOKEN Permissions
+t	Set up job	2026-12-26T15:05:57.8863550Z Contents: write
+t	Set up job	2026-12-26T15:05:57.8863980Z Metadata: read
+t	Set up job	2026-12-26T15:05:57.8864480Z ##[endgroup]
+t	Set up job	2026-12-26T15:05:57.8866280Z Secret source: Actions
+t	Set up job	2026-12-26T15:05:57.8866870Z Cache mode: write
+t	Set up job	2026-12-26T15:05:57.8867310Z Prepare workflow directory
+t	Set up job	2026-12-26T15:05:57.9093670Z Prepare all required actions
+t	Set up job	2026-12-26T15:05:57.9145350Z Getting action download info
+t	Set up job	2026-12-26T15:05:58.1437250Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+t	Set up job	2026-12-26T15:05:58.6856520Z Complete job name: t
+t	Run actions/checkout@v4	﻿2026-12-26T15:05:58.7415210Z ##[group]Run actions/checkout@v4
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7416240Z with:
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7416640Z   repository: Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7428320Z   token: ***
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7429380Z   ssh-strict: true
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7429890Z   ssh-user: git
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7430290Z   persist-credentials: true
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7430710Z   clean: true
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7431080Z   sparse-checkout-cone-mode: true
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7431900Z   fetch-depth: 1
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7432400Z   fetch-tags: false
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7432930Z   show-progress: true
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7433340Z   lfs: false
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7433760Z   submodules: false
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7434170Z   set-safe-directory: true
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7434600Z   allow-unsafe-pr-checkout: false
+t	Run actions/checkout@v4	2026-12-26T15:05:58.7436090Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2038260Z Syncing repository: Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2040620Z ##[group]Getting Git version info
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2041340Z Working directory is '/Users/runner/work/Study-flow-/Study-flow-'
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2042540Z [command]/opt/homebrew/bin/git version
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2371250Z git version 2.56.1
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2496010Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2507090Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/535fd16f-03fd-4b51-a1f1-ee8f88ddff25/.gitconfig'
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2513140Z Temporarily overriding HOME='/Users/runner/work/_temp/535fd16f-03fd-4b51-a1f1-ee8f88ddff25' before making global git config changes
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2518260Z Adding repository directory to the temporary git global config as a safe directory
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2522070Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/Study-flow-/Study-flow-
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2647940Z Deleting the contents of '/Users/runner/work/Study-flow-/Study-flow-'
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2654550Z ##[group]Initializing the repository
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2662440Z [command]/opt/homebrew/bin/git init /Users/runner/work/Study-flow-/Study-flow-
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2987860Z hint: Using 'master' as the name for the initial branch. This default branch name
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2989960Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2991320Z hint: to use in all of your new repositories, which will suppress this warning,
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2991980Z hint: call:
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2992350Z hint:
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2992860Z hint: 	git config --global init.defaultBranch <name>
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2993440Z hint:
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2993930Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2995370Z hint: 'development'. The just-created branch can be renamed via this command:
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2996870Z hint:
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2997260Z hint: 	git branch -m <name>
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2997690Z hint:
+t	Run actions/checkout@v4	2026-12-26T15:05:59.2998220Z hint: Disable this message with "git config set advice.defaultBranchName false"
+t	Run actions/checkout@v4	2026-12-26T15:05:59.3003190Z Initialized empty Git repository in /Users/runner/work/Study-flow-/Study-flow-/.git/
+t	Run actions/checkout@v4	2026-12-26T15:05:59.3015140Z [command]/opt/homebrew/bin/git remote add origin https://github.com/Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-26T15:05:59.3165580Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-26T15:05:59.3166680Z ##[group]Disabling automatic garbage collection
+t	Run actions/checkout@v4	2026-12-26T15:05:59.3167650Z [command]/opt/homebrew/bin/git config --local gc.auto 0
+t	Run actions/checkout@v4	2026-12-26T15:05:59.3300270Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-26T15:05:59.3303350Z ##[group]Setting up auth
+t	Run actions/checkout@v4	2026-12-26T15:05:59.3306310Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+t	Run actions/checkout@v4	2026-12-26T15:05:59.3368730Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+t	Run actions/checkout@v4	2026-12-26T15:05:59.4736490Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+t	Run actions/checkout@v4	2026-12-26T15:05:59.4817400Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+t	Run actions/checkout@v4	2026-12-26T15:05:59.5730060Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+t	Run actions/checkout@v4	2026-12-26T15:05:59.5924180Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+t	Run actions/checkout@v4	2026-12-26T15:05:59.7210250Z [command]/opt/homebrew/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+t	Run actions/checkout@v4	2026-12-26T15:05:59.7286280Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-26T15:05:59.7288230Z ##[group]Fetching the repository
+t	Run actions/checkout@v4	2026-12-26T15:05:59.7291420Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +48b090b4bed2912e21ea5f7d648b4c9a7a81c2fb:refs/remotes/origin/test-iphone
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6431330Z From https://github.com/Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6435920Z  * [new ref]         48b090b4bed2912e21ea5f7d648b4c9a7a81c2fb -> origin/test-iphone
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6441790Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6444080Z ##[group]Determining the checkout info
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6446400Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6447930Z [command]/opt/homebrew/bin/git sparse-checkout disable
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6511750Z [command]/opt/homebrew/bin/git config --local --unset-all extensions.worktreeConfig
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6571810Z ##[group]Checking out the ref
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6574610Z [command]/opt/homebrew/bin/git checkout --progress --force -B test-iphone refs/remotes/origin/test-iphone
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6788380Z Switched to a new branch 'test-iphone'
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6790480Z branch 'test-iphone' set up to track 'origin/test-iphone'.
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6793080Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6871730Z [command]/opt/homebrew/bin/git log -1 --format=%H
+t	Run actions/checkout@v4	2026-12-26T15:06:00.6934110Z 48b090b4bed2912e21ea5f7d648b4c9a7a81c2fb
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	﻿2026-12-26T15:06:00.7152800Z ##[group]Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:00.7155880Z [36;1mpip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py[0m
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:00.7195680Z shell: /bin/bash -e {0}
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:00.7196570Z ##[endgroup]
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:05.5166680Z Downloading WebKit 27.2 (playwright webkit v2413) from https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2413/webkit-mac-15-arm64.zip
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.1168520Z |                                                                                |   0% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.1837170Z |■■■■■■■■                                                                        |  10% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.2412150Z |■■■■■■■■■■■■■■■■                                                                |  20% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.3305520Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.4174190Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.4935070Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.5767340Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.6509540Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.7388540Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.7901770Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:06.8571790Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 80.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:14.7496590Z WebKit 27.2 (playwright webkit v2413) downloaded to /Users/runner/Library/Caches/ms-playwright/webkit-2413
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:14.7517650Z Downloading FFmpeg (playwright ffmpeg v1013) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-mac-arm64.zip
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3228120Z |                                                                                |   1% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3265220Z |■■■■■■■■                                                                        |  10% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3276290Z |■■■■■■■■■■■■■■■■                                                                |  20% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3294150Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3339650Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3355800Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  51% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3361980Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3394090Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3400770Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3401450Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3407540Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 1.4 MiB
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:06:15.3813690Z FFmpeg (playwright ffmpeg v1013) downloaded to /Users/runner/Library/Caches/ms-playwright/ffmpeg-1013
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3841390Z iPhone SE welcome url https://studystarx.app/welcome []
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3844510Z iPhone SE pages ['dashboard', 'coach', 'mark', 'lost', 'league', 'planner', 'timetable', 'focus', 'focuslock', 'quiz', 'flashcards', 'mistakes', 'library', 'progress', 'quest', 'premium', 'resources', 'cart', 'settings', 'upload']
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3851830Z   !! iPhone SE coach [] [0, ['LABEL.', 'INPUT.', 'LABEL.', 'INPUT.']]
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3857350Z   !! iPhone SE mark [] [0, ['LABEL.', 'INPUT.', 'LABEL.', 'INPUT.']]
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3861230Z iPhone SE errors [] missing files [(404, 'https://studystarx.app/_vercel/insights/script.js'), (404, 'https://studystarx.app/_vercel/insights/script.js')]
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3862230Z iPhone 15 welcome url https://studystarx.app/welcome []
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3863380Z iPhone 15 pages ['dashboard', 'coach', 'mark', 'lost', 'league', 'planner', 'timetable', 'focus', 'focuslock', 'quiz', 'flashcards', 'mistakes', 'library', 'progress', 'quest', 'premium', 'resources', 'cart', 'settings', 'upload']
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3864480Z   !! iPhone 15 coach [] [0, ['LABEL.', 'INPUT.', 'LABEL.', 'INPUT.']]
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3865390Z   !! iPhone 15 mark [] [0, ['LABEL.', 'INPUT.', 'LABEL.', 'INPUT.']]
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3866440Z iPhone 15 errors [] missing files [(404, 'https://studystarx.app/_vercel/insights/script.js'), (404, 'https://studystarx.app/_vercel/insights/script.js')]
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3867250Z starter made: ['ICT:8']
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3867710Z survey []
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3868080Z 3d []
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3868520Z iPad (gen 7) welcome url https://studystarx.app/welcome []
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3869920Z iPad (gen 7) pages ['dashboard', 'coach', 'mark', 'lost', 'league', 'planner', 'timetable', 'focus', 'focuslock', 'quiz', 'flashcards', 'mistakes', 'library', 'progress', 'quest', 'premium', 'resources', 'cart', 'settings', 'upload']
+t	Run pip3 install --break-system-packages -q playwright && python3 -m playwright install webkit && python3 t/wk.py	2026-12-26T15:10:02.3872040Z iPad (gen 7) errors [] missing files [(404, 'https://studystarx.app/_vercel/insights/script.js'), (404, 'https://studystarx.app/_vercel/insights/script.js')]
+t	Run mkdir -p out; bash t/sim.sh	﻿2026-12-26T15:10:02.4861240Z ##[group]Run mkdir -p out; bash t/sim.sh
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:02.4861850Z [36;1mmkdir -p out; bash t/sim.sh[0m
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:02.5159510Z shell: /bin/bash -e {0}
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:02.5159950Z ##[endgroup]
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:02.6395830Z ++ xcrun simctl list devices available
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:02.6405040Z ++ grep -E 'iPhone 1[5-9]|iPhone Air'
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:02.6408290Z ++ head -1
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:02.6409350Z ++ grep -oE '[0-9A-F-]{36}'
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:10.3036990Z + U=30C6870E-AA68-44A7-B12E-03E531DF4DD1
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:10.3041900Z + xcrun simctl list devices available
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:10.3048530Z + grep 30C6870E-AA68-44A7-B12E-03E531DF4DD1
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:10.5550810Z     iPhone 16 Pro (30C6870E-AA68-44A7-B12E-03E531DF4DD1) (Shutdown) 
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:10.5553890Z + xcrun simctl boot 30C6870E-AA68-44A7-B12E-03E531DF4DD1
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:10:13.7405260Z + xcrun simctl bootstatus 30C6870E-AA68-44A7-B12E-03E531DF4DD1 -b
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:11:21.3682030Z + sudo safaridriver --enable
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:11:47.7033300Z + pip3 install --break-system-packages -q selenium
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:12:40.0279060Z + python3 -
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:14:51.1390980Z REAL SAFARI 18.5 18.5 iPhone 16 Pro
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:14:51.1470990Z welcome https://studystarx.app/welcome
+t	Run mkdir -p out; bash t/sim.sh	2026-12-26T15:14:51.1576670Z real errors [] audio [True, False, False, True]
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	﻿2026-12-26T15:14:52.2343230Z ##[group]Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	2026-12-26T15:14:52.2372970Z [36;1mcd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..[0m
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	2026-12-26T15:14:52.2374480Z [36;1mgit config user.email t@t; git config user.name t; git checkout --orphan iphone-shots; git reset -q; git add o2; git commit -qm shots; git push -qf origin iphone-shots[0m
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	2026-12-26T15:14:52.9728620Z shell: /bin/bash -e {0}
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	2026-12-26T15:14:52.9729070Z ##[endgroup]
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	2026-12-26T15:14:54.6639540Z Switched to a new branch 'iphone-shots'
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	2026-12-26T15:14:57.9939700Z remote: 
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	2026-12-26T15:14:57.9940570Z remote: Create a pull request for 'iphone-shots' on GitHub by visiting:        
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	2026-12-26T15:14:57.9941820Z remote:      https://github.com/Sasyak662/Study-flow-/pull/new/iphone-shots        
+t	Run cd out; for f in *.png; do sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; done; mkdir ../o2; mv *.jpg ../o2; cd ..	2026-12-26T15:14:57.9942870Z remote: 
+t	Post Run actions/checkout@v4	﻿2026-12-26T15:14:58.0790570Z Post job cleanup.
+t	Post Run actions/checkout@v4	2026-12-26T15:14:58.9042590Z [command]/opt/homebrew/bin/git version
+t	Post Run actions/checkout@v4	2026-12-26T15:14:58.9162320Z git version 2.56.1
+t	Post Run actions/checkout@v4	2026-12-26T15:14:58.9196140Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/803415a0-0472-41bb-8192-80dbee917499/.gitconfig'
+t	Post Run actions/checkout@v4	2026-12-26T15:14:58.9211720Z Temporarily overriding HOME='/Users/runner/work/_temp/803415a0-0472-41bb-8192-80dbee917499' before making global git config changes
+t	Post Run actions/checkout@v4	2026-12-26T15:14:58.9216110Z Adding repository directory to the temporary git global config as a safe directory
+t	Post Run actions/checkout@v4	2026-12-26T15:14:58.9224830Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/Study-flow-/Study-flow-
+t	Post Run actions/checkout@v4	2026-12-26T15:14:58.9374580Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+t	Post Run actions/checkout@v4	2026-12-26T15:14:58.9476930Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+t	Post Run actions/checkout@v4	2026-12-26T15:14:59.0920060Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+t	Post Run actions/checkout@v4	2026-12-26T15:14:59.1043880Z http.https://github.com/.extraheader
+t	Post Run actions/checkout@v4	2026-12-26T15:14:59.1056810Z [command]/opt/homebrew/bin/git config --local --unset-all http.https://github.com/.extraheader
+t	Post Run actions/checkout@v4	2026-12-26T15:14:59.1172520Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+t	Post Run actions/checkout@v4	2026-12-26T15:14:59.2374350Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+t	Post Run actions/checkout@v4	2026-12-26T15:14:59.2480280Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+t	Complete job	﻿2026-12-26T15:14:59.3922500Z Cleaning up orphan processes
+t	Complete job	2026-12-26T15:15:02.4519870Z Terminate orphan process: pid (8159) (Simulator)
+t	Complete job	2026-12-26T15:15:24.1201190Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
