@@ -10,5 +10,6 @@ with sync_playwright() as p:
   g.evaluate(CL+"document.querySelectorAll('.sfm-ov').forEach(e=>e.remove());document.body.style.overflow='';go('focuslock')");g.wait_for_timeout(2500)
   print('PAGE',g.evaluate("document.querySelector('.page.active').innerText.replace(/\\n+/g,' | ').slice(0,2500)"))
   print('BTN',g.evaluate("[...document.querySelectorAll('.page.active button')].filter(e=>e.offsetParent).map(e=>(e.id||e.dataset.fl||'')+':'+e.innerText.trim().slice(0,40))"))
+  g.evaluate("[...document.querySelectorAll('.page.active button')].find(e=>/YouTube/.test(e.innerText)).click()");g.wait_for_timeout(500)
   r=g.evaluate("(()=>{const x=[...document.querySelectorAll('.page.active button')].filter(e=>e.offsetParent&&/start|lock/i.test(e.innerText)).pop();if(!x)return 'no start';x.scrollIntoView();x.click();return x.innerText})()");print('CLICK',r);g.wait_for_timeout(4000)
-  print('AFTER',g.evaluate("document.body.innerText.replace(/\\n+/g,' | ').slice(0,3000)"));print('ERR',er)
+  t=g.evaluate("document.body.innerText.replace(/\\n+/g,' | ')");i=t.find('Start blocking');print('AFTER',t[i-20:i+900],'### LOCKS',g.evaluate("[...document.querySelectorAll('body>*')].filter(e=>getComputedStyle(e).position==='fixed'&&e.offsetHeight>60).map(e=>e.id+'.'+e.className+': '+e.innerText.replace(/\\n+/g,' | ').slice(0,300))"));print('ERR',er)
