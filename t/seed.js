@@ -1,0 +1,3 @@
+if(!localStorage.getItem('studyflow-data')){const d=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+localStorage.setItem('studyflow-data',JSON.stringify({profile:{name:'Maya',onboarded:true,role:'student',grade:'Class 10',syllabus:'Cambridge IGCSE',board:'Cambridge IGCSE',curriculum:'Cambridge IGCSE',level:'Class 10',subjects:['Maths','Business Studies','Biology','ICT'],goal:45,starterBuilt:Date.now()},exams:[{id:'e1',subject:'Business Studies',date:d(12),name:'Business Studies exam',weak:3}]}));
+localStorage.setItem('sf-ob3','1');localStorage.setItem('sf-inst','old');localStorage.setItem('sf-nudge-ask2','99999999999999');localStorage.setItem('sf-out-hide','99999999999999');}
