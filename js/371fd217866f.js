@@ -26,15 +26,88 @@
   function sale(){ var s = window.sfSale; return s && s.sale && Date.now() < s.sale.endsAt ? s : null; }
   function rs(n){ return '₹' + Math.round(n).toLocaleString('en-IN'); }
 
-  var LINES = [
-    ['📚 5 minutes is enough', 'A quick quiz now keeps your brain sharp. Tap to start.'],
-    ['🧠 Your flashcards are waiting', 'Review the cards due today before you forget them.'],
-    ['🎯 Daily quiz is ready', 'Win coins in StudyQuest with today’s questions.'],
-    ['⚡ Quick win?', 'Answer 5 questions and grow your StudyQuest island.'],
-    ['📈 Small steps, big marks', 'One short session today makes the exam easier.'],
-    ['🏆 Climb the weekly league', 'Every right answer moves you up. Tap to play.'],
-    ['✍️ Practise one exam answer', 'Mark my answer shows how to win the missing marks.']
+  /* ---------- what the daily reminders say ----------
+     A different one every day: general lines and quick facts from the student's own subjects take turns, so nothing
+     comes back for about a month. The day decides which one, so opening the app again never changes it. */
+  var MORN = [
+    ['☀️ Pick one thing for today', 'One chapter or one quiz. Small and done beats big and skipped.'],
+    ['🚌 Two minutes on the way?', 'Flip five flashcards before school starts.'],
+    ['🧠 Your brain is freshest now', 'Do the hardest subject first and the rest feels easy.'],
+    ['📖 What confused you yesterday?', 'Open I’m lost and start that chapter from zero.'],
+    ['✏️ One question before breakfast', 'Answer it, check it, and you’re already ahead.'],
+    ['🎒 Bag packed? Brain next', 'A quick recap now makes today’s class easier.'],
+    ['🌤️ New day, clean start', 'Yesterday doesn’t count. Five minutes today does.'],
+    ['🗺️ Know your plan for today', 'Your next step is already waiting on the home screen.'],
+    ['🔁 Say it without looking', 'Try to remember one topic from yesterday, then check.'],
+    ['🥇 Get ahead while it’s quiet', 'Ten minutes now is ten minutes free tonight.'],
+    ['💡 Teach it to someone', 'Explain one idea at lunch. If you can teach it, you know it.'],
+    ['🧩 Fix one weak spot', 'Your mistakes list shows you exactly where to look.'],
+    ['⏰ Same time tomorrow?', 'Studying at the same time every day makes it automatic.'],
+    ['📵 Phone down later?', 'Plan one Focus session for this evening.'],
+    ['🎯 Today’s goal: {G} minutes', 'Split it: half after school, half before dinner.']
   ];
+  var EVE = [
+    ['🃏 How many can you still remember?', 'Flip through one deck and find out.', 'flashcards'],
+    ['✍️ Write one exam answer tonight', 'Take a photo and see where you would lose marks.', 'mark'],
+    ['🏆 Check the weekly league', 'See where you are this week and move up a place.', 'league'],
+    ['⚡ Five questions, three minutes', 'Pick any topic and see how you do.', 'quiz'],
+    ['🔕 25 quiet minutes', 'Start a Focus session and let the timer do the work.', 'focus'],
+    ['🐉 Your StudyQuest world misses you', 'Answer a few questions and build something new.', 'quest'],
+    ['🧭 Stuck on homework?', 'I’m lost explains the chapter from the very beginning.', 'lost'],
+    ['📈 See how far you’ve come', 'Your progress page shows what is getting stronger.', 'progress'],
+    ['🔍 Beat an old mistake', 'Try one question you got wrong before.', 'mistakes'],
+    ['😮‍💨 Tired? Do the easy version', 'One flashcard deck, then you’re done for today.', 'flashcards'],
+    ['📷 Got notes from class?', 'Upload them and turn them into something you can practise.', 'upload'],
+    ['🤖 Can you beat the bots?', 'Play one quiz battle before dinner.', 'quiz'],
+    ['🌙 Finish today strong', 'Ten minutes now and tomorrow starts lighter.', 'dashboard'],
+    ['📅 What’s your next test?', 'Add the date and see exactly how many days are left.', 'timetable'],
+    ['🗣️ Say it out loud', 'Explain one topic in your own words, then check what you missed.', 'dashboard'],
+    ['🧠 Remember more by testing', 'A quiz helps you remember more than reading again.', 'quiz'],
+    ['⏳ Before you open another app', 'Five minutes here first. Then scroll guilt-free.', 'dashboard'],
+    ['🪜 One step up today', 'Learn one thing you didn’t know this morning.', 'lost'],
+    ['🗓️ Make tomorrow easy', 'Plan one session for tomorrow in ten seconds.', 'timetable'],
+    ['🎲 Pick a random topic', 'Type anything into Quiz Studio and see what you know.', 'quiz']
+  ];
+  var KEEP = [
+    ['🔥 Keep your {S}streak{N}', 'Study for a few minutes before midnight.'],
+    ['⏳ Your streak ends at midnight', 'One quick quiz is enough to save it.'],
+    ['🔥 Don’t break the chain{N}', 'Five flashcards count.'],
+    ['🧯 Streak in danger', 'It takes three minutes to keep it alive.'],
+    ['👀 Forgetting something{N}?', 'You haven’t studied yet today. Your streak is waiting.'],
+    ['🔥 Another day, another flame', 'Do one short session and it grows.'],
+    ['🕗 Still time today', 'A few minutes now keeps your streak going.'],
+    ['💪 You’ve come this far', 'Don’t let today be the day your streak stops.'],
+    ['🌙 Before you sleep', 'One quiz, streak saved, good night.'],
+    ['🔥 Tiny session, big streak', 'Open any deck and keep it going.']
+  ];
+  /* quick facts by subject: [words in the subject's name, facts] */
+  var FACTS = [
+    [/physic|science/i, ['Which force pulls everything towards the Earth? Gravity.', 'What is the unit of electric current? The ampere.', 'Does sound travel faster in steel or in air? Steel.', 'What do you get from mass × acceleration? Force.', 'Which colour of visible light has the longest wavelength? Red.', 'Can sound travel through empty space? No, it needs a material.']],
+    [/chemi|science/i, ['What is the pH of pure water at 25 °C? 7.', 'Which gas makes up most of the air? Nitrogen.', 'What is the chemical symbol for sodium? Na.', 'Which particle has a negative charge? The electron.', 'What do an acid and a base make? Salt and water.', 'Is rusting a physical or a chemical change? Chemical.']],
+    [/bio|science/i, ['Which blood vessels carry blood back to the heart? Veins.', 'Where in the cell is DNA mostly kept? In the nucleus.', 'Which cells carry oxygen in your blood? Red blood cells.', 'What is the largest organ of the body? The skin.', 'Which part of the plant takes in water? The roots.', 'How many chromosomes does a normal human body cell have? 46.']],
+    [/math/i, ['What do the angles of a triangle add up to? 180°.', 'What is the only even prime number? 2.', 'What is any number (except 0) to the power of 0? 1.', 'What is 15% of 200? 30.', 'What is the square root of 144? 12.', 'What is the formula for the area of a circle? πr².']],
+    [/business|commerce|enterprise/i, ['What is revenue minus total costs? Profit.', 'What is it called when revenue equals total costs? Break-even.', 'What are the 4 Ps of marketing? Product, price, place, promotion.', 'Who owns a sole trader business? One person.', 'What do we call money coming in and going out? Cash flow.', 'What does a SWOT look at? Strengths, weaknesses, opportunities, threats.']],
+    [/econom/i, ['What happens to demand when price rises? It usually falls.', 'What is the next best choice you give up? Opportunity cost.', 'What is a general rise in prices called? Inflation.', 'What does GDP stand for? Gross domestic product.', 'What are the four factors of production? Land, labour, capital, enterprise.', 'What is a market with one seller called? A monopoly.']],
+    [/account/i, ['Assets = ? Capital + liabilities.', 'Is a bank loan an asset or a liability? A liability.', 'Which statement shows profit for the year? The income statement.', 'What is the fall in value of an asset called? Depreciation.', 'Double entry: every debit needs a matching what? Credit.', 'Is money owed to you by customers an asset? Yes, trade receivables.']],
+    [/geograph|environment/i, ['Which gas do trees take in from the air? Carbon dioxide.', 'What is the longest line of latitude? The Equator.', 'What are melted rocks above the ground called? Lava.', 'Which layer of gas blocks most harmful UV rays? The ozone layer.', 'What is the largest ocean? The Pacific.', 'Name a renewable energy source. Wind, solar or water.']],
+    [/histor|social|civics/i, ['In which year did World War 2 end? 1945.', 'In which year did World War 1 begin? 1914.', 'When did the Berlin Wall fall? 1989.', 'Which treaty with Germany followed World War 1? Versailles.', 'When was the United Nations founded? 1945.', 'In which country did the Industrial Revolution begin? Britain.']],
+    [/comput|ict|information|coding/i, ['How many bits are in a byte? 8.', 'What does CPU stand for? Central processing unit.', 'Does RAM keep data when the power is off? No.', 'What is 5 in binary? 101.', 'What does a loop do? It repeats steps.', 'What does LAN stand for? Local area network.']],
+    [/english|literature/i, ['“As brave as a lion” is a what? A simile.', 'What does an adverb often describe? A verb.', 'What is the opposite of “scarce”? Plentiful.', 'What do we call the main character? The protagonist.', '“The wind whispered” is a what? Personification.', 'Its or it’s: which one means “it is”? It’s.']]
+  ];
+  var ANY = ['Which planet is the largest? Jupiter.', 'How many continents are there? Seven.', 'What is the capital of Australia? Canberra.', 'How many degrees are in a full turn? 360.', 'What is H₂O? Water.', 'Which is the fastest land animal? The cheetah.'];
+  function subs(){ try { var p = D().profile || {}; return (p.subjects || []).map(function(x){ return String(x && x.name || x || ''); }).filter(Boolean); } catch (e) { return []; } }
+  function dayNo(t){ var x = new Date(t); return Math.round(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5); }
+  /* general lines and facts take turns; facts go round the student's subjects */
+  function mornings(){
+    var S = subs(), sets = [], used = {}, facts = [], out = [];
+    S.forEach(function(n){ FACTS.forEach(function(f, i){ if (!used[i] && f[0].test(n)) { used[i] = 1; sets.push([/science/i.test(n) ? 'Science' : n, f[1]]); } }); });
+    if (!sets.length) sets.push(['quick', ANY]);
+    for (var i = 0; i < 6; i++) sets.forEach(function(x){ facts.push(['💬 10-second ' + x[0] + ' question', x[1][i]]); });
+    if (facts.length > 30) facts.length = 30;
+    for (var k = 0; k < Math.max(MORN.length, facts.length); k++) { if (MORN[k]) out.push(MORN[k]); if (facts[k]) out.push(facts[k]); }
+    return out;
+  }
+  function dueBy(t){ try { return (D().flashcards || []).filter(function(c){ var x = c && c.due; x = typeof x === 'string' ? Date.parse(x) : +x; return x && x <= t; }).length; } catch (e) { return 0; } }
 
   /* ---------- one planner for every reminder (laptop and phone) ----------
      Each day gets at most as many nudges as the student chose (2 unless they change it), at least 2½ hours apart, and never
@@ -42,15 +115,16 @@
   function many(){ var n = parseInt(L('sf-rem-n'), 10); return n >= 0 && n <= 2 ? n : 2; }
   function key(t){ return ymd(t); }
   function nudges(){
-    var out = [], st = streak(), nm = name(), G = goal(), mt = minsToday(), done = studiedToday();
+    var out = [], st = streak(), nm = name(), G = goal(), mt = minsToday(), done = studiedToday(), M = mornings();
     for (var g = 0; g < 7; g++) {
-      var noon = at(g, 12), dg = new Date(noon).getDate(), ln = LINES[(dg + g) % LINES.length], pl = planned(ymd(noon));
-      out.push({ id: 'gm' + dg, at: at(g, 7, 30), p: 2, title: '☀️ Today’s goal: ' + G + ' minutes', body: pl || 'One focus session after school is enough.' });
+      var noon = at(g, 12), dg = new Date(noon).getDate(), N = dayNo(noon), pl = planned(ymd(noon)), m = M[N % M.length];
+      out.push({ id: 'gm' + dg, at: at(g, 7, 30), p: 2, title: m[0].replace('{G}', G), body: pl ? 'Today: ' + pl : m[1], go: /question$/.test(m[0]) ? 'quiz' : '' });
       if (g === 0 && mt >= G) continue;
-      var part = g === 0 && mt > 0, risk = st > 0 && !(g === 0 && done);
-      out.push({ id: 'ge' + dg, at: at(g, 18, 30), p: 3,
-        title: part ? '⏱️ ' + (G - mt) + ' minutes left for today’s goal' : risk ? '🔥 Keep your ' + (g ? '' : st + '-day ') + 'streak' + (nm ? ',' + nm : '') : ln[0],
-        body: part ? 'You’ve done ' + mt + ' of ' + G + ' minutes. Start a Focus session to finish.' : risk ? 'Study for a few minutes before midnight to keep it going.' : ln[1] });
+      var part = g === 0 && mt > 0, risk = st > 0 && !(g === 0 && done) && N % 3 === 0, e, due;
+      if (part) e = [['⏱️ ' + (G - mt) + ' minutes left for today', '🏁 Nearly there: ' + (G - mt) + ' minutes to go', '⏱️ Finish what you started'][N % 3], 'You’ve done ' + mt + ' of ' + G + ' minutes.', 'focus'];
+      else if (risk) e = KEEP[(N / 3) % KEEP.length];
+      else { e = EVE[(st > 0 ? N - Math.floor(N / 3) : N) % EVE.length]; due = e[2] === 'flashcards' ? dueBy(at(g, 18, 30)) : 0; if (due) e = ['🃏 ' + due + ' flashcard' + (due === 1 ? ' is' : 's are') + ' ready to review', 'Do them now, before you forget them.', 'flashcards']; }
+      out.push({ id: 'ge' + dg, at: at(g, 18, 30), p: 3, title: e[0].replace('{S}', g || st < 2 ? '' : st + '-day ').replace('{N}', nm ? ',' + nm : ''), body: e[1], go: e[2] || '' });
     }
     exams().slice(0, 4).forEach(function(e, i){
       [14, 7, 3, 1, 0].forEach(function(b){
@@ -204,6 +278,13 @@
   function blocked(){ return !native() && 'Notification' in window && Notification.permission === 'denied'; }
   function perms(){ try { return JSON.parse(SFNative.permState() || '{}'); } catch (e) { return {}; } }
   function batteryBad(){ return native() && perms().battery === false && typeof SFNative.openPerm === 'function'; }
+  /* The phone only lets the student say yes to this, so it is one button that opens the exact question. */
+  var chain = 0;
+  function autoLeft(){ try { return native() && !!SFNative.openAutostart && !L('sf-auto-ok') && /xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor| (cph|rmx|v2)\d/i.test(navigator.userAgent); } catch (e) { return false; } }
+  function needFix(){ return batteryBad() || autoLeft(); }
+  function fix(){ try { if (batteryBad()) SFNative.openPerm('battery'); else { L('sf-auto-ok', '1'); SFNative.openAutostart(); } } catch (e) {} }
+  /* just turned reminders on: ask the battery question straight away, once */
+  setInterval(function(){ if (!chain) return; if (Date.now() - chain > 90e3) { chain = 0; return; } if (document.visibilityState === 'visible' && enabled()) { chain = 0; if (batteryBad()) setTimeout(fix, 500); } }, 700);
   function flReady(){ try { if (!native() || !SFNative.permState) return true; var p = JSON.parse(SFNative.permState() || '{}'); return p.ready !== false && !!(p.usage && p.overlay); } catch (e) { return true; } }
   /* One card that always shows what is really wrong, and stays until it is fixed (✕ hides it until tomorrow):
      off, blocked, allowed but not connected to the server, or a test that did not pop up. */
@@ -285,7 +366,7 @@
   }
   function act(a){
     if (native()) {
-      try { if (a === 'n') SFNative.askNotify(); if (a === 'b') SFNative.openPerm('battery'); if (a === 't') test(); } catch (x) {}
+      try { if (a === 'n') { chain = Date.now(); SFNative.askNotify(); } if (a === 'b') SFNative.openPerm('battery'); if (a === 't') test(); } catch (x) {}
       if (a === 'f') { hush(1); shut(); try { go('focuslock'); } catch (x) {} }
       if (a === 't') { hush(30); shut(); try { toast('Close StudyStarX now. A test reminder comes in 1 minute.'); } catch (x) {} }
       return;
@@ -341,7 +422,7 @@
     '#sfNG .dk{background:#0b0d1c}#sfNG .dt{position:relative;margin-left:auto;padding:0 9px;font-size:20px;border-radius:8px;box-shadow:0 0 0 3px #ffc21a}#sfNG .mn{width:170px;margin:8px 12px 0 auto;padding:6px;border-radius:10px;background:#3a3c44;font-size:14px}#sfNG .mn div{padding:8px 10px;border-radius:7px;opacity:.5}#sfNG .mn .on{opacity:1;box-shadow:0 0 0 3px #ffc21a}#sfNG .ad{display:flex;align-items:center;gap:10px;margin:40px 12px 0;padding:9px 12px;border-radius:99px;background:#17181c;font-size:13px;white-space:nowrap;overflow:visible}#sfNG .tn{position:relative;padding:3px 9px;border-radius:99px;background:#3a3c44;box-shadow:0 0 0 3px #ffc21a}#sfNG .dt .hd,#sfNG .tn .hd{right:-14px}' +
     '#sfNG figcaption{display:flex;gap:10px;margin-top:12px;text-align:left;font-size:16px;line-height:1.4}#sfNG figcaption i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ffc21a;color:#2a1c00;font:800 15px Inter;font-style:normal}#sfNG figcaption small{display:block;margin-top:3px;font-size:13.5px;color:#46547c}#sfNG .ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px}#sfNG .lk{border:0;background:none;padding:12px;font:700 15px Inter;color:#1d4ed8;cursor:pointer;text-decoration:underline;text-underline-offset:4px}' +
     '@media(max-width:640px){#sfNG .ps{grid-template-columns:1fr}#sfNG .sc{height:170px}#sfNG .bx{padding:22px 18px}}@media(prefers-reduced-motion:reduce){#sfNG .hd,#sfNG .sw,#sfNG .sw u{animation:none}#sfNG .sw{background:#2f80ff!important}#sfNG .sw u{transform:translateX(19px)}}';
-  css.textContent += '#sfRemCard .rq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px}#sfRemCard .rq b{margin-right:6px;font-size:14.5px}#sfRemCard .rq button{min-width:52px;height:42px;padding:0 14px;border-radius:12px;border:2px solid #c9d3ea;background:#fff;color:#0d1b3d;font:800 15px Inter,system-ui,sans-serif;cursor:pointer}#sfRemCard .rq button[aria-checked=true]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}#sfRemCard .rq button:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}';
+  css.textContent += '#sfRemCard .rq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px}#sfRemCard .rq b{flex:0 0 100%;font-size:14.5px}#sfRemCard .rq button{min-width:52px;height:42px;padding:0 14px;border-radius:12px;border:2px solid #c9d3ea;background:#fff;color:#0d1b3d;font:800 15px Inter,system-ui,sans-serif;cursor:pointer}#sfRemCard .rq button[aria-checked=true]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}#sfRemCard .rq button:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}';
   document.head.appendChild(css);
   setTimeout(function(){ ask(); setInterval(ask, 1500); }, 9000);
 
@@ -358,19 +439,22 @@
   }
   /* ---------- Settings: study reminders ---------- */
   var note = '', cardH = '', nope = false;
+  function soon(){
+    var n = window.sfExtraNotifs()[0]; if (!n) return '';
+    var x = new Date(n.at), d = Math.round((dayStart(n.at) - dayStart(Date.now())) / 864e5), h = x.getHours();
+    return '<p class="tiny muted rx">Next: ' + (d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'on ' + x.getDate() + '/' + (x.getMonth() + 1)) + ' at ' + (h % 12 || 12) + ':' + String(x.getMinutes()).padStart(2, '0') + (h < 12 ? ' am' : ' pm') + '. A different one every day.</p>';
+  }
   function card(){
     var pg = document.getElementById('page-settings'); if (!pg) return;
-    var c = document.getElementById('sfRemCard'), n = native(), on = enabled(), st, btn = '', ex = '';
+    var c = document.getElementById('sfRemCard'), n = native(), on = enabled(), st, btn = '';
     if (n) {
-      st = !on ? 'Off. Turn them on to get your daily goal, streak and exam reminders.' : batteryBad() ? 'On, but your phone’s battery saver may stop them.' : 'On. They arrive even when the app is closed.';
-      btn = (on ? '<button type="button" class="btn sm" data-r="test">Send a test</button>' : '<button type="button" class="btn sm" data-r="on">Turn on</button>') + (batteryBad() ? '<button type="button" class="btn sm" data-r="bat">Fix battery saver</button>' : '') + (SFNative.openAutostart ? '<button type="button" class="btn alt sm" data-r="auto">Allow auto-start</button>' : '');
-      ex = 'Still nothing? On OnePlus, Oppo, Realme, Xiaomi and Vivo phones, hold the StudyStarX icon → App info → Battery → allow background activity and auto-launch.';
+      st = !on ? 'Off. Turn them on to get your daily goal, streak and exam reminders.' : needFix() ? 'On, but your phone may delay them. One tap fixes it.' : 'On. They arrive even when the app is closed.';
+      btn = (on ? '<button type="button" class="btn sm" data-r="test">Send a test</button>' : '<button type="button" class="btn sm" data-r="on">Turn on</button>') + (needFix() ? '<button type="button" class="btn sm" data-r="fix">Fix it for me</button>' : '');
     } else if (!('Notification' in window)) { st = 'This browser cannot show reminders. Try Chrome, Edge or Safari.'; }
     else if (Notification.permission === 'denied') { st = 'Off. Your ' + (mac ? 'Mac' : 'computer') + ' has them switched off.'; btn = '<button type="button" class="btn sm" data-r="guide">Show me how to turn them on</button>'; }
     else if (Notification.permission !== 'granted') { st = 'Off. Turn them on to get your daily goal, streak and exam reminders.'; btn = '<button type="button" class="btn sm" data-r="on">Turn on</button>'; }
     else { st = canPush() ? 'On. They arrive even when StudyStarX is closed, as long as your browser is running.' : 'On while StudyStarX is open.'; btn = canPush() ? '<button type="button" class="btn sm" data-r="test">Send a test</button>' + (nope ? '<button type="button" class="btn alt sm" data-r="guide">Show me how</button>' : '') : ''; }
-    var h = '<p class="rs">' + st + '</p>' + (btn ? '<div class="rb">' + btn + '</div>' : '') + (on || (!n && Notification.permission === 'granted') ? '<div class="rq" role="radiogroup" aria-label="Reminders a day"><b>How many a day?</b>' + [[0, 'None'], [1, '1'], [2, '2']].map(function(q){ return '<button type="button" role="radio" aria-checked="' + (many() === q[0]) + '" data-r="n' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div><p class="tiny muted rx">Reminders for sessions and tasks you planned yourself still come.</p>' : '') + (note ? '<p class="rn" role="status">' + note + '</p>' : '') + (ex ? '<p class="tiny muted rx">' + ex + '</p>' : '');
-    var S = document.getElementById('sxSet'); if (!c && !S) return; /* Settings builds its list of sections first */
+    var h = '<p class="rs">' + st + '</p>' + (btn ? '<div class="rb">' + btn + '</div>' : '') + (on || (!n && Notification.permission === 'granted') ? '<div class="rq" role="radiogroup" aria-label="Reminders a day"><b>How many a day?</b>' + [[0, 'None'], [1, '1'], [2, '2']].map(function(q){ return '<button type="button" role="radio" aria-checked="' + (many() === q[0]) + '" data-r="n' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>' + soon() + '' : '') + (note ? '<p class="rn" role="status">' + note + '</p>' : ''); var S = document.getElementById('sxSet'); if (!c && !S) return; /* Settings builds its list of sections first */
     if (!c) { c = document.createElement('div'); c.id = 'sfRemCard'; c.className = 'card sx-card'; cardH = '';
       var sec = document.createElement('details'); sec.className = 'sx-sec'; sec.id = 'sfRemSec';
       sec.innerHTML = '<summary><span class="sx-ic">🔔</span><span class="sx-tt"><b>Study reminders</b><small class="sx-s2"></small></span><span class="sx-ch">›</span></summary><div class="sx-body sx-ext"></div>';
@@ -378,8 +462,8 @@
       sec.addEventListener('toggle', function(){ if (sec.open) S.querySelectorAll('.sx-sec[open]').forEach(function(o){ if (o !== sec) o.open = false; }); });
       var first = S.querySelector('.sx-sec'); first ? first.insertAdjacentElement('afterend', sec) : S.appendChild(sec);
       c.addEventListener('click', function(e){ var b = e.target.closest('[data-r]'); if (!b) return; var a = b.dataset.r;
-        if (/^n\d$/.test(a)) { L('sf-rem-n', a.charAt(1)); card(); try { native() ? StudyFlowReminders.sync() : sync(true).catch(function(){}); } catch (x) {} return; } if (a === 'guide') guide(first()); else if (a === 'test') test(); else if (a === 'on') { if (native()) { try { SFNative.askNotify(); } catch (x) {} } else turnOn(); } else if (a === 'bat') { try { SFNative.openPerm('battery'); } catch (x) {} } else if (a === 'auto') { try { SFNative.openAutostart(); } catch (x) {} } }); }
-    if (h !== cardH) { cardH = h; c.innerHTML = h; var sm = c.closest('.sx-sec') && c.closest('.sx-sec').querySelector('.sx-s2'); if (sm) sm.textContent = /^On/.test(st) ? (/may stop/.test(st) ? 'On, needs a fix' : 'On') : st.split('.')[0]; }
+        if (/^n\d$/.test(a)) { L('sf-rem-n', a.charAt(1)); card(); try { native() ? StudyFlowReminders.sync() : sync(true).catch(function(){}); } catch (x) {} return; } if (a === 'guide') guide(first()); else if (a === 'test') test(); else if (a === 'on') { if (native()) { chain = Date.now(); try { SFNative.askNotify(); } catch (x) {} } else turnOn(); } else if (a === 'fix') fix(); }); }
+    if (h !== cardH) { cardH = h; c.innerHTML = h; var sm = c.closest('.sx-sec') && c.closest('.sx-sec').querySelector('.sx-s2'); if (sm) sm.textContent = /^On/.test(st) ? (/may delay/.test(st) ? 'On, needs a fix' : 'On') : st.split('.')[0]; }
   }
   setInterval(function(){ var p = document.getElementById('page-settings'); if (p && p.classList.contains('active')) card(); }, 1000);
   window.sfReminders = { sync: sync, test: test, card: card, tick: tick };
