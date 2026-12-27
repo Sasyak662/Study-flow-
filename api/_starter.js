@@ -100,7 +100,7 @@ async function starter(req, res, body, ctx) {
     for (const [i, [model, key]] of models.entries()) {
       if (got.length >= ok || left() < 9000) break;
       // the first tries go only if there is room now; the later ones wait for a free place
-      const wait = i < 2 ? 0 : Math.max(0, Math.min(i === 2 ? 12000 : 30000, left() - 18000));
+      const wait = i < 2 ? 0 : Math.max(0, Math.min(i === 2 ? 8000 : 45000, left() - 13000));
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(19000 + wait, left() - 2000));
       try {
         const r = await gfetch(model, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
