@@ -23,7 +23,7 @@ const T={
 'Grade 11 · CBSE':['Applied Maths','Malayalam','Gujarati','Punjabi'],
 'Grade 9 · Pearson Edexcel International GCSE':['Human Biology','Physics','Russian','Japanese']};
 const jobs=[];for(const lv in T)for(const sub of T[lv])jobs.push({lv,sub});
-jobs.splice(0,62);jobs.splice(50);
+jobs.splice(0,109);jobs.splice(20);
 const out=[];let i=0;
 async function w(){while(i<jobs.length){const j=jobs[i++];const t=Date.now();let r,o;try{for(let k=0;k<6;k++){r=await fetch(B,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({purpose:'starter',kind:'quiz',n:1,...j})});o=await r.json();if(!(o.retryIn>0))break;console.log('waits',o.retryIn,j.sub);await new Promise(q=>setTimeout(q,1e3*Math.min(70,o.retryIn)+4e3*Math.random()*(k+1)))}}catch(e){o={error:String(e)}}
 const s=Math.round((Date.now()-t)/1000);out.push({...j,status:r&&r.status,s,...o});console.log(r&&r.status,s+'s',j.lv,'|',j.sub,'|',o.title||o.error,'|',(o.questions||[]).length)}}
