@@ -17,6 +17,8 @@ const FREE_MARKS = Number(process.env.FREE_MARKS_DAILY || 1);
 const FREE_MODEL = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
 // Exam papers (a Plus feature) use the stronger Flash model for better questions.
 const PAPER_MODEL = (process.env.GEMINI_PAPER_MODEL || 'gemini-3.6-flash').trim();
+// Most money the free students' AI may cost in one month (India time): Rs 10,000 up to the end of January 2027, then Rs 20,000. Plus has no money cap.
+function freeMonthlyInr(now) { return Number(process.env.AI_FREE_MONTHLY_INR) || (new Date((now || Date.now()) + 19800000).toISOString().slice(0, 7) < '2027-02' ? 10000 : 20000); }
 const PAPER_DAILY = Number(process.env.PAPER_DAILY || 20); // full papers a Plus member can make per day
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
@@ -172,7 +174,7 @@ module.exports = async function handler(req, res) {
   // StudyQuest question-bank top-ups have their own small daily allowance, so they never use up AI Coach questions.
   const quest = body && body.purpose === 'quest';
   // First quizzes and flashcards for any subject: made once per course, saved for everyone (see _starter.js).
-  if (body && body.purpose === 'starter') return starter(req, res, body, { send, ip, poolKey, models: [[MODEL, key], [FREE_MODEL, key]].concat((process.env.GEMINI_API_KEY_PLUS || '').trim() ? [[MODEL, process.env.GEMINI_API_KEY_PLUS.trim()]] : [], [[FREE_MODEL, key]]), prices: priceOf, budget: Number(process.env.AI_FREE_MONTHLY_INR || 5000) * 100 });
+  if (body && body.purpose === 'starter') return starter(req, res, body, { send, ip, poolKey, models: [[MODEL, key], [FREE_MODEL, key]].concat((process.env.GEMINI_API_KEY_PLUS || '').trim() ? [[MODEL, process.env.GEMINI_API_KEY_PLUS.trim()]] : [], [[FREE_MODEL, key]]), prices: priceOf, budget: freeMonthlyInr() * 100 });
   // The first-day starter pack (quizzes, flashcards, StudyQuest questions) sends many small requests at once;
   // those have their own daily cap below, so the per-minute limit does not block a new student's setup.
   if (fastHit && !(body && body.first === true && (body.purpose === 'quest' || body.purpose === 'setup'))) return send(res, 429, { error: 'You are asking questions very fast. Please wait a minute and try again.' });
@@ -476,7 +478,7 @@ module.exports = async function handler(req, res) {
   // Google-search double-check is switched off for everyone (it is the most expensive add-on); only the one-off syllabus look-up may search
   if (!syl) { body.search = false; if (payload.tools && payload.tools[0] && payload.tools[0].google_search) { if (body.codeExecution) payload.tools = [{ code_execution: {} }]; else delete payload.tools; } }
   // Monthly money cap for FREE users (Plus users pay, so they are not stopped). Spend is tracked in paise.
-  const BUDGET_PAISE = Number(process.env.AI_FREE_MONTHLY_INR || 5000) * 100;
+  const BUDGET_PAISE = freeMonthlyInr() * 100;
   const monthKey = 'sf:spend:' + (planNow === 'plus' ? 'plus' : 'free') + ':' + new Date(Date.now() + 19800000).toISOString().slice(0, 7);
   if (S.configured() && planNow !== 'plus') {
     try {
