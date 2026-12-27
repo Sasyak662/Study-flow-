@@ -2,6 +2,7 @@
 // every student, so it never uses a student's daily AI allowance and never depends on who else shares their internet.
 const crypto = require('crypto');
 const S = require('./_store.js');
+const { gfetch } = require('./_gemini.js');
 
 const clip = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 const clean = t => String(t == null ? '' : t)
@@ -96,14 +97,17 @@ async function starter(req, res, body, ctx) {
       : ' Make a quiz: {"title":"short quiz title","topic":"topic name","questions":[{"q":"question","options":["","","",""],"answer":"the correct option, copied exactly","correct":0,"why":"one short sentence that proves it"}]}. Exactly 9 questions on ONE important topic. Exactly 4 different options, only one correct; no "all of these" and no letters in front. "correct" is the position (0 to 3) of "answer". Work each answer out before you write it.');
     const user = 'Subject: ' + sub + '\nStudent: ' + lv + (syl ? (syl.subject ? '\nFull subject name: ' + clip(syl.subject, 100) : '') + '\nOfficial topics for this grade (stay inside these): ' + clip((syl.topics || []).join('; '), 900) + (syl.avoid ? '\nDo NOT ask about: ' + clip(syl.avoid, 200) : '') + (syl.language ? '\nLanguage of the questions: ' + clip(syl.language, 40) : '') : '') + (sc ? '\nWrite every question, option and explanation in the real letters of this language, never in English letters.' : '') + (topics.length ? '\nPick a DIFFERENT topic from: ' + topics.join('; ') : '');
     const got = [], seen = new Set(); let title = '', topic = ''; const why = [];
-    for (const [model, key] of models) {
+    for (const [i, [model, key]] of models.entries()) {
       if (got.length >= ok || left() < 9000) break;
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(19000, left() - 2000));
+      // the first tries go only if there is room now; the later ones wait for a free place
+      const wait = i < 2 ? 0 : Math.max(0, Math.min(i === 2 ? 12000 : 30000, left() - 18000));
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(19000 + wait, left() - 2000));
       try {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' } } }) });
+        const r = await gfetch(model, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' } } }) }, { wait, reserve: 3 });
         const j = await r.json().catch(() => ({}));
         const um = j.usageMetadata; if (um) { const p = prices(String(j.modelVersion || model)); const paise = Math.max(1, Math.ceil(((Number(um.promptTokenCount) || 0) * p[0] + ((Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0)) * p[1]) / 1e6 * 9000)); const tot = Number(await S.cmd('INCRBY', month, paise)) || 0; if (tot === paise) await S.cmd('EXPIRE', month, 3456000); }
+        if (r.gated) continue;
         if (!r.ok) { const q = JSON.stringify((j.error && j.error.details) || '').match(/"quotaId":"([^"]+)"(?:.*?"quotaValue":"([^"]+)")?/); why.push(model + ' HTTP ' + r.status + ' ' + (q ? q[1] + ' ' + (q[2] || '') : clip(j.error && j.error.message, 80))); continue; }
         const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
         const o = items(text, cards ? 'cards' : 'questions'), before = got.length;

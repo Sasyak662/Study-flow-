@@ -4,6 +4,7 @@
 // Uses GEMINI_API_KEY (server only). Does not count towards anyone's daily AI allowance.
 const crypto = require('crypto');
 const S = require('./_store.js');
+const { gfetch } = require('./_gemini.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 const MAX_STRINGS = 80, MAX_LEN = 300;
 const hits = new Map();
@@ -43,10 +44,10 @@ module.exports = async function handler(req, res) {
   try {
     const prompt = 'Translate each item of this JSON array of short app interface texts (a study app for school and college students) from English into ' + lang + '. Keep the meaning, keep it short and natural for app buttons and labels, keep emojis, numbers, symbols and the brand name "StudyStarX" unchanged, and keep words like IB, IGCSE, CBSE, AI and Plus unchanged. Return ONLY a JSON array of strings in the same order with exactly ' + missing.length + ' items.\n' + JSON.stringify(missing);
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 25000);
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent', {
+    const r = await gfetch(MODEL, {
       method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 8192, responseMimeType: 'application/json' } })
-    }).finally(() => clearTimeout(timer));
+    }, { wait: 8000, reserve: 3 }).finally(() => clearTimeout(timer));
     const j = await r.json().catch(() => ({}));
     const text = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
     let list = []; try { list = JSON.parse(text); } catch (e) {}

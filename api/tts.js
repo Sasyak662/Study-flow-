@@ -1,15 +1,14 @@
 // StudyStarX read-aloud: turns a short piece of text into natural speech with Gemini's AI voices.
 // The API key lives ONLY in the GEMINI_API_KEY environment variable and is never sent to the browser.
 const S = require('./_store.js');
+const { gfetch } = require('./_gemini.js');
 
 const VOICES = { warm: 'Sulafat', friendly: 'Achird', calm: 'Vindemiatrix', clear: 'Iapetus', bright: 'Autonoe', deep: 'Charon' };
 const STYLE = 'a warm, friendly and encouraging teacher explaining to a school student; lively, upbeat and brisk — speak at a quick natural conversational pace, never slow or drawn out, with short pauses only; gentle Indian English';
 // newest first; each is tried until one answers
 const MODELS = [
   { id: 'gemini-3.8-flash-lite-tts', shape: 'new' },
-  { id: 'gemini-3.8-flash-tts', shape: 'new' },
-  { id: 'gemini-3.1-flash-tts-preview', shape: 'old' },
-  { id: 'gemini-2.5-flash-preview-tts', shape: 'old' }
+  { id: 'gemini-3.8-flash-tts', shape: 'new' }
 ];
 const DAILY = { free: 90, plus: 600 }; // pieces per day (one answer is usually 1–4 pieces)
 const hits = new Map();
@@ -54,7 +53,7 @@ module.exports = async function handler(req, res) {
   for (const m of MODELS) {
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 25000);
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body(m.shape, text, voice)), signal: ctrl.signal });
+      const r = await gfetch(m.id, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body(m.shape, text, voice)), signal: ctrl.signal });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { lastErr = m.id + ': ' + (j?.error?.message || r.status); continue; }
       const part = (j?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData || p.inline_data);

@@ -8,6 +8,7 @@
 
 const S = require('./_store.js');
 const { starter } = require('./_starter.js');
+const { gfetch } = require('./_gemini.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 // Free users use Gemini 3.1 Flash-Lite (fast, about 30% cheaper); Plus members and credit users get the smarter Gemini 3.5 Flash-Lite.
 const MARK_PROMPT = "You are a senior school examiner. A student sends photos of an exam question and their handwritten answer. Mark it exactly as the exam board would.\nSteps: 1) Read the question and the student's answer from the photos (transcribe handwriting carefully). 2) Find the marks available (usually shown like [6] or (4 marks)); if none is shown and none is given, choose the most likely total for this question type. 3) Mark against the board's marking points and command word (State = brief, Describe = what, Explain = why/how with reasons, Evaluate/Discuss = balanced judgement with a conclusion). Positive marking, no half marks, credit any correct wording and correct working (error carried forward). Only expect content from this level's syllabus.\nBe honest: this is an AI estimate, not an official mark. If the photos are not an exam question with a student's answer, or are too blurry to read, set \"readable\" to false and explain in \"problem\".\nWrite in plain text (no LaTeX, no markdown). Write powers as x^2 and use symbols such as ×, ÷, √, ≤, °.\nReturn ONLY JSON: {\"readable\":true,\"problem\":\"\",\"subject\":\"subject\",\"topic\":\"short topic\",\"question\":\"the question in one or two short sentences\",\"answer\":\"the student's answer as text (short)\",\"total\":integer,\"awarded\":integer,\"low\":integer,\"high\":integer,\"earned\":[\"each marking point the student got, short\"],\"lost\":[\"each marking point the student missed or got wrong, short and specific\"],\"improve\":[\"2-4 specific things to do next time\"],\"modelAnswer\":\"a full-mark answer, as a strong student would write it in the exam time\",\"tip\":\"one examiner tip for this command word\"}\nRules: low ≤ awarded ≤ high ≤ total; awarded equals the number of earned marking points for point-based questions.";
@@ -15,7 +16,7 @@ const PREDICT_PROMPT = "You are a senior examiner for the exam board named by th
 const FREE_MARKS = Number(process.env.FREE_MARKS_DAILY || 1);
 const FREE_MODEL = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
 // Exam papers (a Plus feature) use the stronger Flash model for better questions.
-const PAPER_MODEL = (process.env.GEMINI_PAPER_MODEL || 'gemini-3.5-flash').trim();
+const PAPER_MODEL = (process.env.GEMINI_PAPER_MODEL || 'gemini-3.6-flash').trim();
 const PAPER_DAILY = Number(process.env.PAPER_DAILY || 20); // full papers a Plus member can make per day
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
@@ -136,8 +137,8 @@ async function poolGet(req, res) {
 }
 
 // Backup model when the main one fails. Google retired Gemini 2.5 Flash for new projects (it now answers 404),
-// so an old setting is replaced by the current Flash model.
-function backupModel() { const m = (process.env.GEMINI_FALLBACK_MODEL || '').trim(); return !m || /gemini-(1|2)\./.test(m) ? 'gemini-3.5-flash' : m; }
+// so an old setting is replaced by the current Flash model (3.5 Flash was replaced by 3.6 Flash).
+function backupModel() { const m = (process.env.GEMINI_FALLBACK_MODEL || '').trim(); return !m || /gemini-(1|2)\./.test(m) ? 'gemini-3.6-flash' : m; }
 module.exports = async function handler(req, res) {
   const T0 = Date.now(), left = () => 57000 - (Date.now() - T0);
   // the owner account (StudyStarX's own) has unlimited AI use: no daily caps anywhere
@@ -492,6 +493,7 @@ module.exports = async function handler(req, res) {
   // exam-paper questions are written in many small parallel pieces: the lightest thinking keeps each piece fast
   const quick = (paper && body.stage && body.stage !== 'plan') || lesson || viz || predict;
   const thinkFor = m => /gemini-(3|4)/.test(m) ? { thinkingLevel: quick ? 'minimal' : 'low' } : /2\.5/.test(m) ? { thinkingBudget: /pro/.test(m) ? 512 : 0 } : null;
+  let turnWait = 0; // how long a call may wait for its place in Google's per-minute limit
   async function callModel(model, ms, useThinking, plain, noTools) {
     const p = JSON.parse(JSON.stringify(payload));
     if (noTools) delete p.tools;
@@ -500,11 +502,11 @@ module.exports = async function handler(req, res) {
     const tc = useThinking ? thinkFor(model) : null;
     if (tc) p.generationConfig.thinkingConfig = tc;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms);
+    const timer = setTimeout(() => ctrl.abort(), ms + turnWait);
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      const r = await gfetch(model, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(p), signal: ctrl.signal
-      });
+      }, { wait: turnWait, reserve: planNow === 'plus' ? 0 : 2 });
       const json = await r.json().catch(() => ({}));
       if (!r.ok && r.status === 400 && tc && /think/i.test(json?.error?.message || '')) return callModel(model, ms, false, plain, noTools);
       // Some models reject (or return nothing for) the strict JSON reply mode: ask again in normal mode;
@@ -530,7 +532,7 @@ module.exports = async function handler(req, res) {
     // the free model gets a short time limit: if it is busy, the main model answers straight away
     const note = m => S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' ' + (body.purpose || 'chat') + ' ' + m).then(() => S.cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
     try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : (primary === FREE_MODEL && FREE_MODEL !== MODEL ? 12000 : 26000), true); } catch (e) { firstErr = e; note(primary + ' ' + (e.name === 'AbortError' ? 'took too long' : e.message).slice(0, 100)); }
-    if (out && !out.r.ok) note(primary + ' HTTP ' + out.r.status + ' ' + String(out.json?.error?.message || '').slice(0, 120));
+    if (out && !out.r.ok && !out.r.gated) note(primary + ' HTTP ' + out.r.status + ' ' + String(out.json?.error?.message || '').slice(0, 120));
     // If the stronger exam-paper model fails, the normal model takes over before the backup.
     if (paper && primary !== MODEL && (!out || !out.r.ok)) { try { const o2 = await callModel(MODEL, 22000, true); if (o2.r.ok) { out = o2; firstErr = null; } else if (!out) out = o2; } catch (e) {} }
     const emptyOk = o => o && o.r.ok && !((o.json?.candidates?.[0]?.content?.parts || []).some(p => typeof p.text === 'string' && p.text.trim()));
@@ -545,6 +547,12 @@ module.exports = async function handler(req, res) {
     } else if (!out) throw firstErr;
     // if the Plus key is busy or broken, try the main key once so Plus members still get an answer
     if (plusKey && key === plusKey && out && [401, 403, 429].includes(out.r.status)) { key = process.env.GEMINI_API_KEY; try { const o3 = await callModel(MODEL, 24000, true); if (o3.r.ok) out = o3; } catch (e) {} }
+    // Every model is at its limit for this minute: wait for the next free place instead of showing an error.
+    if ([404, 429].includes(out.r.status) || out.r.status >= 500) for (const m of [...new Set([MODEL, FREE_MODEL])]) {
+      const room = left() - 16000; if (room < 1000) break;
+      turnWait = m === MODEL && FREE_MODEL !== MODEL ? Math.min(room, 14000) : room;
+      try { const o5 = await callModel(m, 14000, true); if (o5.r.ok && !emptyOk(o5)) { out = o5; break; } } catch (e) {}
+    }
     const r = out.r, json = out.json;
 
     if (!r.ok) {
