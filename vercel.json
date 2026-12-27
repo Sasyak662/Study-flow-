@@ -129,7 +129,7 @@
   "rewrites": [
     {
       "source": "/welcome",
-      "destination": "/site/preview.html"
+      "destination": "/site/index.html"
     }
   ]
 }

@@ -17,8 +17,15 @@ const FREE_MARKS = Number(process.env.FREE_MARKS_DAILY || 1);
 const FREE_MODEL = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
 // Exam papers (a Plus feature) use the stronger Flash model for better questions.
 const PAPER_MODEL = (process.env.GEMINI_PAPER_MODEL || 'gemini-3.6-flash').trim();
-// Most money the free students' AI may cost in one month (India time): Rs 10,000 up to the end of January 2027, then Rs 20,000. Plus has no money cap.
-function freeMonthlyInr(now) { return Number(process.env.AI_FREE_MONTHLY_INR) || (new Date((now || Date.now()) + 19800000).toISOString().slice(0, 7) < '2027-02' ? 10000 : 20000); }
+// Most money the free students' AI may cost in one month: Rs 10,000 until one month after the app opens in the stores, then Rs 20,000.
+// LAUNCH_DAY is the day the app went live in the App Store and Play Store (like '2027-03-05'). Empty = not in the stores yet. Plus has no money cap.
+const LAUNCH_DAY = '';
+function freeMonthlyInr(now, day = LAUNCH_DAY) {
+  if (Number(process.env.AI_FREE_MONTHLY_INR)) return Number(process.env.AI_FREE_MONTHLY_INR);
+  if (!day) return 10000;
+  const end = new Date(day + 'T00:00:00+05:30'); end.setMonth(end.getMonth() + 1);
+  return (now || Date.now()) < +end ? 10000 : 20000;
+}
 const PAPER_DAILY = Number(process.env.PAPER_DAILY || 20); // full papers a Plus member can make per day
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
