@@ -172,7 +172,7 @@ module.exports = async function handler(req, res) {
   // StudyQuest question-bank top-ups have their own small daily allowance, so they never use up AI Coach questions.
   const quest = body && body.purpose === 'quest';
   // First quizzes and flashcards for any subject: made once per course, saved for everyone (see _starter.js).
-  if (body && body.purpose === 'starter') return starter(req, res, body, { send, ip, poolKey, models: [[MODEL, key], [FREE_MODEL, key]].concat((process.env.GEMINI_API_KEY_PLUS || '').trim() ? [[MODEL, process.env.GEMINI_API_KEY_PLUS.trim()]] : [], [[FREE_MODEL, key], [backupModel(), key]]), prices: priceOf, budget: Number(process.env.AI_FREE_MONTHLY_INR || 5000) * 100 });
+  if (body && body.purpose === 'starter') return starter(req, res, body, { send, ip, poolKey, models: [[MODEL, key], [FREE_MODEL, key]].concat((process.env.GEMINI_API_KEY_PLUS || '').trim() ? [[MODEL, process.env.GEMINI_API_KEY_PLUS.trim()]] : [], [[FREE_MODEL, key]]), prices: priceOf, budget: Number(process.env.AI_FREE_MONTHLY_INR || 5000) * 100 });
   // The first-day starter pack (quizzes, flashcards, StudyQuest questions) sends many small requests at once;
   // those have their own daily cap below, so the per-minute limit does not block a new student's setup.
   if (fastHit && !(body && body.first === true && (body.purpose === 'quest' || body.purpose === 'setup'))) return send(res, 429, { error: 'You are asking questions very fast. Please wait a minute and try again.' });
