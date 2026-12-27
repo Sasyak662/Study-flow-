@@ -1,4 +1,5 @@
 import AuthenticationServices
+import FamilyControls
 import SafariServices
 import SwiftUI
 import WebKit
@@ -6,15 +7,16 @@ import WebKit
 let site = "https://studystarx.app"
 
 final class WebModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, ASWebAuthenticationPresentationContextProviding {
-    @Published var focus = false
     @Published var offline = false
     @Published var loaded = false
     private var signIn: ASWebAuthenticationSession?
 
-    // Only our own site gets these. Opening Focus Lock on the page opens the real one.
+    @Published var picking = ""
+
+    // Only our own site gets these. Focus Lock is the site's own Focus Lock page (focus.html); this tells it an iPhone is doing the blocking.
     private static let bridge = """
-    if(location.origin==='\(site)'){window.SFiOS=true;window.SFDesktop={canGoogle:function(){return true},googleSignIn:function(){webkit.messageHandlers.sf.postMessage('google')},platform:'ios'};
-    document.addEventListener('DOMContentLoaded',function(){var p=document.getElementById('page-focuslock');if(!p)return;p.style.visibility='hidden';var on=false;new MutationObserver(function(){var a=p.classList.contains('active');if(a&&!on)webkit.messageHandlers.sf.postMessage('focus');on=a}).observe(p,{attributes:true,attributeFilter:['class']})})}
+    if(location.origin==='\(site)'){window.SFiOS=true;window.__sfIos={};window.SFDesktop={canGoogle:function(){return true},googleSignIn:function(){webkit.messageHandlers.sf.postMessage('{"a":"google"}')},platform:'ios'};
+    document.documentElement.classList.add('sf-edge');webkit.messageHandlers.sf.postMessage('{"a":"hello"}')}
     """
     lazy var web: WKWebView = {
         let c = WKWebViewConfiguration()
@@ -30,11 +32,41 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDele
         return w
     }()
     func reload() { offline = false; web.load(URLRequest(url: URL(string: site + "/?open=1")!)) }
-    func leaveFocus() { focus = false; web.evaluateJavaScript("window.go&&go('dashboard')") }
+
+    /// Tells the page how things stand, and how much room the clock and the home bar need.
+    func push(_ err: String = "") {
+        Lock.tidy()
+        let pick = Lock.selection("apps"), study = Lock.selection("study"), i = web.window?.safeAreaInsets ?? .zero
+        let o: [String: Any] = ["ok": AuthorizationCenter.shared.authorizationStatus == .approved, "count": pick.applicationTokens.count + pick.categoryTokens.count + pick.webDomainTokens.count, "cats": pick.categoryTokens.count,
+            "study": study.applicationTokens.count, "until": Lock.running ? (Lock.end?.timeIntervalSince1970 ?? 0) * 1000 : 0, "strict": Lock.strict, "pause": (Lock.pause?.timeIntervalSince1970 ?? 0) * 1000, "blocks": Lock.blocks, "err": err]
+        guard let d = try? JSONSerialization.data(withJSONObject: o), let j = String(data: d, encoding: .utf8) else { return }
+        web.evaluateJavaScript("(function(){var r=document.documentElement;r.style.setProperty('--sat','\(Int(i.top))px');r.style.setProperty('--sab','\(Int(i.bottom))px');r.classList.add('sf-edge');window.__sfIos=\(j);var f=document.getElementById('sfFl2'),w=f&&f.contentWindow;if(w&&w.document){w.document.documentElement.style.setProperty('--sat','\(Int(i.top))px');w.document.documentElement.style.setProperty('--sab','\(Int(i.bottom))px');w.flIOS&&w.flIOS()}})()")
+    }
+    private func ask(then next: @escaping () -> Void) {
+        if AuthorizationCenter.shared.authorizationStatus == .approved { return next() }
+        Task { @MainActor in
+            do { try await AuthorizationCenter.shared.requestAuthorization(for: .individual); next() }
+            catch { push("Screen Time is still off. Tap Allow Screen Time, then Continue.") }
+        }
+    }
+    private func handle(_ o: [String: Any]) {
+        let mins = o["m"] as? Int ?? 0
+        switch o["a"] as? String ?? "" {
+        case "hello": push()
+        case "google": google()
+        case "perm": ask { self.push() }
+        case "pick": ask { self.picking = o["k"] as? String == "study" ? "study" : "apps" }
+        case "start": ask { do { try Lock.start(minutes: mins, strict: o["strict"] as? Bool ?? false, everything: o["all"] as? Bool ?? false); self.push() } catch { self.push("The lock could not start, so nothing is blocked. Try again.") } }
+        case "stop": Lock.cancel(); push()
+        case "pause": do { try Lock.takeBreak(minutes: mins); push() } catch { push("The break could not start. Blocking is still on.") }
+        case "resume": do { try Lock.endBreak(); push() } catch { push("Blocking comes back when the break ends.") }
+        default: break
+        }
+    }
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == "studystarx.app", let s = m.body as? String else { return }
-        if s == "focus" { focus = true } else if s == "google" { google() }
+        if let d = s.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { handle(o) }
     }
     private func google() {
         let s = ASWebAuthenticationSession(url: URL(string: site + "/appsignin.html?desktop=1")!, callbackURLScheme: "studystarx") { [weak self] url, _ in
@@ -59,7 +91,7 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDele
         if u.scheme == "https" || u.scheme == "http" { top?.present(SFSafariViewController(url: u), animated: true) } else if ["mailto", "tel"].contains(u.scheme ?? "") { UIApplication.shared.open(u) }
     }
     private var top: UIViewController? { var v = web.window?.rootViewController; while let p = v?.presentedViewController { v = p }; return v }
-    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { loaded = true; offline = false }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { loaded = true; offline = false; push() }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { if (e as NSError).code != NSURLErrorCancelled { offline = true } }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { reload() }
 

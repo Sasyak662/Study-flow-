@@ -18,9 +18,9 @@ jobs:
           mkdir -p out; U=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]|iPhone Air" | head -1 | grep -oE '[0-9A-F-]{36}'); xcrun simctl boot $U; xcrun simctl bootstatus $U -b >/dev/null
           xcodebuild -project StudyStarX.xcodeproj -scheme StudyStarX -configuration Debug -destination "id=$U" -derivedDataPath dd CODE_SIGN_IDENTITY=- build 2>&1 | grep -E "error|BUILD" | sort -u | head -40
           A=$(find dd -name StudyStarX.app -path '*simulator*' | head -1); ls "$A/PlugIns"; xcrun simctl install $U "$A"
-          for d in pick run; do xcrun simctl launch --terminate-running-process $U app.studystarx.ios -demo $d; sleep 6; xcrun simctl io $U screenshot out/$d.png; done
-          xcrun simctl launch --terminate-running-process $U app.studystarx.ios; sleep 30; xcrun simctl io $U screenshot out/web.png
-          (xcrun simctl launch --console-pty --terminate-running-process $U app.studystarx.ios -selftest YES > st.txt 2>&1 &) ; sleep 32; xcrun simctl io $U screenshot out/open.png; grep -E 'SELFTEST' st.txt || tail -20 st.txt
+          (xcrun simctl launch --console-pty --terminate-running-process $U app.studystarx.ios -shots YES > st.txt 2>&1 &)
+          T=$(date +%s); shot() { while [ $(( $(date +%s) - T )) -lt $1 ]; do sleep 0.3; done; xcrun simctl io $U screenshot out/$2.png; }
+          shot 13 web; shot 39 setup; shot 47 focus; shot 51 time; shot 56 run; grep SELFTEST st.txt || tail -20 st.txt
           xcrun simctl spawn $U launchctl list | grep -i studystarx || echo CRASHED
       - name: Save pictures
         if: always()

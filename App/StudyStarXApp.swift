@@ -1,57 +1,67 @@
+import FamilyControls
 import SwiftUI
 
 @main
 struct StudyStarXApp: App {
     @StateObject private var m = WebModel()
-    private var demo: String { UserDefaults.standard.string(forKey: "demo") ?? "" }
+    @Environment(\.scenePhase) private var phase
+    private let blue = Color(red: 0.07, green: 0.22, blue: 0.66)
+
     var body: some Scene {
         WindowGroup {
-            #if DEBUG
-            if !demo.isEmpty { FocusLockView(close: {}, demo: demo) } else { main }
-            #else
-            main
-            #endif
+            ZStack {
+                blue.ignoresSafeArea()
+                WebHolder(web: m.web).ignoresSafeArea()
+                if m.offline {
+                    VStack(spacing: 16) {
+                        Text("No internet").font(.title.bold())
+                        Text("Check your connection, then try again. A lock that is running stays on.").multilineTextAlignment(.center)
+                        Button("Try again") { m.reload() }.font(.headline).padding(.horizontal, 28).frame(minHeight: 52).background(.white, in: Capsule()).foregroundStyle(blue)
+                    }.foregroundStyle(.white).padding(32).frame(maxWidth: .infinity, maxHeight: .infinity).background(blue.ignoresSafeArea())
+                }
+            }
+            .onAppear {
+                Lock.tidy()
+                #if DEBUG
+                SelfTest.run(m)
+                #endif
+            }
+            .onChange(of: phase) { if $0 == .active, m.loaded { m.push() } }
+            .sheet(isPresented: Binding(get: { !m.picking.isEmpty }, set: { if !$0 { m.picking = ""; m.push() } })) { PickSheet(kind: m.picking) { m.picking = ""; m.push() } }
         }
     }
-    private var main: some View {
-        ZStack {
-            Color(red: 0.07, green: 0.22, blue: 0.66).ignoresSafeArea()
-            WebHolder(web: m.web).ignoresSafeArea(.container, edges: .bottom)
-            if m.offline {
-                VStack(spacing: 16) {
-                    Text("No internet").font(.title.bold())
-                    Text("Check your connection, then try again. A lock that is running stays on.").multilineTextAlignment(.center)
-                    Button("Try again") { m.reload() }.font(.headline).padding(.horizontal, 28).frame(minHeight: 52).background(.white, in: Capsule()).foregroundStyle(.blue)
-                }.foregroundStyle(.white).padding(32).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(red: 0.07, green: 0.22, blue: 0.66).ignoresSafeArea())
-            }
+}
+
+/// Apple's own app list. StudyStarX only gets a secret token for each pick, never the app's name.
+struct PickSheet: View {
+    let kind: String
+    let done: () -> Void
+    @State private var pick: FamilyActivitySelection
+    init(kind: String, done: @escaping () -> Void) { self.kind = kind; self.done = done; _pick = State(initialValue: Lock.selection(kind == "study" ? "study" : "apps")) }
+    var body: some View {
+        NavigationStack {
+            FamilyActivityPicker(selection: $pick)
+                .navigationTitle(kind == "study" ? "Apps that stay open" : "Apps to block").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: done).bold() } }
         }
-        .onAppear {
-            Lock.tidy()
-            #if DEBUG
-            SelfTest.run(m)
-            #endif
-        }
-        .fullScreenCover(isPresented: $m.focus) { FocusLockView(close: { m.leaveFocus() }) }
+        .onChange(of: pick) { Lock.setSelection($0, kind == "study" ? "study" : "apps") }
     }
 }
 
 #if DEBUG
-import DeviceActivity
-/// Only in test builds: checks that a lock starts, refuses to cancel when strict, and always ends.
+/// Only in test builds: walks through Focus Lock with an example student so the screens can be photographed.
 enum SelfTest {
     static func run(_ m: WebModel) {
-        guard UserDefaults.standard.bool(forKey: "selftest") else { return }
-        func say(_ s: String) { print("SELFTEST " + s); fflush(stdout) }
-        func booked() -> Bool { DeviceActivityCenter().activities.contains(Lock.activity) }
-        do {
-            try Lock.start(minutes: 25, strict: false)
-            say("start running=\(Lock.running) booked=\(booked()) minutes=\(Int((Lock.end!.timeIntervalSinceNow / 60).rounded()))")
-            Lock.cancel(); say("cancel running=\(Lock.running) booked=\(booked())")
-            try Lock.start(minutes: 15, strict: true); Lock.cancel(); say("strict-cancel-refused running=\(Lock.running) noDelete=\(Lock.store.application.denyAppRemoval == true)")
-            Lock.saved.set(Date().addingTimeInterval(-1).timeIntervalSince1970, forKey: "end"); Lock.tidy(); say("time-up running=\(Lock.running) booked=\(booked()) noDelete=\(Lock.store.application.denyAppRemoval == true)")
-        } catch { say("ERROR \(error)"); Lock.finish() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 22) { m.web.evaluateJavaScript("window.go?(go('focuslock'),'went'):'no go'") { r, e in say("page \(String(describing: r)) \(String(describing: e))") } }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 26) { say("native screen open=\(m.focus)") }
+        guard UserDefaults.standard.bool(forKey: "shots") else { return }
+        let clean = "document.querySelectorAll('.lg-ov,#lgOv,#pmTour,.sfm-ov,#pmPlus,#sfNudgeAsk,#sfOutBar').forEach(function(e){e.remove()});document.body.style.overflow='';"
+        let fake = "function N(o){window.__sfIos=Object.assign(window.__sfIos||{},o);document.getElementById('sfFl2').contentWindow.flIOS()};var D=document.getElementById('sfFl2').contentWindow.document;"
+        func at(_ t: Double, _ js: String) { DispatchQueue.main.asyncAfter(deadline: .now() + t) { m.web.evaluateJavaScript(js + ";1") { r, e in print("SELFTEST \(Int(t)) \(e.map { String(describing: $0).prefix(300) } ?? "ok")"); fflush(stdout) } } }
+        at(14, "localStorage.setItem('studyflow-data',JSON.stringify({profile:{name:'Maya',onboarded:true,role:'student',grade:'Class 10',board:'Cambridge IGCSE',level:'Class 10',subjects:['Maths','Business Studies','Biology','ICT'],goal:45,starterBuilt:Date.now()}}));localStorage.setItem('sf-ob3','1');location.href='/?open=1'")
+        at(34, clean + "go('focuslock')")
+        at(36, clean)                                                   // setup screen, photographed at 38
+        at(40, fake + "N({ok:true,count:4})")                           // focus, at 46
+        at(48, fake + "D.querySelector('[data-sheet=time]').click()")   // session sheet, at 50
+        at(52, fake + "D.querySelector('#sheet [data-close]').click();D.defaultView.localStorage.setItem('fl-run',JSON.stringify({mins:45,subj:'Maths',snd:'Off',start:Date.now()-826e3,end:Date.now()+1874e3,b0:0}));N({ok:true,until:Date.now()+1874e3,blocks:3})") // running, at 54
     }
 }
 #endif
