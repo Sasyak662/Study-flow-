@@ -563,7 +563,7 @@ html,body{height:100%;margin:0;padding:0!important;overflow:hidden;background:#0
 @media (max-height:600px){.f9 .h9 .hi{display:none}.f9 .h9 h1{font-size:22px!important;line-height:1.15!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#run{overflow-y:auto!important}}
 @media (max-height:470px){.f9 .h9{padding-top:0!important;padding-bottom:0!important}.f9 .foot{padding-top:4px!important}#run{zoom:.85}}
 @media (max-height:380px){.f9 .aura-wrap{zoom:.8}#run{zoom:.72}}
-</style><div class="wrap">
+html.ios [data-j=limits],html.ios [data-j=sched]{display:none}</style><div class="wrap">
 <div class="phone" id="ph">
   <div class="nav" id="nav">
 
@@ -669,6 +669,14 @@ html,body{height:100%;margin:0;padding:0!important;overflow:hidden;background:#0
 <script>(function(){try{var p=parent.getComputedStyle(parent.document.documentElement);["--sat","--sab"].forEach(function(k){var v=p.getPropertyValue(k);if(v)document.documentElement.style.setProperty(k,v)})}catch(e){}})();</script><script>(function(){
 var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
 var N=window.SFNative||(parent&&parent.SFNative)||null;
+/* iPhone app: the same page, but blocking is done by Apple's Screen Time. The app keeps parent.__sfIos up to date. */
+var IOS=null;try{IOS=parent&&parent.SFiOS?parent:null}catch(e){}
+function is(){return IOS.__sfIos||(IOS.__sfIos={})}
+function post(o){try{IOS.webkit.messageHandlers.sf.postMessage(JSON.stringify(o))}catch(e){}}
+if(IOS){document.documentElement.classList.add('ios');N={permState:function(){return JSON.stringify({screen:!!is().ok,blocks:is().blocks||0})},openPerm:function(){post({a:'perm'})},
+ lockInfo:function(){return JSON.stringify({until:is().until||0,strict:!!is().strict,pause:is().pause||0})},
+ startBlockNames:function(m,j,st){is().until=Date.now()+m*6e4;is().strict=st;is().pause=0;is().blocks=0;post({a:'start',m:m,strict:st,all:!!ST.homeb})},
+ stopBlock:function(){is().until=0;post({a:'stop'})},pauseBlock:function(m){is().pause=Date.now()+m*6e4;post({a:'pause',m:m})},endPause:function(){is().pause=0;post({a:'resume'})}}}
 var P0=function(){try{return parent&&parent!==window?parent:null}catch(e){return null}}();
 function J(s,d){try{return JSON.parse(s)}catch(e){return d}}
 function L(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
@@ -707,8 +715,8 @@ if(!ST.study&&apps().length){ST.study=apps().filter(function(a){return !essentia
 if(!ST.study)ST.study=[];
 function studyOK(a){return ST.study.indexOf(a.pkg)>=0}
 function studyBlocks(){return apps().filter(function(a){return !essential(a)&&!studyOK(a)})}
-function blockedApps(){return apps().filter(function(a){return a.on})}
-function appsSum(){if(ST.homeb){$('#appsSum').textContent='Everything but your study apps';return}var n=blockedApps().length;$('#appsSum').textContent=n?n+(n===1?' app':' apps'):'No apps chosen'}
+function blockedApps(){if(IOS)return Array.apply(null,Array(is().count||0)).map(function(){return{pkg:'ios',on:true}});return apps().filter(function(a){return a.on})}
+function appsSum(){if(ST.homeb){$('#appsSum').textContent='Everything but your study apps';return}var n=blockedApps().length;if(IOS&&is().cats){$('#appsSum').textContent='Your chosen apps';return}if(IOS&&!n){$('#appsSum').textContent='The apps you choose';return}$('#appsSum').textContent=n?n+(n===1?' app':' apps'):'No apps chosen'}
 /* ---- focus page ---- */
 function renderFocus(){var h=new Date().getHours();$('#hiT').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
  var nm=(profile().name||'').trim().split(/\s+/)[0];$('#s-focus h1').textContent=nm||'Ready to focus';
@@ -729,11 +737,11 @@ function ask(title,body,yes,f){ask.f=f;sheet('<h2>'+esc(title)+'</h2><p style="c
 function ico(n){return '<svg class="i" viewBox="0 0 24 24"><use href="#'+n+'"/></svg>'}
 function tog(k,on){return '<span class="tog'+(on?' on':'')+'" role="switch" tabindex="0" aria-checked="'+!!on+'" data-t="'+k+'"></span>'}
 var SH={
- opts:function(){return '<h2>Focus settings</h2>'+[['strict','i-lock',GRAD[0],'Strict mode','No pausing or ending early'],['float','i-bolt',GRAD[1],'Floating timer','Time left, on top of every app'],['homeb','i-school',GRAD[3],'Study apps only','Every app is blocked except your study apps. Calls, messages, clock and payments still work.'],['guard','i-shield',GRAD[4],'Uninstall protection','StudyStarX can’t be removed during focus'+(isPlus()?'':' <span class="pl">PLUS</span>')]].map(function(o){var on=o[0]==='guard'?!!(N&&N.guardOn&&N.guardOn()):ST[o[0]];return '<div class="opt"><span class="ic" style="background:linear-gradient(150deg,'+o[2]+')">'+ico(o[1])+'</span><div><b>'+o[3]+'</b><span>'+o[4]+'</span></div>'+tog(o[0],on)+'</div>'}).join('')+'<button class="row8" data-rep><b>Blocking not working right?</b><span>Send a report ›</span></button><div style="height:12px"></div><button class="btn" data-close>Done</button>'},
+ opts:function(){return '<h2>Focus settings</h2>'+[['strict','i-lock',GRAD[0],'Strict mode',IOS?'No pausing, ending early or deleting apps':'No pausing or ending early'],['float','i-bolt',GRAD[1],'Floating timer','Time left, on top of every app'],['homeb','i-school',GRAD[3],'Study apps only',IOS?'Every app is blocked except the ones you allow':'Every app is blocked except your study apps. Calls, messages, clock and payments still work.'],['guard','i-shield',GRAD[4],'Uninstall protection','StudyStarX can’t be removed during focus'+(isPlus()?'':' <span class="pl">PLUS</span>')]].filter(function(o){return !IOS||o[0]==='strict'||o[0]==='homeb'}).map(function(o){var on=o[0]==='guard'?!!(N&&N.guardOn&&N.guardOn()):ST[o[0]];return '<div class="opt"><span class="ic" style="background:linear-gradient(150deg,'+o[2]+')">'+ico(o[1])+'</span><div><b>'+o[3]+'</b><span>'+o[4]+'</span></div>'+tog(o[0],on)+'</div>'}).join('')+(IOS?'':'<button class="row8" data-rep><b>Blocking not working right?</b><span>Send a report ›</span></button>')+'<div style="height:12px"></div><button class="btn" data-close>Done</button>'},
  apps:function(){var a=apps();return '<h2>Blocked apps</h2><p style="color:var(--mut);font-size:13px;margin:0 0 6px">'+(a.some(function(x){return x.mins})?'Sorted by how much you used them this week.':'Choose the apps that distract you.')+'</p>'+a.map(function(x,i){return '<div class="sd">'+tile(x.label,x.pkg)+'<div style="min-width:0"><b style="font-size:14.5px;font-weight:600">'+esc(x.label)+'</b><span style="display:block;color:var(--mut);font-size:12.5px">'+(x.mins?hm(x.mins)+' this week':'&nbsp;')+'</span></div><div class="seg"><button class="r'+(x.on?' on':'')+'" data-ap="'+i+'" data-v="b">Block</button><button class="'+(x.on?'':'on')+'" data-ap="'+i+'" data-v="a">Allow</button></div></div>'}).join('')+'<div style="height:12px"></div><button class="btn" data-close>Done</button>'},
  study:function(){var a=apps().filter(function(x){return !essential(x)}).slice().sort(function(x,y){return (studyOK(y)?1:0)-(studyOK(x)?1:0)||(x.label>y.label?1:-1)});return '<h2>Study apps</h2><p style="color:var(--mut);font-size:13px;margin:0 0 6px">These stay open during focus. Every other app is blocked. Calls, messages, clock and payment apps always work.</p>'+a.map(function(x){var ok=studyOK(x);return '<div class="sd">'+tile(x.label,x.pkg)+'<div style="min-width:0"><b style="font-size:14.5px;font-weight:600">'+esc(x.label)+'</b></div><div class="seg"><button class="'+(ok?'on':'')+'" data-sa="'+esc(x.pkg)+'" data-v="a">Allow</button><button class="r'+(ok?'':' on')+'" data-sa="'+esc(x.pkg)+'" data-v="b">Block</button></div></div>'}).join('')+'<div style="height:12px"></div><button class="btn" data-close>Done</button>'},
  sound:function(){return '<h2>Focus sounds</h2><div class="snd">'+[['Rain','i-rain'],['Lofi','i-music'],['Ocean','i-wave'],['White noise','i-wave'],['Library','i-school'],['Off','i-x']].map(function(s){return '<button data-snd="'+s[0]+'" class="'+(ST.snd===s[0]?'on':'')+'">'+ico(s[1])+s[0]+'</button>'}).join('')+'</div><div style="height:8px"></div><button class="btn" data-close>Done</button>'},
- time:function(){return '<h2>Set up your session</h2><div class="lab8">How long?</div><div class="tsel">'+[25,45,60,90].map(function(m){return '<button data-m="'+m+'" class="'+(ST.mins===m?'on':'')+'">'+(m<60?m+'m':m===60?'1h':'1h 30')+'</button>'}).join('')+'</div><div class="lab8">Subject</div><div class="ssel">'+subjects().map(function(x){return '<button data-sj="'+esc(x)+'" class="'+(ST.subj===x?'on':'')+'">'+esc(x)+'</button>'}).join('')+'</div>'+(ST.homeb?'<button class="row8" data-sheet="study"><b>Study apps allowed</b><span>'+ST.study.length+' ›</span></button>':'<button class="row8" data-sheet="apps"><b>Blocked apps</b><span>'+(function(n){return n?n+(n===1?' app':' apps'):'None'})(blockedApps().length)+' ›</span></button>')+'<button class="row8" data-sheet="sound"><b>Focus sound</b><span>'+esc(ST.snd)+' ›</span></button><div style="height:12px"></div><button class="btn" data-close>Done</button>'},
+ time:function(){return '<h2>Set up your session</h2><div class="lab8">How long?</div><div class="tsel">'+[25,45,60,90].map(function(m){return '<button data-m="'+m+'" class="'+(ST.mins===m?'on':'')+'">'+(m<60?m+'m':m===60?'1h':'1h 30')+'</button>'}).join('')+'</div><div class="lab8">Subject</div><div class="ssel">'+subjects().map(function(x){return '<button data-sj="'+esc(x)+'" class="'+(ST.subj===x?'on':'')+'">'+esc(x)+'</button>'}).join('')+'</div>'+(ST.homeb?'<button class="row8" data-sheet="study"><b>Study apps allowed</b><span>'+(IOS?(is().study||0):ST.study.length)+' ›</span></button>':'<button class="row8" data-sheet="apps"><b>Blocked apps</b><span>'+(function(n){return n?n+(n===1?' app':' apps'):'None'})(blockedApps().length)+' ›</span></button>')+'<button class="row8" data-sheet="sound"><b>Focus sound</b><span>'+esc(ST.snd)+' ›</span></button><div style="height:12px"></div><button class="btn" data-close>Done</button>'},
  limit:function(){var a=apps(),lim=limits();return '<h2>Add a daily limit</h2><p style="color:var(--mut);font-size:13px;margin:0 0 6px">When the time is used up, the app is blocked until midnight.</p>'+a.filter(function(x){return !(x.pkg in lim)}).slice(0,30).map(function(x){return '<div class="sd">'+tile(x.label,x.pkg)+'<div style="min-width:0"><b style="font-size:14.5px;font-weight:600">'+esc(x.label)+'</b></div><div class="seg">'+[15,30,60,120].map(function(m){return '<button data-lim="'+x.pkg+'" data-lm="'+m+'">'+(m<60?m+'m':m/60+'h')+'</button>'}).join('')+'</div></div>'}).join('')+'<div style="height:12px"></div><button class="btn" data-close>Done</button>'},
  limEdit:function(pkg){var a=apps().filter(function(x){return x.pkg===pkg})[0]||{label:pkg},lim=limits();return '<h2>'+esc(a.label)+'</h2><div class="lab8">Daily limit</div><div class="tsel">'+[15,30,60,120].map(function(m){return '<button data-lim="'+pkg+'" data-lm="'+m+'" class="'+(lim[pkg]===m?'on':'')+'">'+(m<60?m+'m':m/60+'h')+'</button>'}).join('')+'</div><button class="row8" data-limdel="'+pkg+'"><b style="color:var(--red)">Remove limit</b></button><div style="height:12px"></div><button class="btn" data-close>Done</button>'},
  sched:function(i){var s=i!=null?scheds()[i]:{n:'My schedule',s:16*60,e:18*60,d:[1,2,3,4,5],all:false,apps:blockedApps().map(function(a){return a.pkg})};var t=function(m){return('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2)};
@@ -776,10 +784,11 @@ var PERM=[['usage','Usage access','Lets StudyStarX see which app is open'],['ove
 function perms(){return N&&N.permState?J(N.permState(),{}):{}}
 /* build 56+: 'Pause blocked videos' switch, so a blocked app's video in a pop-up window gets paused (the window itself still moves, resizes and closes) */
 try{if('media' in perms())PERM.push(['media','Pause blocked videos','If a blocked app is open in a pop-up window, its video stays paused. StudyStarX never reads your notifications.'])}catch(e){}
+if(IOS){PERM=[['screen','Screen Time','Lets StudyStarX block the apps you choose']];$('#permN').parentNode.textContent='One switch. A few seconds.';$$('#s-setup .i').forEach(function(x){var u=x.querySelector('use');if(u&&u.getAttribute('href')==='#i-shield')x.nextElementSibling.textContent='StudyStarX can’t see which apps you choose or what you do in them.'})}
 function nextPerm(){var p=perms();for(var i=0;i<PERM.length;i++)if(!p[PERM[i][0]]&&!(PERM[i][0]==='media'&&(missed.media||0)>=3))return PERM[i];return null}
 var missed={},asked=null;
 function renderPerm(){var p=perms(),n=nextPerm();$('#pl').innerHTML=PERM.map(function(x,i){var d=p[x[0]],now=n&&n[0]===x[0],w=missed[x[0]]&&!d;return '<div class="pi'+(d?' done':'')+(now?' now':'')+'"><span class="st">'+(d?ico('i-check'):(i+1))+'</span><div><b>'+x[1]+'</b><span'+(w?' class="warn"':'')+'>'+(w?((x[0]==='acc'||x[0]==='media')?'Still off. If it said “Restricted setting”: tap below, then ⋮ (top right) → Allow restricted settings, then try again.':'Still off. Tap below and we’ll show you again.'):d?'On':x[2])+'</span></div></div>'}).join('');
- $$('#prog i').forEach(function(x,i){if(!PERM[i]){x.style.display='none';return}x.classList.toggle('on',!!p[PERM[i][0]])});var pn=$('#permN');if(pn)pn.textContent=PERM.length===4?'Four':'Three';$('#permGo').textContent=n?'Turn on '+n[1].toLowerCase():'Start focus'}
+ $$('#prog i').forEach(function(x,i){if(!PERM[i]){x.style.display='none';return}x.classList.toggle('on',!!p[PERM[i][0]])});var pn=$('#permN');if(pn)pn.textContent=PERM.length===4?'Four':'Three';$('#permGo').textContent=n?(IOS?'Allow Screen Time':'Turn on '+n[1].toLowerCase()):'Start focus'}
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;APPS=null;if(!$('#s-setup').hidden){if(asked){var p=perms();if(!p[asked])missed[asked]=(missed[asked]||0)+1;else toast(PERM.filter(function(x){return x[0]===asked})[0][1]+' is on');asked=null}renderPerm();if(!nextPerm()){show('focus');toast('All set. Start your first session.')}}else if(!$('#s-limits').hidden)renderLims();syncRun()});
 /* ---- session ---- */
 var timer=null,info=null,startBlocks=0;
@@ -791,7 +800,8 @@ function tick(){if(!info||!(info.until>Date.now())){clearInterval(timer);var R=L
  var p=perms();var ns=Math.max(0,(p.blocks||0)-(R.b0||0));$('#stopped').textContent=ns;$('#stoppedW').textContent=ns===1?'app':'apps';$('#runSnd').textContent=R.snd||ST.snd}
 function start(){var n=nextPerm();if(N&&n){show('setup');renderPerm();return}
  if(!N){toast('Focus Lock works in the StudyStarX Android app');return}
- var bl=blockedApps();if(!bl.length&&!ST.homeb){sheet(SH.apps());toast('Choose at least one app to block');return}
+ var bl=blockedApps();if(IOS&&!bl.length&&!ST.homeb){post({a:'pick',k:'apps'});return}
+ if(!bl.length&&!ST.homeb){sheet(SH.apps());toast('Choose at least one app to block');return}
  var names=ST.homeb?studyBlocks().map(function(a){return a.pkg}):bl.map(function(a){return a.pkg});
  if(ST.strict&&!start.ok){ask('Start strict mode?','You won’t be able to pause or end this session for '+ST.mins+' minutes.','Start focus',function(){start.ok=1;start();start.ok=0});return}
  N.startBlockNames(ST.mins,JSON.stringify(names),!!ST.strict);
@@ -799,7 +809,7 @@ function start(){var n=nextPerm();if(N&&n){show('setup');renderPerm();return}
  if(signedIn())api('/api/league',{action:'focus',mins:ST.mins,subj:ST.subj});
  try{if(N.askGuard&&ST.guard&&!N.guardOn())N.askGuard()}catch(e){}
  syncRun()}
-function finish(done){var R=L('fl-run',null);if(!R)return;S('fl-run',null);var m=Math.max(1,Math.round(((done?R.end:Date.now())-R.start)/60e3));
+function finish(done){var R=L('fl-run',null);if(!R)return;clearInterval(timer);info=null;S('fl-run',null);var m=Math.max(1,Math.round(((done?R.end:Date.now())-R.start)/60e3));
  HIST.push({d:day(),m:m,s:R.subj,x:Math.max(0,(perms().blocks||0)-(R.b0||0))});HIST=HIST.slice(-400);S('fl-hist',HIST);
  try{P0&&P0.sfLeaguePts&&P0.sfLeaguePts(Math.min(60,m))}catch(e){}
  if(signedIn())api('/api/league',{action:'unfocus'});
@@ -831,7 +841,7 @@ function win(timeUp){gameOver=true;clearInterval(spawnT);$$('#sky .fs').forEach(
 document.addEventListener('click',function(e){var t=e.target,b;
  if(t.closest('[data-back]')){try{P0.go('dashboard')}catch(er){history.back()}return}
  if((b=t.closest('[data-j]'))){var j=b.dataset.j;if(j==='run'){start();return}show(j);return}
- if((b=t.closest('[data-sheet]'))){sheet(SH[b.dataset.sheet]());return}
+ if((b=t.closest('[data-sheet]'))){if(IOS&&/^(apps|study)$/.test(b.dataset.sheet)){post({a:'pick',k:b.dataset.sheet});return}sheet(SH[b.dataset.sheet]());return}
  if(t.closest('[data-close]')||t===$('#dim')){closeSheet();renderFocus();return}
  if(t.closest('[data-rep]')){closeSheet();try{(P0&&P0.document.querySelector('.fzReport')||{click:function(){N&&N.shareLockReport&&N.shareLockReport()}}).click()}catch(er){N&&N.shareLockReport&&N.shareLockReport()}return}
  if((b=t.closest('[data-m]'))){ST.mins=+b.dataset.m;save();$$('[data-m]').forEach(function(c){c.classList.toggle('on',c===b)});$('#bigT').textContent=fmt(ST.mins*60);return}
@@ -853,12 +863,12 @@ document.addEventListener('click',function(e){var t=e.target,b;
   if(k==='scAll'){b.classList.toggle('on');return}
   if(/^sc\d+$/.test(k)){var a3=scheds(),i3=+k.slice(2);a3[i3].off=!a3[i3].off;setScheds(a3);b.classList.toggle('on',!a3[i3].off);return}
   if(k==='guard'){if(!isPlus()){needPlus('Uninstall protection');return}if(N&&N.guardOn&&N.guardOn()){N.removeGuard&&N.removeGuard()}else N&&N.askGuard&&N.askGuard();closeSheet();return}
-  ST[k]=!ST[k];save();if(k==='float'&&N&&N.setPill)N.setPill(!!ST.float);b.classList.toggle('on',!!ST[k]);b.setAttribute('aria-checked',!!ST[k]);if(k==='homeb'){appsSum();if(ST.homeb)setTimeout(function(){sheet(SH.study())},250)}return}
+  ST[k]=!ST[k];save();if(k==='float'&&N&&N.setPill)N.setPill(!!ST.float);b.classList.toggle('on',!!ST[k]);b.setAttribute('aria-checked',!!ST[k]);if(k==='homeb'){appsSum();if(ST.homeb)setTimeout(function(){IOS?post({a:'pick',k:'study'}):sheet(SH.study())},250)}return}
  if(t.closest('.add')){if(t.closest('#s-limits')){sheet(SH.limit());return}if(!isPlus()){needPlus('Focus Lock schedules');return}sheet(SH.sched(null));return}
  if(t.closest('[data-go=start]')||t.closest('#permGo')&&!nextPerm()){start();return}
  if(t.closest('#permGo')){var n=nextPerm();asked=n[0];N&&N.openPerm&&N.openPerm((n[0]==='acc'||n[0]==='media')&&missed[n[0]]&&!missed[n[0]+'Info']&&(missed[n[0]+'Info']=1)?'appinfo':n[0]);return}
  if(t.closest('#pauseB')){if(info&&info.strict){toast('Strict mode is on. Keep going!');return}if(info&&info.pause>Date.now()){N.endPause&&N.endPause();toast('Back to focus')}else{N.pauseBlock&&N.pauseBlock(5);toast('5-minute break. Blocking comes back by itself.')}setTimeout(syncRun,300);return}
- if(t.closest('#leave')){N&&N.leaveApp?N.leaveApp():toast('Press Home — the timer stays at the top');return}
+ if(t.closest('#leave')){N&&N.leaveApp?N.leaveApp():toast(IOS?'Swipe up to leave. Blocking stays on.':'Press Home — the timer stays at the top');return}
  if(t.closest('#endB')){if(info&&info.strict)return;ask('End this session?','Your focus time so far is saved.','End session',function(){N.stopBlock&&N.stopBlock();finish(false)});return}
  if((b=t.closest('[data-yes]'))){closeSheet();var f=ask.f;ask.f=null;f&&f();return}
  if((b=t.closest('.fs'))){catchStar(b);return}
@@ -867,6 +877,8 @@ document.addEventListener('click',function(e){var t=e.target,b;
 });
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=switch]')){e.preventDefault();e.target.click()}});
 (function(){var h=new Date().getHours(),ph=document.getElementById('ph');if(h>=5&&h<12)ph.classList.add('morning');else if(h>=21||h<5)ph.classList.add('night')})();
+if(IOS)window.flIOS=function(){var e=is().err;is().err='';if(!$('#s-setup').hidden){if(!nextPerm()){show('focus');toast('All set. Start your first session.')}else{if(asked)missed[asked]=1;renderPerm()}}
+ if(e){S('fl-run',null);toast(e)}appsSum();if(!$('#dim').hidden&&/Set up your session/.test($('#sheet').textContent))sheet(SH.time());syncRun()};
 window.flShow=show;window.flSync=syncRun;
 show(N&&nextPerm()?'setup':'focus');if(N&&nextPerm())renderPerm();renderFocus();syncRun();
 })();
