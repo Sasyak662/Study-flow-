@@ -57,7 +57,7 @@ async function learn(model, status, j) {
 // Same as fetch() for one model. opt.wait: longest wait for a turn. opt.reserve: places in each minute left for others.
 async function gfetch(model, init, opt) {
   const w = await turn(model, opt && opt.wait, opt && opt.reserve);
-  if (w) { const j = { error: { status: 'WAIT_TURN', message: 'waiting for a free place (' + Math.ceil(w / 1000) + 's)' } }; return { ok: false, status: 429, gated: true, json: async () => j }; }
+  if (w) { const j = { error: { status: 'WAIT_TURN', waitMs: w, message: 'waiting for a free place (' + Math.ceil(w / 1000) + 's)' } }; return { ok: false, status: 429, gated: true, json: async () => j }; }
   const r = await fetch(URL_(model), init);
   if (r.ok) return r;
   const j = await r.json().catch(() => ({}));

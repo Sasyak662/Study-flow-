@@ -97,6 +97,7 @@ async function starter(req, res, body, ctx) {
       : ' Make a quiz: {"title":"short quiz title","topic":"topic name","questions":[{"q":"question","options":["","","",""],"answer":"the correct option, copied exactly","correct":0,"why":"one short sentence that proves it"}]}. Exactly 9 questions on ONE important topic. Exactly 4 different options, only one correct; no "all of these" and no letters in front. "correct" is the position (0 to 3) of "answer". Work each answer out before you write it.');
     const user = 'Subject: ' + sub + '\nStudent: ' + lv + (syl ? (syl.subject ? '\nFull subject name: ' + clip(syl.subject, 100) : '') + '\nOfficial topics for this grade (stay inside these): ' + clip((syl.topics || []).join('; '), 900) + (syl.avoid ? '\nDo NOT ask about: ' + clip(syl.avoid, 200) : '') + (syl.language ? '\nLanguage of the questions: ' + clip(syl.language, 40) : '') : '') + (sc ? '\nWrite every question, option and explanation in the real letters of this language, never in English letters.' : '') + (topics.length ? '\nPick a DIFFERENT topic from: ' + topics.join('; ') : '');
     const got = [], seen = new Set(); let title = '', topic = ''; const why = [];
+    let freeIn = 1e9;
     for (const [i, [model, key]] of models.entries()) {
       if (got.length >= ok || left() < 9000) break;
       // the first tries go only if there is room now; the later ones wait for a free place
@@ -107,7 +108,7 @@ async function starter(req, res, body, ctx) {
           body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' } } }) }, { wait, reserve: 3 });
         const j = await r.json().catch(() => ({}));
         const um = j.usageMetadata; if (um) { const p = prices(String(j.modelVersion || model)); const paise = Math.max(1, Math.ceil(((Number(um.promptTokenCount) || 0) * p[0] + ((Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0)) * p[1]) / 1e6 * 9000)); const tot = Number(await S.cmd('INCRBY', month, paise)) || 0; if (tot === paise) await S.cmd('EXPIRE', month, 3456000); }
-        if (r.gated) continue;
+        if (r.gated) { freeIn = Math.min(freeIn, j.error.waitMs); continue; }
         if (!r.ok) { const q = JSON.stringify((j.error && j.error.details) || '').match(/"quotaId":"([^"]+)"(?:.*?"quotaValue":"([^"]+)")?/); why.push(model + ' HTTP ' + r.status + ' ' + (q ? q[1] + ' ' + (q[2] || '') : clip(j.error && j.error.message, 80))); continue; }
         const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
         const o = items(text, cards ? 'cards' : 'questions'), before = got.length;
@@ -117,6 +118,8 @@ async function starter(req, res, body, ctx) {
       } catch (e) { why.push(model + ' ' + (e.name === 'AbortError' ? 'took too long' : clip(e.message, 80))); } finally { clearTimeout(timer); }
     }
     if (why.length) S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' starter ' + sub + ': ' + why.join(' | ').slice(0, 260)).then(() => S.cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
+    // every place in this minute is taken: say when the next one is free, and the app asks again by itself
+    if (got.length < (cards ? 6 : 5) && freeIn < 70000) return done(503, { retryIn: Math.ceil(freeIn / 1000) + 1, error: 'Many quizzes are being made right now. This one is next.' });
     if (got.length < (cards ? 6 : 5)) return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' });
     const out = cards ? { cards: got } : { title: title || sub + ' quiz ' + (n + 1), topic: topic || sub, questions: got };
     await S.cmd('SET', me, JSON.stringify(out), 'EX', 31536000);
