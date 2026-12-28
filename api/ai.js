@@ -578,6 +578,7 @@ module.exports = async function handler(req, res) {
       // keep the last few failures (no student data) so /api/ai?ping=1 can show what went wrong
       try { await S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' ' + (body.purpose || 'chat') + ' ' + String(json?.modelVersion || '') + ' HTTP ' + r.status + ' ' + msg.slice(0, 140)); await S.cmd('LTRIM', 'sf:aierr', 0, 19); } catch (e) {}
       if (r.status === 429) return send(res, 429, { error: 'The AI is busy right now (quota reached). Please try again shortly.' });
+      if (r.status === 402) return send(res, 503, { error: 'The AI is taking a short break. Please try again later. Your notes, quizzes and saved lessons still work.' }); // the prepaid Google credit has run out
       if (r.status === 400 && /API key/i.test(msg)) return send(res, 502, { error: 'The AI service is not set up correctly on the server yet.' });
       if (r.status === 401 || r.status === 403) return send(res, 502, { error: 'The AI service is not set up correctly on the server yet.' });
       return send(res, 502, { error: 'The AI service had a problem. Please try again.' });

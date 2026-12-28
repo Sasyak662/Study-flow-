@@ -4,7 +4,7 @@
 //  - 503 (Google is busy): that model is left alone for a few seconds.
 //  - 404 (model retired): that model is not asked again for some hours.
 const S = require('./_store.js');
-const V = 'sf:g1:'; // change this name to forget the learned limits (for example after moving to a bigger Google plan)
+const V = 'sf:g2:'; // change this name to forget the learned limits (for example after moving to a bigger Google plan)
 const URL_ = m => 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent';
 const SSE = m => URL_(m).replace(':generateContent', ':streamGenerateContent?alt=sse');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -45,14 +45,14 @@ async function learn(model, status, j) {
     cool = Math.min(65000, Math.max(2000, (parseFloat(ri) || 20) * 1000));
     for (const x of Array.isArray(d) ? d : []) for (const v of (x && x.violations) || []) {
       const id = String(v.quotaId || ''), n = Number(v.quotaValue);
-      if (v.quotaValue != null && n === 0) cool = 6 * 3600e3; // not included in this Google plan
+      if (v.quotaValue != null && n === 0) cool = 3600e3; // not included in this Google plan
       else if (/PerDay/i.test(id)) cool = Math.max(cool, 3600e3); // today's share is used up: look again in an hour
       else if (/Request/i.test(id) && /PerMinute/i.test(id) && n > 0) limit = n;
     }
   } else return;
   if (!S.configured()) return;
   try {
-    if (limit) await S.cmd('SET', V + 'lim:' + model, limit, 'EX', 86400);
+    if (limit) await S.cmd('SET', V + 'lim:' + model, limit, 'EX', 3600); // forgotten after an hour, so a bigger Google plan is used by itself soon after it starts
     await S.cmd('SET', V + 'cool:' + model, status, 'PX', Math.round(cool));
   } catch (e) {}
 }
