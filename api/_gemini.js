@@ -6,6 +6,7 @@
 const S = require('./_store.js');
 const V = 'sf:g1:'; // change this name to forget the learned limits (for example after moving to a bigger Google plan)
 const URL_ = m => 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent';
+const SSE = m => URL_(m).replace(':generateContent', ':streamGenerateContent?alt=sse');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Returns 0 when the call may go now (and counts it), or how many milliseconds to wait.
 const GATE = `local c=redis.call('PTTL',KEYS[1]) if c>0 then return c end
@@ -59,10 +60,29 @@ async function learn(model, status, j) {
 async function gfetch(model, init, opt) {
   const w = await turn(model, opt && opt.wait, opt && opt.reserve);
   if (w) { const j = { error: { status: 'WAIT_TURN', waitMs: w, message: 'waiting for a free place (' + Math.ceil(w / 1000) + 's)' } }; return { ok: false, status: 429, gated: true, json: async () => j }; }
-  const r = await fetch(URL_(model), init);
+  if (opt && opt.go) opt.go(); // the wait is over, the question is sent now
+  const r = await fetch(opt && opt.sse ? SSE(model) : URL_(model), init);
   if (r.ok) return r;
   const j = await r.json().catch(() => ({}));
   await learn(model, r.status, j);
   return { ok: false, status: r.status, json: async () => j };
 }
-module.exports = { gfetch, turn };
+// Reads an answer that arrives in pieces and joins it into the same shape as a normal answer. onText gets each new piece.
+async function readSse(r, onText) {
+  const out = { candidates: [{ content: { parts: [] } }] }, c0 = out.candidates[0], dec = new TextDecoder(); let buf = '';
+  const line = l => {
+    if (!l.startsWith('data:')) return; let j; try { j = JSON.parse(l.slice(5)); } catch (e) { return; }
+    if (j.error) { const e = new Error(j.error.message || 'stream error'); e.status = j.error.code; throw e; }
+    if (j.usageMetadata) out.usageMetadata = j.usageMetadata;
+    if (j.modelVersion) out.modelVersion = j.modelVersion;
+    if (j.promptFeedback) out.promptFeedback = j.promptFeedback;
+    const c = j.candidates && j.candidates[0]; if (!c) return;
+    if (c.finishReason) c0.finishReason = c.finishReason;
+    if (c.groundingMetadata) c0.groundingMetadata = c.groundingMetadata;
+    for (const p of (c.content && c.content.parts) || []) { c0.content.parts.push(p); if (typeof p.text === 'string' && p.text && !p.thought) onText(p.text); }
+  };
+  for await (const ch of r.body) { buf += dec.decode(ch, { stream: true }); let i; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i).trim()); buf = buf.slice(i + 1); } }
+  line(buf.trim());
+  return out;
+}
+module.exports = { gfetch, turn, readSse };

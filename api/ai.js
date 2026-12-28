@@ -8,7 +8,7 @@
 
 const S = require('./_store.js');
 const { starter } = require('./_starter.js');
-const { gfetch } = require('./_gemini.js');
+const { gfetch, readSse } = require('./_gemini.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 // Free users use Gemini 3.1 Flash-Lite (fast, about 30% cheaper); Plus members and credit users get the smarter Gemini 3.5 Flash-Lite.
 const MARK_PROMPT = "You are a senior school examiner. A student sends photos of an exam question and their handwritten answer. Mark it exactly as the exam board would.\nSteps: 1) Read the question and the student's answer from the photos (transcribe handwriting carefully). 2) Find the marks available (usually shown like [6] or (4 marks)); if none is shown and none is given, choose the most likely total for this question type. 3) Mark against the board's marking points and command word (State = brief, Describe = what, Explain = why/how with reasons, Evaluate/Discuss = balanced judgement with a conclusion). Positive marking, no half marks, credit any correct wording and correct working (error carried forward). Only expect content from this level's syllabus.\nBe honest: this is an AI estimate, not an official mark. If the photos are not an exam question with a student's answer, or are too blurry to read, set \"readable\" to false and explain in \"problem\".\nWrite in plain text (no LaTeX, no markdown). Write powers as x^2 and use symbols such as ×, ÷, √, ≤, °.\nReturn ONLY JSON: {\"readable\":true,\"problem\":\"\",\"subject\":\"subject\",\"topic\":\"short topic\",\"question\":\"the question in one or two short sentences\",\"answer\":\"the student's answer as text (short)\",\"total\":integer,\"awarded\":integer,\"low\":integer,\"high\":integer,\"earned\":[\"each marking point the student got, short\"],\"lost\":[\"each marking point the student missed or got wrong, short and specific\"],\"improve\":[\"2-4 specific things to do next time\"],\"modelAnswer\":\"a full-mark answer, as a strong student would write it in the exam time\",\"tip\":\"one examiner tip for this command word\"}\nRules: low ≤ awarded ≤ high ≤ total; awarded equals the number of earned marking points for point-based questions.";
@@ -502,6 +502,9 @@ module.exports = async function handler(req, res) {
   // exam-paper questions are written in many small parallel pieces: the lightest thinking keeps each piece fast
   const quick = (paper && body.stage && body.stage !== 'plan') || lesson || viz || predict;
   const thinkFor = m => /gemini-(3|4)/.test(m) ? { thinkingLevel: quick ? 'minimal' : 'low' } : /2\.5/.test(m) ? { thinkingBudget: /pro/.test(m) ? 512 : 0 } : null;
+  // Google sends every answer in pieces. A stuck model is noticed when no first piece comes (not half a minute later), and an answer that is still being written is never cut off.
+  const sse = !viz, IDLE = 10000;
+  const firstMs = paper || predict ? 20000 : files.length || payload.tools ? 15000 : 8000; // longest wait for the first piece
   let turnWait = 0; // how long a call may wait for its place in Google's per-minute limit
   async function callModel(model, ms, useThinking, plain, noTools) {
     const p = JSON.parse(JSON.stringify(payload));
@@ -511,12 +514,17 @@ module.exports = async function handler(req, res) {
     const tc = useThinking ? thinkFor(model) : null;
     if (tc) p.generationConfig.thinkingConfig = tc;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms + turnWait);
+    const timer = setTimeout(() => ctrl.abort(), (sse ? Math.max(ms, Math.min(40000, left() - 3000)) : ms) + turnWait);
+    let first = null;
     try {
       const r = await gfetch(model, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(p), signal: ctrl.signal
-      }, { wait: turnWait, reserve: planNow === 'plus' ? 0 : 2 });
-      const json = await r.json().catch(() => ({}));
+      }, { wait: turnWait, reserve: planNow === 'plus' ? 0 : 2, sse, go: () => { if (sse) first = setTimeout(() => ctrl.abort(), firstMs); } });
+      let json;
+      if (sse && r.ok) {
+        try { json = await readSse(r, () => { clearTimeout(first); first = setTimeout(() => ctrl.abort(), IDLE); }); }
+        catch (e) { if (e.name === 'AbortError') throw e; return { r: { ok: false, status: e.status || 502 }, json: { error: { message: e.message } } }; }
+      } else json = await r.json().catch(() => ({}));
       if (!r.ok && r.status === 400 && tc && /think/i.test(json?.error?.message || '')) return callModel(model, ms, false, plain, noTools);
       // Some models reject (or return nothing for) the strict JSON reply mode: ask again in normal mode;
       // the app already reads JSON out of a normal reply.
@@ -531,7 +539,7 @@ module.exports = async function handler(req, res) {
         return callModel(model, ms, useThinking, plain, true);
       }
       return { r, json };
-    } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); clearTimeout(first); }
   }
   const FALLBACK = backupModel();
   try {
