@@ -59,12 +59,21 @@ async function learn(model, status, j) {
     await S.cmd('SET', V + 'cool:' + model, status, 'PX', Math.round(cool));
   } catch (e) {}
 }
+const noSearch = init => { const b = JSON.parse(init.body); b.tools = (b.tools || []).filter(t => !t.google_search); if (!b.tools.length) delete b.tools; return Object.assign({}, init, { body: JSON.stringify(b) }); };
 // Same as fetch() for one model. opt.wait: longest wait for a turn. opt.reserve: 0 for Plus; any other number leaves at least a third of each minute's places to Plus.
 async function gfetch(model, init, opt) {
   const w = await turn(model, opt && opt.wait, opt && opt.reserve);
   if (w) { const j = { error: { status: 'WAIT_TURN', waitMs: w, message: 'waiting for a free place (' + Math.ceil(w / 1000) + 's)' } }; return { ok: false, status: 429, gated: true, json: async () => j }; }
   if (opt && opt.go) opt.go(); // the wait is over, the question is sent now
-  const r = await fetch(opt && opt.sse ? SSE(model) : URL_(model), init);
+  // Google Search has its own small allowance. When that is used up, the same question is asked without the search,
+  // and the model itself is NOT marked as busy (that used to slow everybody down).
+  const url = opt && opt.sse ? SSE(model) : URL_(model), plain = /"google_search"/.test(String(init.body)) ? noSearch(init) : null;
+  let off = false; if (plain && S.configured()) try { off = !!(await S.cmd('GET', V + 'nosearch')); } catch (e) {}
+  let r = await fetch(url, off ? plain : init);
+  if (plain && !off && r.status === 429) {
+    if (S.configured()) await S.cmd('SET', V + 'nosearch', '1', 'EX', 1800).catch(() => {});
+    r = await fetch(url, plain);
+  }
   if (r.ok) { if (S.configured()) S.cmd('DEL', V + 'busy:' + model).catch(() => {}); return r; }
   const j = await r.json().catch(() => ({}));
   await learn(model, r.status, j);

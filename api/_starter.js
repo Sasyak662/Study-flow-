@@ -58,9 +58,12 @@ const fullName = (sub, lv) => /^gp$/i.test(sub) ? (/a level|grade 1[12]/i.test(l
 // Language subjects must really be written in their own letters: not "barse badal", and no English letters inside a word.
 const SCRIPT = [[/hindi|marathi|sanskrit|konkani|nepali/i, '\\u0900-\\u097f'], [/bengali|bangla|assamese/i, '\\u0980-\\u09ff'], [/punjabi|gurmukhi/i, '\\u0a00-\\u0a7f'], [/gujarati/i, '\\u0a80-\\u0aff'], [/odia|oriya/i, '\\u0b00-\\u0b7f'], [/tamil/i, '\\u0b80-\\u0bff'], [/telugu/i, '\\u0c00-\\u0c7f'], [/kannada/i, '\\u0c80-\\u0cff'], [/malayalam/i, '\\u0d00-\\u0d7f'], [/urdu/i, '\\u0600-\\u06ff']];
 const scriptOf = sub => { const x = /\bmusic|dance\b/i.test(sub) ? null : SCRIPT.find(y => y[0].test(sub)); return x ? x[1] : ''; };
+// a letter from another Indian or Arabic alphabet inside a word is a mistake of the AI
+const foreign = (t, sc) => SCRIPT.some((x, i) => x[1] !== sc && SCRIPT.findIndex(y => y[1] === x[1]) === i && new RegExp('(?![\\u0964\\u0965])[' + x[1] + ']').test(t));
 function inScript(v, sc) {
   if (!sc) return true;
   const t = v.q ? v.q + ' ' + v.options.join(' ') : v.f + ' ' + v.b;
+  if (foreign(t, sc)) return false;
   return new RegExp('[' + sc + ']').test(v.q ? v.options.join('') + v.q : v.f + v.b) && (t.match(new RegExp('[' + sc + ']', 'g')) || []).length > (t.match(/[a-z]/gi) || []).length && !new RegExp('[a-z][' + sc + ']|[' + sc + '][a-z]', 'i').test(t);
 }
 const COMMON = 'You write accurate, syllabus-aligned study material for school and college students. The subject may be ANY subject in the world (academic, language, arts, sport, religion, vocational, or a local or shortened name such as EVS, EVM, ICT, GP, SST, PE): first work out the real subject it means for this grade and board, then write ONLY about that subject. Never write general-knowledge or study-skills questions, and never refuse because a subject is unusual. Practical subjects (art, music, PE, dance) are asked about their terms, techniques, rules and famous works. If the subject is a language (Hindi, Telugu, Tamil, French, Arabic, Sanskrit...), test that language itself (words, grammar, usage, reading) in its own script; a first language at school is written fully in that language, a foreign language for beginners may ask in simple English. Plain text only: no LaTeX, no $ signs around maths, no backslashes; write x², √, ×, ÷, 3/4. Use the money and units of the student\'s own country. Only facts that are certainly true. Return ONLY JSON.';
@@ -73,6 +76,7 @@ async function starter(req, res, body, ctx) {
   const sc = scriptOf(sub), hash = poolKey(lv, sub).slice(6), K = x => (sc ? 'sf:pk2:' : 'sf:pk1:') + hash + ':' + x, me = K(cards ? 'c' : 'q' + n);
   const read = async k => { try { const v = await S.cmd('GET', k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
   let hit = await read(me);
+  if (hit && sc) { const k = cards ? 'cards' : 'questions', l = (hit[k] || []).filter(v => inScript(v, sc)); if (l.length < (hit[k] || []).length) hit = l.length >= 5 ? Object.assign({}, hit, { [k]: l }) : null; } // saved before the letters were checked this strictly
   if (hit) return send(res, 200, Object.assign({ cached: true }, hit));
   if (body.peek) return send(res, 200, { none: true });
   // one student makes it, the others who ask at the same moment wait for the same one
@@ -126,4 +130,4 @@ async function starter(req, res, body, ctx) {
     return done(200, out);
   } catch (e) { console.error('starter failed', e.message); return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' }); }
 }
-module.exports = { fullName, inScript, scriptOf, starter, items, question, card };
+module.exports = { foreign, fullName, inScript, scriptOf, starter, items, question, card };

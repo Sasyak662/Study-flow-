@@ -285,6 +285,7 @@ async function chapters(req, res, b) {
       const j = await r.json().catch(() => ({}));
       const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
       let list = []; try { const mm = text.match(/\[[\s\S]*\]/); list = cleanChapters(JSON.parse(mm ? mm[0] : text)); } catch (e) {}
+      if (!r.ok || list.length < 3) cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' chapters ' + subject + ' ' + m + ' HTTP ' + r.status + ' ' + String((j.error && j.error.message) || 'unreadable').slice(0, 90)).then(() => cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
       return { ok: r.ok, list };
     } catch (e) { return { ok: false, list: [] }; } finally { clearTimeout(timer); }
   }
