@@ -10,7 +10,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Returns 0 when the call may go now (and counts it), or how many milliseconds to wait.
 const GATE = `local c=redis.call('PTTL',KEYS[1]) if c>0 then return c end
 local l=tonumber(redis.call('GET',KEYS[2]) or '0') if l<=0 then return 0 end
-l=math.max(1,l-tonumber(ARGV[3])) local now=tonumber(ARGV[1])
+local r=tonumber(ARGV[3]) if r>0 then r=math.max(r,math.floor(l/3)) end -- a third of every minute is only for Plus
+l=math.max(1,l-r) local now=tonumber(ARGV[1])
 redis.call('ZREMRANGEBYSCORE',KEYS[3],0,now-61000)
 if redis.call('ZCARD',KEYS[3])<l then redis.call('ZADD',KEYS[3],now,ARGV[2]) redis.call('PEXPIRE',KEYS[3],62000) return 0 end
 local n=redis.call('ZCARD',KEYS[3]) local o=redis.call('ZRANGE',KEYS[3],n-l,n-l,'WITHSCORES')
@@ -54,7 +55,7 @@ async function learn(model, status, j) {
     await S.cmd('SET', V + 'cool:' + model, status, 'PX', Math.round(cool));
   } catch (e) {}
 }
-// Same as fetch() for one model. opt.wait: longest wait for a turn. opt.reserve: places in each minute left for others.
+// Same as fetch() for one model. opt.wait: longest wait for a turn. opt.reserve: 0 for Plus; any other number leaves at least a third of each minute's places to Plus.
 async function gfetch(model, init, opt) {
   const w = await turn(model, opt && opt.wait, opt && opt.reserve);
   if (w) { const j = { error: { status: 'WAIT_TURN', waitMs: w, message: 'waiting for a free place (' + Math.ceil(w / 1000) + 's)' } }; return { ok: false, status: 429, gated: true, json: async () => j }; }

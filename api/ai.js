@@ -540,7 +540,7 @@ module.exports = async function handler(req, res) {
     const primary = paper ? PAPER_MODEL : (lesson ? MODEL : MAIN);
     // the free model gets a short time limit: if it is busy, the main model answers straight away
     const note = m => S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' ' + (body.purpose || 'chat') + ' ' + m).then(() => S.cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
-    try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : (primary === FREE_MODEL && FREE_MODEL !== MODEL ? 12000 : 26000), true); } catch (e) { firstErr = e; note(primary + ' ' + (e.name === 'AbortError' ? 'took too long' : e.message).slice(0, 100)); }
+    try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : (primary === FREE_MODEL && FREE_MODEL !== MODEL ? 12000 : !body.purpose && !lesson ? 18000 : 26000), true); } catch (e) { firstErr = e; note(primary + ' ' + (e.name === 'AbortError' ? 'took too long' : e.message).slice(0, 100)); }
     if (out && !out.r.ok && !out.r.gated) note(primary + ' HTTP ' + out.r.status + ' ' + String(out.json?.error?.message || '').slice(0, 120));
     // If the stronger exam-paper model fails, the normal model takes over before the backup.
     if (paper && primary !== MODEL && (!out || !out.r.ok)) { try { const o2 = await callModel(MODEL, 22000, true); if (o2.r.ok) { out = o2; firstErr = null; } else if (!out) out = o2; } catch (e) {} }
@@ -548,8 +548,8 @@ module.exports = async function handler(req, res) {
     // A busy or briefly failing model is tried once more before switching to the backup model, so students rarely see an error.
     if (!paper && MAIN === MODEL && out && (out.r.status >= 500 || emptyOk(out))) { try { const again = await callModel(MAIN, 20000, true); if (again.r.ok && !emptyOk(again)) out = again; } catch (e) {} }
     let retry = !out || emptyOk(out) || out.r.status === 429 || out.r.status === 404 || out.r.status >= 500 || (out.r.status === 400 && !/API key/i.test(out.json?.error?.message || ''));
-    // If the free model is unavailable, the main model answers before the older backup is used.
-    if (retry && !paper && MAIN !== MODEL) { try { const o4 = await callModel(MODEL, 24000, true); if (o4.r.ok && !emptyOk(o4)) { out = o4; firstErr = null; retry = false; } else if (!out) out = o4; } catch (e) {} }
+    // If one of the two quick models is unavailable, the other one answers before the slower backup is used (for Plus too, so Plus never waits on the backup first).
+    if (retry && !paper && FREE_MODEL !== MODEL) { try { const o4 = await callModel(MAIN === MODEL ? FREE_MODEL : MODEL, MAIN === MODEL ? 14000 : 24000, true); if (o4.r.ok && !emptyOk(o4)) { out = o4; firstErr = null; retry = false; } else if (!out) out = o4; } catch (e) {} }
     if (retry && FALLBACK && FALLBACK !== MODEL) {
       console.error('Primary model failed', MODEL, firstErr ? firstErr.name : out.r.status, '- trying', FALLBACK);
       try { out = await callModel(FALLBACK, predict ? Math.max(4000, left() - 2000) : 28000, true); } catch (e) { if (!out) throw e; }
