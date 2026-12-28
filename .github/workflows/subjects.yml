@@ -1,8 +1,9 @@
-name: dbg
+name: all
 on: { push: { branches: [test-subjects] } }
 jobs:
-  t:
+  students:
     runs-on: ubuntu-latest
+    strategy: { fail-fast: false, max-parallel: 8, matrix: { j: [0,1,2,3,4,5,6,7] } }
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null 2>&1; python t/dbg.py
+      - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null 2>&1; J=${{ matrix.j }} python t/stu.py
