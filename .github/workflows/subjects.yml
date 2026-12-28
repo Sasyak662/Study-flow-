@@ -1,12 +1,8 @@
-name: subjects
+name: speed
 on: { push: { branches: [test-subjects] } }
-permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: npm i playwright >/dev/null && npx playwright install --with-deps chromium webkit >/dev/null && node t/site.mjs
-      - run: |
-          git config user.name t; git config user.email t@t
-          git checkout --orphan site-pics && git rm -rfq --cached . && git add -f pics && git commit -qm p && git push -qf origin site-pics
+      - run: node t/speed.mjs
