@@ -127,6 +127,10 @@
     {
       "path": "/api/push",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/push?warm=1",
+      "schedule": "30 20 * * *"
     }
   ],
   "rewrites": [

@@ -65,13 +65,13 @@
       if (n === L.check.length) out += '<div class="lo-score">' + (right === n ? '🎉 ' + right + ' out of ' + n + '! You’ve got the basics.' : right + ' out of ' + n + '. Read the steps again, then try a practice quiz.') + '</div>';
       out += '</div>';
     }
-    out += '<div class="lo-next">' + (L.next ? '<p>' + esc(L.next) + '</p>' : '') + '<div><button type="button" class="lo-b p" data-lo="practise">⚡ Practise this chapter</button><button type="button" class="lo-b" data-lo="back">Pick another chapter</button></div></div>';
+    out += '<div class="lo-next">' + (L.next ? '<p>' + esc(L.next) + '</p>' : '') + '<div><button type="button" class="lo-b p" data-lo="practise">⚡ Practise this chapter</button><button type="button" class="lo-b" data-lo="back">Pick another chapter</button></div>' + (window.sfWrong ? '<button type="button" class="sfw-b" data-lo="wrong">🚩 Something here is wrong</button>' : '') + '</div>';
     h.innerHTML = out;
   }
   function parseJ(t) { t = String(t || ''); var a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) return null; try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { try { return JSON.parse(t.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1')); } catch (er) { return null; } } }
   function openLesson(s, ch) {
     var have = mine().filter(function (x) { return x.s === s && x.c === ch; })[0];
-    if (have) { view = { s: s, c: ch, l: have.l, ans: {} }; render(); return top(); }
+    if (have) { view = { s: s, c: ch, l: have.l, ans: {} }; render(); var v0 = view; if (window.sfWrong) sfWrong.fresh(v0, have.at, function (l) { put(v0, l); }); return top(); }
     if (navigator.onLine === false) { err = 'You’re offline. Connect to the internet to open a new lesson.'; return render(); }
     var p = prof(); busy = s + '|' + ch; err = ''; render();
     fetch('/api/ai', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ purpose: 'lesson', user: 'Lesson', subject: s, chapter: ch, syllabus: p.curriculum || p.level || '', grade: p.grade || '' }) })
@@ -88,6 +88,8 @@
       })
       .catch(function () { busy = ''; err = 'Could not open the lesson. Check your internet and try again.'; render(); });
   }
+  // a corrected lesson takes the place of the old one
+  function put(v, l) { keep({ s: v.s, c: v.c, l: l, at: Date.now() }); if (view === v) { v.l = l; v.ans = {}; render(); } }
   function top() { try { var pg = document.getElementById('page-lost'); window.scrollTo(0, 0); pg && pg.scrollIntoView && 0; } catch (e) {} }
   function fetchCh(s) {
     var p = prof(); loadingCh = s; render();
@@ -111,6 +113,7 @@
     }
     else if (a === 'fetch') fetchCh(sub);
     else if (a === 'rec') { var r = mine()[+b.dataset.i]; if (r) { view = { s: r.s, c: r.c, l: r.l, ans: {} }; render(); top(); } }
+    else if (a === 'wrong') { var vw = view; sfWrong.lesson(vw, function (l) { put(vw, l); }); }
     else if (a === 'back') { view = null; render(); top(); }
     else if (a === 'ans') {
       var qi = +b.dataset.q; if (view.ans[qi] != null) return; view.ans[qi] = +b.dataset.o;

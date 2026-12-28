@@ -87,6 +87,12 @@ async function run() {
 module.exports = async function handler(req, res) {
   if (!S.configured()) return S.send(res, 503, { error: 'Reminders are not switched on for this website yet.' });
   try {
+    // 2 at night in India: starts the job that makes popular lessons early (see _warm.js). It can start once a day only.
+    if (req.method === 'GET' && /[?&]warm=1/.test(req.url || '')) {
+      if (!(await S.cmd('SET', 'sf:warm:on:' + S.today(), '1', 'NX', 'EX', 86400))) return S.send(res, 200, { ok: true, already: true });
+      await require('@vercel/queue').send('reminders', { warm: 1 }, { retentionSeconds: 7200 });
+      return S.send(res, 200, { ok: true });
+    }
     if (req.method === 'GET') return S.send(res, 200, await run());
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return S.send(res, 405, { error: 'Method not allowed.' }); }
     let b; try { b = await S.readBody(req, 60000); } catch (e) { return S.send(res, 400, { error: 'Invalid request.' }); }

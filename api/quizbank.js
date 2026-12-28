@@ -250,6 +250,7 @@ async function chapters(req, res, b) {
   const subject = clip(b.subject, 60), rawSyl = clip(b.syllabus, 60), rawGrade = clip(b.grade, 40), syl = canon.board(rawSyl, rawGrade), grade = canon.grade(rawGrade);
   if (!norm(subject)) return send(res, 400, { error: 'Pick a subject.' });
   const key = chKey(syl, subject, grade);
+  if (syl && grade && !/night-job/.test(String(req.headers['x-forwarded-for']))) cmd('ZINCRBY', 'sf:chpop', 1, JSON.stringify([syl, grade, subject])).catch(() => {}); // which subjects are used most (no student is stored)
   let saved = await getJSON(key);
   if (!saved) { saved = await getJSON(chKey(rawSyl, subject, rawGrade.slice(0, 30))); if (saved) cmd('SET', key, JSON.stringify(saved)).catch(() => {}); } // lists saved before class names were made the same
   if (saved && Array.isArray(saved.chapters) && saved.chapters.length >= 3) { cmd('INCR', 'ch:hits').catch(() => {}); return send(res, 200, { chapters: saved.chapters, shared: true }); }
@@ -381,7 +382,7 @@ async function pub(req, res, b) {
   return send(res, 400, { error: 'Unknown action.' });
 }
 
-module.exports = async (req, res) => {
+async function handler(req, res) {
   if (!configured()) return send(res, 503, { error: 'Quiz bank is not set up.' });
   try {
     if (req.method === 'GET') {
@@ -398,6 +399,12 @@ module.exports = async (req, res) => {
     if (b.action === 'chapters') return chapters(req, res, b);
     if (b.action === 'chapters_photo') return chaptersPhoto(req, res, b);
     if (b.action === 'topic_chapters') return topicChapters(req, res, b);
+    // ---------- "This is wrong": a student reports a question or a lesson (see _wrong.js) ----------
+    if (b.action === 'wrong' || b.action === 'fixes') {
+      const email = readSession(req), ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
+      const o = await require('./_wrong.js')(b, email || 'ip:' + ip, email);
+      return send(res, o.s || 200, o);
+    }
     if (String(b.action || '').startsWith('pub_')) return pub(req, res, b);
     // ---------- Share a quiz: a short link anyone can open and play (kept 6 months) ----------
     if (b.action === 'share_put') {
@@ -474,3 +481,4 @@ module.exports = async (req, res) => {
     return send(res, 500, { error: 'Quiz bank error.' });
   }
 };
+module.exports = Object.assign(handler, { chapters, topicChapters });
