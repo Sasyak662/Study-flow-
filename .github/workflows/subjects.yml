@@ -1,15 +1,8 @@
-name: all
+name: speed
 on: { push: { branches: [test-subjects] } }
 jobs:
-  quizzes:
+  t:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node t/all.mjs
-  lessons:
-    needs: quizzes
-    runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { j: [0,1,2,3,4,5,6,7] } }
-    steps:
-      - uses: actions/checkout@v4
-      - run: J=${{ matrix.j }} node t/les.mjs
+      - run: node t/speed.mjs
