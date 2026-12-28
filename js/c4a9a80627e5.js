@@ -1,9 +1,6 @@
 /* "This is wrong" button, subject suggestions, the state question, and changing class. */
 (function () {
   if (window.sfWrong) return;
-  try { if (/[?&]new=1/.test(location.search)) localStorage.setItem('sf-new', '1'); if (/[?&]new=0/.test(location.search)) localStorage.removeItem('sf-new'); } catch (e) {}
-  var ON = false; try { ON = localStorage.getItem('sf-new') === '1'; } catch (e) {}
-  if (!ON) return; /*PREVIEW*/
   function D() { try { return data; } catch (e) { return window.data || {}; } }
   function prof() { return D().profile || {}; }
   function save() { try { persist(); } catch (e) {} }
