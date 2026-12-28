@@ -60,6 +60,7 @@
       if (changed) p.subjects = out;
     }
     var m = names(d);
+    try { var cq = 0; customQuizzes.forEach(function (q) { var n = q && q.starter && m[key(q.subject)]; if (n && n !== q.subject) { q.subject = n; cq = 1; } }); if (cq) { saveCustomQuizzes(); changed = true; } } catch (e) {}
     (d.exams || []).forEach(function (e) {
       if (!e || !e.subject) return; var n = m[key(e.subject)] || pretty(e.subject);
       if (n !== e.subject) { e.subject = n; changed = true; }

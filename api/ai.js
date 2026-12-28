@@ -7,7 +7,8 @@
 // Error    (4xx/5xx, JSON):      { error }
 
 const S = require('./_store.js');
-const { starter } = require('./_starter.js');
+const { starter, fullName } = require('./_starter.js');
+const canon = require('./_canon.js');
 const { gfetch, readSse } = require('./_gemini.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 // Free users use Gemini 3.1 Flash-Lite (fast, about 30% cheaper); Plus members and credit users get the smarter Gemini 3.5 Flash-Lite.
@@ -40,13 +41,13 @@ const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX = Number(process.env.AI_RATE_LIMIT_PER_MIN || 20);
 const hits = new Map();
 
-function rateLimited(ip) {
+function rateLimited(ip, max) {
   const now = Date.now();
   const arr = (hits.get(ip) || []).filter(t => now - t < RATE_WINDOW_MS);
   arr.push(now);
   hits.set(ip, arr);
   if (hits.size > 5000) for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > RATE_WINDOW_MS) hits.delete(k);
-  return arr.length > RATE_MAX;
+  return arr.length > (max || RATE_MAX);
 }
 
 // Give back a marking / credit taken for this request (AI failed, or the photo could not be read).
@@ -107,12 +108,16 @@ function buildContents(messages, user) {
 
 // Shared StudyQuest question pools: one pool per course + subject, so the AI writes each question once for everyone.
 const POOL_MAX = 400;
-const SUBJ = [[/^(maths?|mathematics|math)\b|^(additional|core|extended) math/, 'mathematics'], [/^(english( language)?|eng)$/, 'english'], [/^(computer( science| studies| applications)?|computers|ict|it|information technology|cs)$/, 'computer science'],
-  [/^(social (studies|science)|sst|s\.s\.t)$/, 'social studies'], [/^(evs|environmental (studies|science))$/, 'evs'], [/^(accounts?|accountancy|accounting)$/, 'accountancy'], [/^(business( studies)?|bst)$/, 'business studies'],
+// Additional Maths, Maths AA / AI, Further Maths and so on are their own subjects, and so is ICT (not Computer Science).
+const SUBJ = [[/^(maths?|mathematics)$|^(core|extended) math/, 'mathematics'], [/^(english( language)?|eng)$/, 'english'], [/^(computer( science| studies| applications)?|computers|computing|cs)$/, 'computer science'], [/^(ict|information and communications? technology)$/, 'ict'],
+  [/^(social (studies|science)|sst|s\.s\.t)$/, 'social studies'], [/^(evs|environmental (studies|science)( \(evs\))?)$/, 'evs'], [/^(accounts?|accountancy|accounting)$/, 'accountancy'], [/^(business( studies)?|bst)$/, 'business studies'],
   [/^(bio|biology)$/, 'biology'], [/^(chem|chemistry)$/, 'chemistry'], [/^(phy|physics)$/, 'physics'], [/^(eco|economics)$/, 'economics'], [/^(geo|geography)$/, 'geography'], [/^(hist|history)$/, 'history'], [/^(gen(eral)? science|science)$/, 'science']];
 function subjCanon(x) { x = String(x || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 60); for (const [re, v] of SUBJ) if (re.test(x)) return v; return x; }
 function poolKey(lv, sub) {
-  const t = String(lv || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 80) + '|' + subjCanon(sub);
+  let s = subjCanon(fullName(String(sub || '').trim(), String(lv || '')));
+  // saved again from the start: for these courses the old sets mixed two subjects (Maths with Additional Maths, Computer Science with ICT)
+  if (/cambridge|igcse|\bib\b|a level/i.test(lv) && (s === 'mathematics' || s === 'computer science')) s += ' 2';
+  const t = String(lv || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 80) + '|' + s;
   return 'sf:qp:' + require('crypto').createHash('sha1').update(t).digest('hex').slice(0, 24);
 }
 // junk an AI sometimes leaves behind: "6.1ot", LaTeX, US coins in an Indian/Cambridge course
@@ -174,7 +179,6 @@ module.exports = async function handler(req, res) {
   if (!key) return send(res, 500, { error: 'The AI service is not set up on the server yet.' });
 
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
-  const fastHit = rateLimited(ip);
 
   let body;
   try { body = await readBody(req); } catch (e) { return send(res, 400, { error: 'Invalid JSON request.' }); }
@@ -184,6 +188,10 @@ module.exports = async function handler(req, res) {
   if (body && body.purpose === 'starter') return starter(req, res, body, { send, ip, poolKey, models: [[MODEL, key], [FREE_MODEL, key]].concat((process.env.GEMINI_API_KEY_PLUS || '').trim() ? [[MODEL, process.env.GEMINI_API_KEY_PLUS.trim()]] : [], [[FREE_MODEL, key]]), prices: priceOf, budget: freeMonthlyInr() * 100 });
   // The first-day starter pack (quizzes, flashcards, StudyQuest questions) sends many small requests at once;
   // those have their own daily cap below, so the per-minute limit does not block a new student's setup.
+  // Counted per student. Not signed in: per connection, much higher, because a whole class or phone network shares one.
+  // The syllabus look-ups made while the first quizzes are prepared are not counted (they have their own daily cap).
+  let me1 = null; try { me1 = S.readSession(req); } catch (e) {}
+  const fastHit = body && body.purpose === 'syllabus' ? false : rateLimited(me1 || ip, me1 ? RATE_MAX : RATE_MAX * 6);
   if (fastHit && !(body && body.first === true && (body.purpose === 'quest' || body.purpose === 'setup'))) return send(res, 429, { error: 'You are asking questions very fast. Please wait a minute and try again.' });
   // The starter pack made right after the survey (10 quizzes + flashcards) also has its own allowance.
   const setup = body && body.purpose === 'setup';
@@ -255,19 +263,25 @@ module.exports = async function handler(req, res) {
   let lessonKey = null;
   if (lesson) {
     const cl = (v, n) => String(v || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-    const subj = cl(body.subject, 60), sylb = cl(body.syllabus, 60), grd = cl(body.grade, 30), chap = cl(body.chapter, 80);
+    const subj = cl(body.subject, 60), rawS = cl(body.syllabus, 60), rawG = cl(body.grade, 40), sylb = canon.board(rawS, rawG), grd = canon.grade(rawG), chap = cl(body.chapter, 80);
     if (!subj || !chap) return send(res, 400, { error: 'Pick a subject and a chapter.' });
     if (!S.configured()) return send(res, 503, { error: 'Lessons need the StudyStarX server. Try again later.' });
-    const kn = x => String(x || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
-    lessonKey = 'sf:lesson:' + require('crypto').createHash('sha1').update([kn(sylb), kn(subj), kn(grd), kn(chap)].join('|')).digest('hex');
+    // letters of every language count: a Telugu or Tamil chapter name must never look the same as another one
+    const kn = x => String(x || '').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}+# ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    const kn0 = x => String(x || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const lkey = p => 'sf:lesson:' + require('crypto').createHash('sha1').update(p.join('|')).digest('hex');
+    lessonKey = lkey([kn(sylb), kn(subj), kn(grd), kn(chap)]);
+    const oldKey = kn0(chap) === kn(chap) && kn0(subj) === kn(subj) ? lkey([kn0(rawS), kn0(subj), kn0(rawG.slice(0, 30)), kn0(chap)]) : null; // lessons saved before class names were made the same
     try {
-      const hit = await S.cmd('GET', lessonKey);
+      let hit = await S.cmd('GET', lessonKey);
+      if (!hit && oldKey && oldKey !== lessonKey) { hit = await S.cmd('GET', oldKey); if (hit) S.cmd('SET', lessonKey, hit, 'EX', 31536000).catch(() => {}); }
       if (hit) { S.cmd('INCR', 'sf:lesson:hits').catch(() => {}); return send(res, 200, { text: hit, cached: true, units: 0 }); }
-      const lk = 'sf:lsnu:' + ip + ':' + S.today(), ln = Number(await S.cmd('INCR', lk)) || 0;
+      // counted per student; a school or a phone network shares one connection, so that has a much higher limit
+      const le = S.readSession(req), lk = 'sf:lsnu:' + (le || ip) + ':' + S.today(), ln = Number(await S.cmd('INCR', lk)) || 0;
       if (ln === 1) await S.cmd('EXPIRE', lk, 172800);
-      if (ln > Number(process.env.LESSONS_NEW_DAILY || 10) && !OWNER) return send(res, 429, { limit: true, error: 'You have opened a lot of new lessons today. Lessons other students already opened still work. Try a new one tomorrow.' });
+      if (ln > (le ? Number(process.env.LESSONS_NEW_DAILY || 10) : 100) && !OWNER) return send(res, 429, { limit: true, error: 'You have opened a lot of new lessons today. Lessons other students already opened still work. Try a new one tomorrow.' });
     } catch (e) { console.error('lesson cache failed', e.message); }
-    body.system = 'You are a kind, patient teacher. The student says: "I don\'t understand anything in this chapter." Teach it from the absolute basics, assuming they know nothing about it. Use short sentences and simple everyday words; explain every new term the first time you use it; use examples from everyday life a teenager knows. Stay inside this syllabus and year: only what is in this chapter for this exam.\nReturn ONLY JSON: {"title":"chapter name","why":"one sentence on why this chapter matters","big":"the whole chapter in two simple sentences","steps":[{"h":"short heading","t":"2 to 4 short sentences","eg":"one everyday example"}],"words":[{"w":"key term","m":"its meaning in simple words"}],"check":[{"q":"an easy question","o":["option","option","option","option"],"a":0,"why":"why that answer is right, one sentence"}],"next":"one sentence on what to do next"}\nRules: 5 to 7 steps that build from the simplest idea to the full chapter, in order; 5 to 8 key words; exactly 3 easy check questions with one correct option each (a is the index 0-3).';
+    body.system = 'You are a kind, patient teacher. The student says: "I don\'t understand anything in this chapter." Teach it from the absolute basics, assuming they know nothing about it. Use short sentences and simple everyday words; explain every new term the first time you use it; use examples from everyday life a teenager knows. Stay inside this syllabus and year: only what is in this chapter for this exam.\nReturn ONLY JSON: {"title":"chapter name","why":"one sentence on why this chapter matters","big":"the whole chapter in two simple sentences","steps":[{"h":"short heading","t":"2 to 4 short sentences","eg":"one everyday example"}],"words":[{"w":"key term","m":"its meaning in simple words"}],"check":[{"q":"an easy question","o":["option","option","option","option"],"a":0,"why":"why that answer is right, one sentence"}],"next":"one sentence on what to do next"}\nRules: 5 to 7 steps that build from the simplest idea to the full chapter, in order; 5 to 8 key words; exactly 3 easy check questions with one correct option each (a is the index 0-3). Plain text only: no LaTeX and no ** signs; write powers as x² and fractions as 3/4. If the subject is a language other than English, write every word, rule and example of that language in its own real letters (never in English letters); if it is the student\'s school language (Hindi, Telugu, Tamil, Kannada, Marathi, Urdu...), write the whole lesson in it.';
     body.user = 'Exam board / syllabus: ' + (sylb || 'not given') + '\nYear/class: ' + (grd || 'not given') + '\nSubject: ' + subj + '\nChapter: ' + chap;
     body.json = true; body.maxTokens = 12000; body.temperature = 0.3; body.files = []; body.messages = []; body.search = false; body.codeExecution = false;
   }
@@ -282,7 +296,7 @@ module.exports = async function handler(req, res) {
     const steps = (Array.isArray(body.steps) ? body.steps : []).slice(0, 8).map(x => ({ h: cl(x && x.h, 90), t: cl(x && x.t, 500) })).filter(x => x.h);
     if (!subj || !chap || !steps.length) return send(res, 400, { error: 'Open a lesson first.' });
     if (!S.configured()) return send(res, 503, { error: 'Diagrams need the StudyStarX server. Try again later.' });
-    const kn = x => String(x || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const kn = x => String(x || '').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}+# ]+/gu, ' ').replace(/\s+/g, ' ').trim();
     vizKey = 'sf:lviz2:' + require('crypto').createHash('sha1').update([kn(sylb), kn(subj), kn(grd), kn(chap), steps.map(x => kn(x.h)).join('/')].join('|')).digest('hex');
     try { vizHit = await S.cmd('GET', vizKey); } catch (e) {}
     // a student pays once per chapter's diagrams: after that, opening them again (any device) is free
@@ -319,17 +333,17 @@ module.exports = async function handler(req, res) {
   const syl = body && body.purpose === 'syllabus';
   let sylKey = null;
   if (syl) {
-    const lv = String(body.pool && body.pool.lv || '').slice(0, 80), sub = String(body.pool && body.pool.sub || '').slice(0, 60);
+    const lv = String(body.pool && body.pool.lv || '').slice(0, 80), sub = fullName(String(body.pool && body.pool.sub || '').trim().slice(0, 60), lv);
     if (!lv || !sub) return send(res, 400, { error: 'Invalid request.' });
     if (S.configured()) {
       sylKey = 'sf:syl:' + poolKey(lv, sub).slice(6);
       try {
         const hit = await S.cmd('GET', sylKey);
         if (hit) return send(res, 200, { text: hit, cached: true });
-        const uk = 'sf:sylu:' + ip + ':' + S.today();
+        const se = S.readSession(req), uk = 'sf:sylu:' + (se || ip) + ':' + S.today();
         const n = Number(await S.cmd('INCR', uk)) || 0;
         if (n === 1) await S.cmd('EXPIRE', uk, 172800);
-        if (n > 150 && !OWNER) return send(res, 429, { error: 'Too many new syllabus look-ups today.' });
+        if (n > (se ? 60 : 600) && !OWNER) return send(res, 429, { error: 'Too many new syllabus look-ups today.' });
       } catch (e) { console.error('syllabus cache failed', e.message); }
     }
     body.system = 'You are an expert on school syllabuses worldwide. Give the OFFICIAL, CURRENT (latest edition) syllabus content for exactly this subject, grade and board. Use web search to check the latest official syllabus or curriculum framework (and the textbook chapters used for it). Return ONLY JSON: {"subject":"full subject name (expand abbreviations using the board, e.g. GP in Cambridge Primary = Global Perspectives)","language":"language the questions must be written in (e.g. Hindi for a Hindi language subject, Spanish for Spanish, otherwise English)","topics":["15-30 short topic names actually taught in THIS grade, in teaching order"],"skills":"one sentence on what students do in this subject at this grade","avoid":"topics that belong to other grades and must not be asked"}. Only include topics that are really in this grade of this syllabus.';

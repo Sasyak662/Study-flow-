@@ -11,7 +11,10 @@
   function save() { try { persist(); } catch (e) {} }
   function tell(m) { try { window.sfNotify ? sfNotify(m) : toast(m); } catch (e) {} }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
-  function keep(item) { var l = saved().filter(function (x) { return !(x.s === item.s && x.c === item.c); }); l.unshift(item); try { localStorage.setItem(KEY, JSON.stringify(l.slice(0, 12))); } catch (e) {} }
+  // saved lessons belong to one student and one class: another class or another account never gets the wrong lesson
+  function crs() { var p = prof(), c = window.sfCanon, g = p.grade || '', b = p.curriculum || p.level || ''; return c ? c.grade(g) + '|' + c.board(b, g) : g + '|' + b; }
+  function mine() { var k = crs(); return saved().filter(function (x) { return !x.k || x.k === k; }); }
+  function keep(item) { item.k = crs(); var l = saved().filter(function (x) { return !(x.s === item.s && x.c === item.c && (!x.k || x.k === item.k)); }); l.unshift(item); try { localStorage.setItem(KEY, JSON.stringify(l.slice(0, 24))); } catch (e) {} }
   function subjects() {
     var d = D() || {}, s = (prof().subjects || []).slice();
     (d.exams || []).forEach(function (e) { if (e.subject && !s.some(function (x) { return window.sfSameSubject ? sfSameSubject(x, e.subject) : x === e.subject; })) s.push(window.sfSubjectName ? sfSubjectName(e.subject) : e.subject); });
@@ -23,7 +26,7 @@
     var h = host(); if (!h) return;
     if (view) return lessonHtml(h);
     if (!sub) sub = subjects()[0];
-    var c = chOf(sub), list = c.list, rec = saved();
+    var c = chOf(sub), list = c.list, rec = mine().slice(0, 12);
     var out = '<div class="lo-hero"><span class="lo-badge">🆘 I’m completely lost</span><h1>Start any chapter from zero</h1><p>Pick a topic, then the chapter you don’t understand. You’ll get a lesson in simple words, step by step, with a quick check at the end.</p></div>';
     out += '<div class="lo-card"><div class="lo-step"><b>1</b><span>Pick a subject</span></div><div class="lo-subs">' + subjects().map(function (s) { return '<button type="button" data-lo="sub" data-s="' + esc(s) + '"' + (s === sub ? ' class="on"' : '') + '>' + esc(s) + '</button>'; }).join('') + '</div>';
     out += '<div class="lo-step"><b>2</b><span>Which topic are you lost in?</span></div>';
@@ -67,7 +70,7 @@
   }
   function parseJ(t) { t = String(t || ''); var a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) return null; try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { try { return JSON.parse(t.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1')); } catch (er) { return null; } } }
   function openLesson(s, ch) {
-    var have = saved().filter(function (x) { return x.s === s && x.c === ch; })[0];
+    var have = mine().filter(function (x) { return x.s === s && x.c === ch; })[0];
     if (have) { view = { s: s, c: ch, l: have.l, ans: {} }; render(); return top(); }
     if (navigator.onLine === false) { err = 'You’re offline. Connect to the internet to open a new lesson.'; return render(); }
     var p = prof(); busy = s + '|' + ch; err = ''; render();
@@ -107,7 +110,7 @@
         .catch(function () { loadT = ''; openLesson(s0, t); });
     }
     else if (a === 'fetch') fetchCh(sub);
-    else if (a === 'rec') { var r = saved()[+b.dataset.i]; if (r) { view = { s: r.s, c: r.c, l: r.l, ans: {} }; render(); top(); } }
+    else if (a === 'rec') { var r = mine()[+b.dataset.i]; if (r) { view = { s: r.s, c: r.c, l: r.l, ans: {} }; render(); top(); } }
     else if (a === 'back') { view = null; render(); top(); }
     else if (a === 'ans') {
       var qi = +b.dataset.q; if (view.ans[qi] != null) return; view.ans[qi] = +b.dataset.o;

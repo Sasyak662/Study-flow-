@@ -126,4 +126,4 @@ async function starter(req, res, body, ctx) {
     return done(200, out);
   } catch (e) { console.error('starter failed', e.message); return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' }); }
 }
-module.exports = { inScript, scriptOf, starter, items, question, card };
+module.exports = { fullName, inScript, scriptOf, starter, items, question, card };

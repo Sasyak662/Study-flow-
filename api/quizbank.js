@@ -5,12 +5,13 @@
 const crypto = require('crypto');
 const { configured, cmd, getJSON, readSession, userKey, isPlus, isLifetime, send, readBody } = require('./_store');
 const { gfetch } = require('./_gemini.js');
+const canon = require('./_canon.js');
 
 const LEVELS = ['basic', 'medium', 'hard'];
 const clip = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
 // "Photosynthesis!" / "photosynthesis " / "PHOTOSYNTHESIS" all count as the same topic
 const norm = s => clip(s, 120).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
-  .replace(/[^a-z0-9ऀ-ॿ؀-ۿ一-鿿 ]+/g, ' ').replace(/\b(the|a|an|of|and|in|on|for|about|quiz|questions?)\b/g, ' ')
+  .replace(/[^\p{L}\p{M}\p{N}+# ]+/gu, ' ').replace(/\b(the|a|an|of|and|in|on|for|about|quiz|questions?)\b/g, ' ')
   .replace(/\s+/g, ' ').trim().replace(/(\w{4,})s\b/g, '$1');
 const diffOf = d => (LEVELS.includes(String(d).toLowerCase()) ? String(d).toLowerCase() : 'medium');
 const keyFor = (topic, subject, diff, level) => 'qb:q:' + crypto.createHash('sha1').update([norm(topic), norm(subject), diffOf(diff), norm(level)].join('|')).digest('hex');
@@ -187,11 +188,11 @@ function cleanParts(list) {
     .filter(x => x && x.length > 1 && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 12);
 }
 async function topicChapters(req, res, b) {
-  const subject = clip(b.subject, 60), syl = clip(b.syllabus, 60), grade = clip(b.grade, 30);
+  const subject = clip(b.subject, 60), rawSyl = clip(b.syllabus, 60), rawGrade = clip(b.grade, 40), syl = canon.board(rawSyl, rawGrade), grade = canon.grade(rawGrade);
   const topics = []; (Array.isArray(b.topics) ? b.topics : []).forEach(t => { t = clip(t, 70); if (norm(t) && !topics.some(x => norm(x) === norm(t))) topics.push(t); });
   if (!norm(subject) || !topics.length) return send(res, 400, { error: 'Add a subject and its topics.' });
   const list = topics.slice(0, 30), keys = list.map(t => tcKey(syl, subject, grade, t));
-  const got = await cmd('MGET', ...keys).catch(() => null);
+  const both = await cmd('MGET', ...keys, ...list.map(t => tcKey(rawSyl, subject, rawGrade.slice(0, 30), t))).catch(() => null), got = both && list.map((t, i) => both[i] || both[i + list.length]);
   const out = {}, missing = [];
   list.forEach((t, i) => { let v = null; try { v = got && got[i] ? JSON.parse(got[i]) : null; } catch (e) {} if (v && Array.isArray(v.chapters) && v.chapters.length) out[t] = v.chapters; else missing.push(t); });
   const shared = list.length - missing.length;
@@ -246,10 +247,11 @@ async function topicChapters(req, res, b) {
   return send(res, 200, { chapters: out, shared, made, later: missing.length > ask1.length });
 }
 async function chapters(req, res, b) {
-  const subject = clip(b.subject, 60), syl = clip(b.syllabus, 60), grade = clip(b.grade, 30);
+  const subject = clip(b.subject, 60), rawSyl = clip(b.syllabus, 60), rawGrade = clip(b.grade, 40), syl = canon.board(rawSyl, rawGrade), grade = canon.grade(rawGrade);
   if (!norm(subject)) return send(res, 400, { error: 'Pick a subject.' });
   const key = chKey(syl, subject, grade);
-  const saved = await getJSON(key);
+  let saved = await getJSON(key);
+  if (!saved) { saved = await getJSON(chKey(rawSyl, subject, rawGrade.slice(0, 30))); if (saved) cmd('SET', key, JSON.stringify(saved)).catch(() => {}); } // lists saved before class names were made the same
   if (saved && Array.isArray(saved.chapters) && saved.chapters.length >= 3) { cmd('INCR', 'ch:hits').catch(() => {}); return send(res, 200, { chapters: saved.chapters, shared: true }); }
   // Not saved yet: make it once. Limits stop anyone from using this as a free AI.
   const email = readSession(req);
@@ -257,7 +259,7 @@ async function chapters(req, res, b) {
   const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const rk = 'ch:rate:' + (email || 'ip:' + ip) + ':' + day;
   const n = Number(await cmd('INCR', rk)) || 0; if (n === 1) await cmd('EXPIRE', rk, 90000);
-  if (n > 12) return send(res, 429, { error: 'You have asked for a lot of chapter lists today. Add the chapters yourself, or try again tomorrow.' });
+  if (n > 30) return send(res, 429, { error: 'You have asked for a lot of chapter lists today. Add the chapters yourself, or try again tomorrow.' });
   const gk = 'ch:made:' + day, g = Number(await cmd('INCR', gk)) || 0; if (g === 1) await cmd('EXPIRE', gk, 90000);
   if (g > Number(process.env.CHAPTERS_DAILY_CAP || 3000)) return send(res, 429, { error: 'Chapter lists are busy right now. Add the chapters yourself, or try again later.' });
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();

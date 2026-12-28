@@ -96,7 +96,7 @@
     var s = A.step;
     if (s === 0) return A.name.trim().length >= 2 && A.adult != null && A.agree && (A.adult || (A.pn.trim().length >= 2 && emailOk(A.pe)));
     if (s === 1) return !!(A.board && A.cls);
-    if (s === 2) return A.subs.length > 0;
+    if (s === 2) { var t = $('#svAdd', root); return A.subs.length > 0 || !!(t && t.value.trim()); }
     return true;
   }
   function permState(k){
@@ -172,12 +172,12 @@
     var r = root;
     [['svName', 'name'], ['svPn', 'pn'], ['svPe', 'pe']].forEach(function(x){ var e = document.getElementById(x[0]); if (e) e.oninput = function(){ A[x[1]] = e.value; refresh(); }; });
     var okb = $('#svOk', r); if (okb) okb.onchange = function(){ A.agree = okb.checked; refresh(); };
-    var ad = $('#svAdd', r); if (ad) ad.onkeydown = function(e){ if (e.key === 'Enter') { e.preventDefault(); addSub(); } };
+    var ad = $('#svAdd', r); if (ad) ad.oninput = refresh; if (ad) ad.onkeydown = function(e){ if (e.key === 'Enter') { e.preventDefault(); addSub(); } };
     r.querySelectorAll('[data-k]').forEach(function(b){ b.onclick = function(){
       var k = b.dataset.k, v = b.dataset.v;
       if (k === 'role') { A.role = v; if (v !== 'student' && !A.preview && window.sfOnboardOld) { dropState(); close(); return sfOnboardOld(v); } }
       else if (k === 'age') { var nv = v === 'adult'; if (A.adult !== nv) { A.adult = nv; A.agree = false; } }
-      else if (k === 'board') { if (A.board !== v) { A.board = v; A.cls = ''; A.subs = A.subs.filter(function(x){ return subjectsFor(v).indexOf(x) >= 0; }); } }
+      else if (k === 'board') { if (A.board !== v) { A.boardWas = A.board; A.board = v; A.cls = ''; var before = subjectsFor(A.boardWas || v); A.subs = A.subs.filter(function(x){ return subjectsFor(v).indexOf(x) >= 0 || (A.boardWas && before.indexOf(x) < 0); }); } }
       else if (k === 'cls') A.cls = v;
       else if (k === 'sub') { var i = A.subs.indexOf(v); if (i >= 0) A.subs.splice(i, 1); else A.subs.push(v); }
       else if (k === 'mins') A.mins = +v;
@@ -205,7 +205,8 @@
       } catch (e) {}
     } else if (k === 'block') { try { nat().openBlocker(); A.block = 'default'; setTimeout(draw, 4000); } catch (e) {} }
   }
-  function addSub(){ var i = $('#svAdd', root), v = i && i.value.trim(); if (!v) return; v = v.charAt(0).toUpperCase() + v.slice(1); if (A.subs.indexOf(v) < 0) A.subs.push(v); draw(); var j = $('#svAdd', root); if (j) j.focus(); }
+  function takeSub(){ var i = $('#svAdd', root), v = i && i.value.trim(); if (!v) return; v.split(',').forEach(function(x){ x = x.trim(); if (!x) return; x = window.sfSubjectName ? sfSubjectName(x) : x.charAt(0).toUpperCase() + x.slice(1); var sug = subjectsFor(A.board).filter(function(y){ return window.sfSameSubject && sfSameSubject(x, y); })[0]; x = sug || x; if (!A.subs.some(function(y){ return y === x || (window.sfSameSubject && sfSameSubject(x, y)); })) A.subs.push(x); }); }
+  function addSub(){ var i = $('#svAdd', root); if (!i || !i.value.trim()) return; takeSub(); draw(); var j = $('#svAdd', root); if (j) j.focus(); }
   function shrink(f){
     return new Promise(function(ok, no){
       var r = new FileReader(); r.onerror = no; r.onload = function(){ var im = new Image(); im.onerror = no; im.onload = function(){ var k = Math.min(1, 1700 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .82).split(',')[1]); }; im.src = r.result; }; r.readAsDataURL(f);
@@ -229,6 +230,7 @@
     }).catch(function(){ A.busy = ''; A.msg[sub] = '!Could not read the photo. Check your internet, or type the topics.'; draw(); });
   }
   function next(){
+    if (A.step === 2) takeSub(); // a subject that was typed but not added with the button still counts
     if (!ok()) return;
     if (A.step < N - 1) { A.step++; draw(); return; }
     if (A.preview) { dropState(); close(); try { (window.sfNotify || window.toast)('Preview finished. Nothing was saved.'); } catch (e) {} return; }
@@ -237,7 +239,7 @@
   function save(){
     var d = window.data; if (!d) return;
     var subs = A.subs.slice();
-    d.profile = Object.assign({}, d.profile, { name: A.name.trim(), role: 'student', grade: A.cls, syllabus: window.sfCanon ? sfCanon.board(A.board, A.cls) : A.board, board: A.board, curriculum: A.board, subjects: subs, aim: 'grades', goal: A.mins, onboarded: true, sylDone: true, welcomed: true });
+    d.profile = Object.assign({}, d.profile, { name: A.name.trim(), role: 'student', grade: A.cls, syllabus: window.sfCanon ? sfCanon.board(A.board, A.cls) : A.board, board: A.board, curriculum: A.board, subjects: subs, aim: 'grades', goal: A.mins, onboarded: true, sfFix1: 1, sylDone: true, welcomed: true });
     d.exCh = d.exCh || {};
     subs.forEach(function(s){ var L = A.topics[s] || []; if (!L.length) return; var c = d.exCh[s] = d.exCh[s] || { list: [], done: {} }; c.list = L.slice(); c.src = 'survey'; c.done = c.done || {}; });
     d.exams = d.exams || [];

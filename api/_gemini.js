@@ -1,7 +1,7 @@
 // One gate for every call to Google's AI. It keeps StudyStarX inside Google's limits, so a request that Google
 // would refuse waits its turn or goes to another model instead of being sent and failing.
 //  - 429 (too many requests): Google's answer says what the limit is. It is remembered, and calls are spaced to stay under it.
-//  - 503 (Google is busy): that model is left alone for a few seconds.
+//  - 503 (Google is busy) several times in a row: that model is left alone for a few seconds.
 //  - 404 (model retired): that model is not asked again for some hours.
 const S = require('./_store.js');
 const V = 'sf:g2:'; // change this name to forget the learned limits (for example after moving to a bigger Google plan)
@@ -35,9 +35,12 @@ async function turn(model, maxMs, reserve) {
 async function learn(model, status, j) {
   let cool = 0, limit = 0;
   if (status === 404) cool = 6 * 3600e3;
-  else if (status === 503) { // the longer Google stays busy, the longer it is left alone (10 seconds up to 1 minute)
-    let n = 1; try { n = Number(await S.cmd('INCR', V + 'busy:' + model)) || 1; await S.cmd('EXPIRE', V + 'busy:' + model, 180); } catch (e) {}
-    cool = Math.min(60000, 10000 * n);
+  else if (status === 503) {
+    // One "busy" answer now and then is normal: this question just goes to the other model. Only when three come in a row
+    // (no good answer in between) is the model left alone, 5 seconds at first and up to 1 minute.
+    let n = 1; try { n = Number(await S.cmd('INCR', V + 'busy:' + model)) || 1; await S.cmd('EXPIRE', V + 'busy:' + model, 90); } catch (e) {}
+    if (n < 3) return;
+    cool = Math.min(60000, 5000 * (n - 2));
   }
   else if (status === 429) {
     const d = (j && j.error && j.error.details) || [];
@@ -62,7 +65,7 @@ async function gfetch(model, init, opt) {
   if (w) { const j = { error: { status: 'WAIT_TURN', waitMs: w, message: 'waiting for a free place (' + Math.ceil(w / 1000) + 's)' } }; return { ok: false, status: 429, gated: true, json: async () => j }; }
   if (opt && opt.go) opt.go(); // the wait is over, the question is sent now
   const r = await fetch(opt && opt.sse ? SSE(model) : URL_(model), init);
-  if (r.ok) return r;
+  if (r.ok) { if (S.configured()) S.cmd('DEL', V + 'busy:' + model).catch(() => {}); return r; }
   const j = await r.json().catch(() => ({}));
   await learn(model, r.status, j);
   return { ok: false, status: r.status, json: async () => j };
