@@ -72,11 +72,14 @@ async function lesson(b, who) {
   const P = lessonOf(b); if (!P) return { s: 400, error: 'Open a lesson first.' };
   const raw = await S.cmd('GET', P.key) || (P.oldKey && await S.cmd('GET', P.oldKey)), L = raw && P.fix(raw);
   if (!L) return { s: 404, error: 'This lesson is not saved any more. Open the chapter again to get a new one.' };
-  const said = clip(b.note, 300), id = sha(P.key + sha(JSON.stringify(L)) + (said ? same(said) : '')), old = await S.getJSON('sf:wr:v:' + id).catch(() => null);
+  const said = clip(b.note, 300), id = sha('2' + P.key + sha(JSON.stringify(L)) + (said ? same(said) : '')), old = await S.getJSON('sf:wr:v:' + id).catch(() => null);
   await reporters(sha(P.key), who);
   if (old) return old.verdict === 'fixed' ? Object.assign({ lesson: JSON.stringify(L) }, old) : old;
   const course = 'Course: ' + P.grd + ' ' + P.sylb + '\nSubject: ' + P.subj + '\nChapter: ' + P.chap, txt = JSON.stringify(L);
-  const found = await ask(MODEL, course + '\nLesson (JSON):\n' + txt + (said ? '\n\nA student says this is wrong (they may be mistaken): "' + said + '"' : '') + '\n\nCheck this school lesson for REAL mistakes: a false fact, a wrong word for something, a wrong calculation, a quick-check answer (a = option number, starting at 0) that is not right. A simple explanation that is true is not a mistake. Reply ONLY JSON: {"mistakes":[{"says":"exact words from the lesson","why":"why it is wrong","right":"the correct words"}]}. Use [] when there is none.', { max: 4000 });
+  const look = m => ask(m, course + '\nLesson (JSON):\n' + txt + (said ? '\n\nA student says this is wrong (they may be mistaken): "' + said + '"' : '') + '\n\nRead it like a strict subject expert, sentence by sentence (big, every step, every example, every key word, every quick-check answer; a = option number, starting at 0). List every REAL mistake: a false fact, the wrong technical word, a wrong calculation, a wrong quick-check answer. A simple explanation that is true is not a mistake. Reply ONLY JSON: {"mistakes":[{"says":"exact words from the lesson","why":"why it is wrong","right":"the correct words"}]}. Use [] when there is none.', { max: 8000, think: 'medium', ms: 26000 });
+  // the first look can miss something, so a second, stronger model reads it too when nothing was found
+  let found = await look(MODEL);
+  if (!found || !Array.isArray(found.mistakes) || !found.mistakes.length) { const f2 = await look(backupModel()); if (f2 && Array.isArray(f2.mistakes)) found = f2; }
   if (!found || !Array.isArray(found.mistakes)) return { s: 503, error: 'The checker is busy. Your report was sent. We will look at it.' };
   let list = found.mistakes.filter(m => m && m.says && m.right).slice(0, 6), out = { verdict: 'ok' };
   if (list.length) {
