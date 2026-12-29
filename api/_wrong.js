@@ -5,7 +5,7 @@ const S = require('./_store.js');
 const { poolKey, MODEL, FREE_MODEL, backupModel } = require('./ai.js');
 const lessonOf = require('./_lesson.js');
 const ask = require('./_ask.js');
-const { scriptOf } = require('./_starter.js');
+const { scriptOf, chapterKey } = require('./_starter.js');
 const clip = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 const same = x => String(x || '').toLowerCase().replace(/[\s.,;:!?'"“”‘’।]+/g, '');
 const sha = x => crypto.createHash('sha1').update(x).digest('hex').slice(0, 24);
@@ -24,8 +24,8 @@ async function vote(model, b, q) {
 // the saved sets this question can be in: the first quizzes of the subject, and the StudyQuest list
 async function change(b, q, fix) {
   const h = poolKey(b.lv, b.sub), sc = scriptOf(b.sub), id = same(q.q); let n = 0;
-  for (let i = 0; i < 4; i++) for (const p of sc ? ['sf:pk2:', 'sf:pk1:'] : ['sf:pk1:']) {
-    const k = p + h.slice(6) + ':q' + i, set = await S.getJSON(k).catch(() => null); if (!set || !Array.isArray(set.questions)) continue;
+  for (let i = 0; i < 4; i++) for (const p of (sc ? ['sf:pk2:', 'sf:pk1:'] : ['sf:pk1:']).map(x => x + h.slice(6)).concat(b.ch ? chapterKey(h.slice(6), clip(b.ch, 80)) : [])) {
+    const k = p + ':q' + i, set = await S.getJSON(k).catch(() => null); if (!set || !Array.isArray(set.questions)) continue;
     const at = set.questions.findIndex(x => same(x.q) === id); if (at < 0) continue;
     const x = set.questions[at], c = fix ? x.options.findIndex(o => same(o) === same(fix.answer)) : -1;
     if (c >= 0) { x.correct = c; x.why = fix.why; } else set.questions.splice(at, 1);

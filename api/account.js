@@ -449,8 +449,9 @@ module.exports = async function handler(req, res) {
       return S.send(res, 200, { ok: true, deleted: true });
     }
     // Owner only: recent error reports, and a full backup of the database
-    if (action === 'errors' || action === 'backup' || action === 'usage' || action === 'aireports' || action === 'ownerstats') {
+    if (action === 'errors' || action === 'backup' || action === 'usage' || action === 'aireports' || action === 'ownerstats' || action === 'gcredit') {
       if (!S.isLifetime(email)) return S.send(res, 403, { error: 'Owner only.' });
+      if (action === 'gcredit') { const o = await require('./_spend.js').owner(email, body.rupees); return S.send(res, o.error ? 400 : 200, o); }
       if (action === 'ownerstats') return S.send(res, 200, await ownerStats());
       if (action === 'aireports') { const l = await S.cmd('LRANGE', 'sf:aireports', 0, 199); return S.send(res, 200, { items: (l || []).map(x => { try { return JSON.parse(x) } catch (e) { return null } }).filter(Boolean) }); }
       if (action === 'usage') { const days = []; for (let i = 0; i < 14; i++) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); const h = await S.cmd('HGETALL', 'sf:usage:' + d); const o = {}; if (Array.isArray(h)) { for (let j = 0; j < h.length; j += 2) o[h[j]] = Number(h[j + 1]) || 0 } else if (h && typeof h === 'object') Object.assign(o, h); days.push({ day: d, counts: o }) } return S.send(res, 200, { days }); }
@@ -493,3 +494,4 @@ module.exports = async function handler(req, res) {
     return S.send(res, 502, { error: 'The account service is not responding. Please try again.' });
   }
 };
+module.exports.sendMail = sendMail; // also used by _spend.js

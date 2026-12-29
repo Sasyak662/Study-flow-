@@ -65,7 +65,7 @@
       if (n === L.check.length) out += '<div class="lo-score">' + (right === n ? '🎉 ' + right + ' out of ' + n + '! You’ve got the basics.' : right + ' out of ' + n + '. Read the steps again, then try a practice quiz.') + '</div>';
       out += '</div>';
     }
-    out += '<div class="lo-next">' + (L.next ? '<p>' + esc(L.next) + '</p>' : '') + '<div><button type="button" class="lo-b p" data-lo="practise">⚡ Practise this chapter</button><button type="button" class="lo-b" data-lo="back">Pick another chapter</button></div>' + (window.sfWrong ? '<button type="button" class="sfw-b" data-lo="wrong">🚩 Something here is wrong</button>' : '') + '</div>';
+    out += '<div class="lo-next">' + (L.next ? '<p>' + esc(L.next) + '</p>' : '') + '<div><button type="button" class="lo-b p" data-lo="practise">⚡ Practise this chapter<small>' + (window.sfChapterQuiz ? sfChapterQuiz.label(view.s, view.c) : '') + '</small></button><button type="button" class="lo-b" data-lo="back">Pick another chapter</button></div>' + (window.sfWrong ? '<button type="button" class="sfw-b" data-lo="wrong">🚩 Something here is wrong</button>' : '') + '</div>';
     h.innerHTML = out;
   }
   function parseJ(t) { t = String(t || ''); var a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) return null; try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { try { return JSON.parse(t.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1')); } catch (er) { return null; } } }
@@ -121,8 +121,7 @@
       render();
     }
     else if (a === 'practise') {
-      var t = view ? view.c : ''; try { go('quiz'); } catch (er) {}
-      setTimeout(function () { var i = document.getElementById('kqTopic'); if (i) { i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); try { i.focus(); } catch (er) {} } }, 350);
+      if (view && window.sfChapterQuiz) sfChapterQuiz(view.s, view.c, b);
     }
   });
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('#page-lost .lo-sub span')) { e.preventDefault(); e.target.click(); } });
