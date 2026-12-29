@@ -1,10 +1,10 @@
 // "I'm completely lost" lessons: the shared name (key) of a lesson, the question for the AI, and the check every lesson must pass.
 // Used by ai.js (a student opens one), _warm.js (made at night before anyone asks) and _wrong.js (a student says it is wrong).
 const canon = require('./_canon.js');
-const { scriptOf, foreign } = require('./_starter.js');
+const { scriptOf, foreign, langName } = require('./_starter.js');
 module.exports = function prep(body) {
   const cl = (v, n) => String(v || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-  const subj = cl(body.subject, 60), rawS = cl(body.syllabus, 60), rawG = cl(body.grade, 40), sylb = canon.board(rawS, rawG), grd = canon.grade(rawG), chap = cl(body.chapter, 80);
+  const subj = langName(cl(body.subject, 60)) || cl(body.subject, 60), rawS = cl(body.syllabus, 60), rawG = cl(body.grade, 40), sylb = canon.board(rawS, rawG), grd = canon.grade(rawG), chap = cl(body.chapter, 80);
   if (!subj || !chap) return null;
   // letters of every language count: a Telugu or Tamil chapter name must never look the same as another one
   const kn = x => String(x || '').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}+# ]+/gu, ' ').replace(/\s+/g, ' ').trim();

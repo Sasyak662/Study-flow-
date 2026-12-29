@@ -1,3 +1,5 @@
+/* a language typed with a small spelling mistake, or in its own letters, gets its real name */
+window.sfLang=(function(){var L=[['Telugu',/^(?:th?el+[aeiou]*g+[aeiou]*|తెలుగు)$/i],['Hindi',/^(?:hin+dh?(?:i+|ee|y|e)|हिंदी|हिन्दी)$/i],['Tamil',/^(?:th?am+(?:[ie]+(?:l+|zh+l?))|தமிழ்|தமிழ)$/i],['Kannada',/^(?:k[ae]n+a+d+h?a+m?|ಕನ್ನಡ)$/i],['Malayalam',/^(?:mal+[aei]*y+a+l+[ae]*m+|മലയാളം)$/i],['Marathi',/^(?:mar+a+t+h?(?:i+|ee|y)|मराठी)$/i],['Sanskrit',/^(?:san?[sc]+k*(?:ri+|ru|ir|r)t+h?(?:am)?|संस्कृत|संस्कृतम्)$/i],['Urdu',/^(?:u+r+d+(?:u+|oo)|اردو)$/i],['Gujarati',/^(?:gu?j+[ae]?r+[ae]*t+h?(?:i+|ee|y)|ગુજરાતી)$/i],['Punjabi',/^(?:p[aue]n+j+[aeu]+b+(?:i+|ee|y)|ਪੰਜਾਬੀ)$/i],['Bengali',/^(?:ben+g[ao]+l+(?:i+|ee|y)|বাংলা)$/i]];return function(x){x=String(x==null?'':x).trim().replace(/\s+/g,' ').normalize('NFC');var m=/^(.*?)( (?:language|lang|(?:1st|2nd|3rd|first|second|third) lang(?:uage)?|[ab]))?$/i.exec(x),w=m[1].toLowerCase();for(var i=0;i<L.length;i++)if(L[i][1].test(w))return L[i][0]+(m[2]||'');return ''}})();
 /* One name per subject everywhere (profile, exams, chapter lists). "Business" and "Business Studies" are the same subject. No AI. */
 (function () {
   'use strict';
@@ -17,7 +19,7 @@
   ];
   var ACR = { evm: 'EVM', evs: 'EVS', ict: 'ICT', pe: 'PE', gp: 'GP', it: 'IT', sst: 'SST', ai: 'AI', ib: 'IB', gcse: 'GCSE', igcse: 'IGCSE', ap: 'AP', dt: 'DT', re: 'RE', rs: 'RS', bst: 'BST', cs: 'CS', tok: 'TOK', ee: 'EE' };
   var SMALL = { and: 1, of: 1, the: 1, in: 1, for: 1, to: 1 };
-  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function clean(s) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return sfLang(s) || s; }
   function key(s) {
     var k = clean(s).toLowerCase().replace(/[.&]/g, ' ').replace(/\s+/g, ' ').trim();
     for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].indexOf(k, 1) > 0) return GROUPS[i][0];
@@ -56,7 +58,7 @@
     var d = data, changed = false, p = d.profile = d.profile || {};
     if (Array.isArray(p.subjects)) {
       var seen = {}, out = [];
-      p.subjects.forEach(function (s) { var k = key(s); if (!k || seen[k]) { changed = true; return; } seen[k] = 1; var n = pretty(s); if (n !== s) changed = true; out.push(n); });
+      p.subjects.forEach(function (s) { var k = key(s); if (!k || seen[k]) { changed = true; return; } seen[k] = 1; var n = pretty(s); if (n !== s) { changed = true; if (sfLang(s) && n.toLowerCase() !== s.toLowerCase()) (window.__sfLangRedo = window.__sfLangRedo || []).push([s, n]); } out.push(n); });
       if (changed) p.subjects = out;
     }
     var m = names(d);

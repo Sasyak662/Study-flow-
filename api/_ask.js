@@ -8,7 +8,7 @@ module.exports = async function ask(model, text, o) {
     const r = await gfetch(model, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': (process.env.GEMINI_API_KEY || '').trim() },
       body: JSON.stringify(Object.assign({ contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { temperature: 0.2, maxOutputTokens: o.max || 4000, thinkingConfig: { thinkingLevel: o.think || 'low' } } }, o.system ? { systemInstruction: { parts: [{ text: o.system }] } } : {})) }, { wait: o.wait || 6000, reserve: o.reserve || 2 });
     const j = await r.json().catch(() => ({})), um = j.usageMetadata;
-    if (um) { const n = paiseOf(j.modelVersion || model, um); await S.cmd('INCRBY', 'sf:spend:free:' + new Date(Date.now() + 19800000).toISOString().slice(0, 7), n).catch(() => {}); await spent(n); }
+    if (um) { const n = paiseOf(j.modelVersion || model, um); if (!o.plus) await S.cmd('INCRBY', 'sf:spend:free:' + new Date(Date.now() + 19800000).toISOString().slice(0, 7), n).catch(() => {}); await spent(n); }
     if (!r.ok) { o.fail = r.gated ? 'no place' : 'HTTP ' + r.status; return null; }
     const out = (((j.candidates || [])[0] || {}).content || {}).parts || [];
     const s = out.filter(x => !x.thought).map(x => x.text || '').join('');

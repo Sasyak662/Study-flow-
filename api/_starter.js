@@ -63,10 +63,12 @@ const card = c => { const f = clip(clean(c && (c.front || c.q)), 200), b = clip(
 // Short names schools use. Written out in full so the AI never guesses (EVM once became "Earned Value Management").
 const FULL = [[/^evm$/i, 'Environmental Management'], [/^evs$/i, 'Environmental Studies (EVS)'], [/^(sst|s\.?s\.?t\.?)$/i, 'Social Studies'], [/^(ict|i\.?t\.?|info ?tech)$/i, 'Information and Communication Technology'], [/^(pe|p\.?e\.?|p\.?t\.?|phys ed)$/i, 'Physical Education'],
   [/^(cs|comp(uter)?s?|comp sci)$/i, 'Computer Science'], [/^tok$/i, 'Theory of Knowledge'], [/^ess$/i, 'Environmental Systems and Societies'], [/^(bst|bs|b\.?st\.?)$/i, 'Business Studies'], [/^(ip)$/i, 'Informatics Practices'], [/^(d ?& ?t|dt)$/i, 'Design and Technology'], [/^(re|rs)$/i, 'Religious Education'], [/^gk$/i, 'General Knowledge'], [/^(ai)$/i, 'Artificial Intelligence']];
-const fullName = (sub, lv) => /^gp$/i.test(sub) ? (/a level|grade 1[12]/i.test(lv) ? 'General Paper' : 'Global Perspectives') : (FULL.find(x => x[0].test(sub)) || [0, sub])[1];
+// "Telegu", "Hindhi", "Tamizh" or the name in its own letters: the real name of the language (same list as sfLang in the app)
+const langName = (function(){var L=[['Telugu',/^(?:th?el+[aeiou]*g+[aeiou]*|తెలుగు)$/i],['Hindi',/^(?:hin+dh?(?:i+|ee|y|e)|हिंदी|हिन्दी)$/i],['Tamil',/^(?:th?am+(?:[ie]+(?:l+|zh+l?))|தமிழ்|தமிழ)$/i],['Kannada',/^(?:k[ae]n+a+d+h?a+m?|ಕನ್ನಡ)$/i],['Malayalam',/^(?:mal+[aei]*y+a+l+[ae]*m+|മലയാളം)$/i],['Marathi',/^(?:mar+a+t+h?(?:i+|ee|y)|मराठी)$/i],['Sanskrit',/^(?:san?[sc]+k*(?:ri+|ru|ir|r)t+h?(?:am)?|संस्कृत|संस्कृतम्)$/i],['Urdu',/^(?:u+r+d+(?:u+|oo)|اردو)$/i],['Gujarati',/^(?:gu?j+[ae]?r+[ae]*t+h?(?:i+|ee|y)|ગુજરાતી)$/i],['Punjabi',/^(?:p[aue]n+j+[aeu]+b+(?:i+|ee|y)|ਪੰਜਾਬੀ)$/i],['Bengali',/^(?:ben+g[ao]+l+(?:i+|ee|y)|বাংলা)$/i]];return function(x){x=String(x==null?'':x).trim().replace(/\s+/g,' ').normalize('NFC');var m=/^(.*?)( (?:language|lang|(?:1st|2nd|3rd|first|second|third) lang(?:uage)?|[ab]))?$/i.exec(x),w=m[1].toLowerCase();for(var i=0;i<L.length;i++)if(L[i][1].test(w))return L[i][0]+(m[2]||'');return ''}})();
+const fullName = (sub, lv) => langName(sub) || (/^gp$/i.test(sub) ? (/a level|grade 1[12]/i.test(lv) ? 'General Paper' : 'Global Perspectives') : (FULL.find(x => x[0].test(sub)) || [0, sub])[1]);
 // Language subjects must really be written in their own letters: not "barse badal", and no English letters inside a word.
 const SCRIPT = [[/hindi|marathi|sanskrit|konkani|nepali/i, '\\u0900-\\u097f'], [/bengali|bangla|assamese/i, '\\u0980-\\u09ff'], [/punjabi|gurmukhi/i, '\\u0a00-\\u0a7f'], [/gujarati/i, '\\u0a80-\\u0aff'], [/odia|oriya/i, '\\u0b00-\\u0b7f'], [/tamil/i, '\\u0b80-\\u0bff'], [/telugu/i, '\\u0c00-\\u0c7f'], [/kannada/i, '\\u0c80-\\u0cff'], [/malayalam/i, '\\u0d00-\\u0d7f'], [/urdu/i, '\\u0600-\\u06ff']];
-const scriptOf = sub => { const x = /\bmusic|dance\b/i.test(sub) ? null : SCRIPT.find(y => y[0].test(sub)); return x ? x[1] : ''; };
+const scriptOf = sub => { sub = langName(sub) || sub; const x = /\bmusic|dance\b/i.test(sub) ? null : SCRIPT.find(y => y[0].test(sub)); return x ? x[1] : ''; };
 // a letter from another Indian or Arabic alphabet inside a word is a mistake of the AI
 const foreign = (t, sc) => SCRIPT.some((x, i) => x[1] !== sc && SCRIPT.findIndex(y => y[1] === x[1]) === i && new RegExp('(?![\\u0964\\u0965])[' + x[1] + ']').test(t));
 function inScript(v, sc) {
@@ -75,7 +77,7 @@ function inScript(v, sc) {
   if (foreign(t, sc)) return false;
   return new RegExp('[' + sc + ']').test(v.q ? v.options.join('') + v.q : v.f + v.b) && (t.match(new RegExp('[' + sc + ']', 'g')) || []).length > (t.match(/[a-z]/gi) || []).length && !new RegExp('[a-z][' + sc + ']|[' + sc + '][a-z]', 'i').test(t);
 }
-const COMMON = 'You write accurate, syllabus-aligned study material for school and college students. The subject may be ANY subject in the world (academic, language, arts, sport, religion, vocational, or a local or shortened name such as EVS, EVM, ICT, GP, SST, PE): first work out the real subject it means for this grade and board, then write ONLY about that subject. Never write general-knowledge or study-skills questions, and never refuse because a subject is unusual. Practical subjects (art, music, PE, dance) are asked about their terms, techniques, rules and famous works. If the subject is a language (Hindi, Telugu, Tamil, French, Arabic, Sanskrit...), test that language itself (words, grammar, usage, reading) in its own script; a first language at school is written fully in that language, a foreign language for beginners may ask in simple English. Plain text only: no LaTeX, no $ signs around maths, no backslashes; write x², √, ×, ÷, 3/4. Use the money and units of the student\'s own country. Only facts that are certainly true. Never ask who has a nickname or honorary title. Return ONLY JSON.';
+const COMMON = 'You write accurate, syllabus-aligned study material for school and college students. The subject may be ANY subject in the world (academic, language, arts, sport, religion, vocational, or a local or shortened name such as EVS, EVM, ICT, GP, SST, PE): first work out the real subject it means for this grade and board, then write ONLY about that subject. Never write general-knowledge or study-skills questions, and never refuse because a subject is unusual. Practical subjects (art, music, PE, dance) are asked about their terms, techniques, rules and famous works. If the subject is a language (Hindi, Telugu, Tamil, French, Arabic, Sanskrit...), test that language itself (words, grammar, usage, reading) in its own script, never general knowledge such as national birds or capitals; a first language at school is written fully in that language, a foreign language for beginners may ask in simple English. In maths, use short clear sentences: first what is given, then what to find. Plain text only: no LaTeX, no $ signs around maths, no backslashes; write x², √, ×, ÷, 3/4. Use the money and units of the student\'s own country. Only facts that are certainly true. Never ask who has a nickname or honorary title. Return ONLY JSON.';
 // Questions a person looked at and found wrong. They are left out everywhere, also on phones that saved them.
 const WRONG = [{ sub: /kannada/i, q: 'ಕನ್ನಡದ ಕೋಗಿಲೆ', full: "'ಕನ್ನಡದ ಕೋಗಿಲೆ' ಎಂದು ಯಾರನ್ನು ಕರೆಯಲಾಗುತ್ತದೆ?" }];
 const wrongFor = (sub, full) => WRONG.filter(x => x.sub.test(sub)).map(x => (full ? x.full : x.q));
@@ -95,7 +97,7 @@ async function secondLook(list, lv, sub, models, ms, reserve) {
     const said = {}; a.forEach(x => { if (x) said[Number(x.n)] = Number(x.correct); });
     return list.map((q, i) => said[i + 1] === q.correct + 1);
   };
-  if (both) { const r = await Promise.all(models.map(one)); return r.every(Boolean) ? list.filter((q, i) => r.every(x => x[i])) : null; }
+  if (both) { const r = await Promise.all(models.map(one)); const f = r.filter(Boolean); if (!f.length) return null; const l = list.filter((q, i) => f.every(x => x[i])); if (f.length < r.length) l.half = 1; return l; }
   for (const m of models) { const r = await one(m); if (r) return list.filter((q, i) => r[i]); }
   return null;
 }
@@ -116,7 +118,7 @@ async function starter(req, res, body, ctx) {
   // a quiz saved before the second look existed (or when nobody was free) is looked at now, once, if there is room for it
   if (hit && !cards && (hit.v2 || 0) < WANT && !body.peek && await S.cmd('SET', me + ':c', '1', 'NX', 'EX', 300).catch(() => null)) {
     const good = await secondLook(hit.questions || [], lv, sub, [...new Set(models.map(m => m[0]))], 16000, 10);
-    if (good) { const was = hit.questions.length; hit = good.length >= 5 ? Object.assign({}, hit, { questions: good, v2: WANT }) : null; if (hit) await S.cmd('SET', me, JSON.stringify(hit), 'EX', 31536000).catch(() => {}); if (good.length < was) console.log('quiz checked', sub, ch, 'kept', good.length, 'of', was); }
+    if (good) { const was = hit.questions.length; hit = good.length >= 5 ? Object.assign({}, hit, { questions: good, v2: good.half ? 1 : WANT }) : null; if (hit) await S.cmd('SET', me, JSON.stringify(hit), 'EX', 31536000).catch(() => {}); if (good.length < was) console.log('quiz checked', sub, ch, 'kept', good.length, 'of', was); }
   }
   if (hit) return send(res, 200, Object.assign({ cached: true }, hit));
   if (body.peek) return send(res, 200, { none: true });
@@ -143,7 +145,7 @@ async function starter(req, res, body, ctx) {
       : ' Make a quiz: {"title":"short quiz title","topic":"topic name","questions":[{"q":"question","options":["","","",""],"answer":"the correct option, copied exactly","correct":0,"why":"one short sentence that proves it"}]}. Exactly 9 questions on ONE important topic. Exactly 4 different options, only one correct; no "all of these" and no letters in front. "correct" is the position (0 to 3) of "answer". Work each answer out before you write it.');
     const user = 'Subject: ' + sub + '\nStudent: ' + lv + (ch ? '\nChapter: ' + ch + '\nEvery question must be about this chapter only, at this class level, from easy to hard, and cover its different parts. Use "' + ch.replace(/"/g, '') + '" as the topic.' : '') + (syl ? (syl.subject ? '\nFull subject name: ' + clip(syl.subject, 100) : '') + '\nOfficial topics for this grade (stay inside these): ' + clip((syl.topics || []).join('; '), 900) + (syl.avoid ? '\nDo NOT ask about: ' + clip(syl.avoid, 200) : '') + (syl.language ? '\nLanguage of the questions: ' + clip(syl.language, 40) : '') : '') + (sc ? '\nWrite every question, option and explanation in the real letters of this language, never in English letters.' : '') + (topics.length ? '\nPick a DIFFERENT topic from: ' + topics.join('; ') : '');
     const got = [], seen = new Set(); let title = '', topic = ''; const why = [];
-    let freeIn = 1e9, checked = !cards;
+    let freeIn = 1e9, checked = !cards, half = false;
     for (const [i, [model, key]] of models.entries()) {
       if (got.length >= ok || left() < 9000) break;
       // the first tries go only if there is room now; the later ones wait for a free place
@@ -160,7 +162,7 @@ async function starter(req, res, body, ctx) {
         const o = items(text, cards ? 'cards' : 'questions'), before = got.length, fresh = [];
         if (!got.length) { title = clip(o.head.title, 80); topic = clip(o.head.topic, 60); }
         for (const x of o.list) { const v = cards ? card(x) : question(x), id = v && same(v.q || v.f); if (v && inScript(v, sc) && !(v.q && wrongFor(sub).some(w => v.q.includes(w))) && !seen.has(id) && got.length < need) { seen.add(id); fresh.push(v); } }
-        if (!cards && fresh.length) { const good = left() > 9000 ? await secondLook(fresh, lv, sub, [...new Set(models.map(m => m[0]).filter(m => m !== model).concat(model))], Math.min(16000, left() - 4000), 3) : null; if (good) { if (good.length < fresh.length) why.push('second look dropped ' + (fresh.length - good.length)); fresh.splice(0, 99, ...good); } else checked = false; }
+        if (!cards && fresh.length) { const good = left() > 9000 ? await secondLook(fresh, lv, sub, [...new Set(models.map(m => m[0]).filter(m => m !== model).concat(model))], Math.min(16000, left() - 4000), 3) : null; if (good) { if (good.length < fresh.length) why.push('second look dropped ' + (fresh.length - good.length)); fresh.splice(0, 99, ...good); if (good.half) half = true; } else checked = false; }
         got.push(...fresh.slice(0, need - got.length));
         if (got.length < ok) why.push(model + ' gave ' + (got.length - before) + ' of ' + o.list.length + ' usable ' + ((j.candidates && j.candidates[0] && j.candidates[0].finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || ''));
       } catch (e) { why.push(model + ' ' + (e.name === 'AbortError' ? 'took too long' : clip(e.message, 80))); } finally { clearTimeout(timer); }
@@ -169,9 +171,9 @@ async function starter(req, res, body, ctx) {
     // every place in this minute is taken: say when the next one is free, and the app asks again by itself
     if (got.length < (cards ? 6 : 5) && freeIn < 70000) return done(503, { retryIn: Math.ceil(freeIn / 1000) + 1, error: 'Many quizzes are being made right now. This one is next.' });
     if (got.length < (cards ? 6 : 5)) return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' });
-    const out = cards ? { cards: got } : { title: title || sub + ' quiz ' + (n + 1), topic: topic || sub, questions: got, v2: checked ? WANT : 0 };
+    const out = cards ? { cards: got } : { title: title || sub + ' quiz ' + (n + 1), topic: topic || sub, questions: got, v2: checked ? (half ? 1 : WANT) : 0 };
     await S.cmd('SET', me, JSON.stringify(out), 'EX', 31536000);
     return done(200, out);
   } catch (e) { console.error('starter failed', e.message); return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' }); }
 }
-module.exports = { wrongFor, loose, chapterKey, foreign, fullName, inScript, scriptOf, starter, items, question, card };
+module.exports = { langName, wrongFor, loose, chapterKey, foreign, fullName, inScript, scriptOf, starter, items, question, card };

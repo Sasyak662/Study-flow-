@@ -132,24 +132,26 @@
     return d[m][n];
   }
   var ALSO = { mathematics: 'Maths', 'social': 'Social Science', sst: 'Social Science', cs: 'Computer Science', computers: 'Computer Science', 'computer': 'Computer Science', pe: 'Physical Education', 'pt': 'Physical Education', ai: 'Artificial Intelligence', it: 'Information Technology', ip: 'Informatics Practices', gk: 'General Knowledge', gp: 'Global Perspectives', 'environmental management': 'EVM', 'accounts': 'Accountancy', 'business': 'Business Studies' };
-  function known(x) { var k = String(x).trim().toLowerCase(); if (ALL.some(function (s) { return s.toLowerCase() === k; }) || ALSO[k]) return true; try { return ALL.some(function (s) { return sfSameSubject(s, x); }); } catch (e) { return false; } }
+  function known(x) { if (window.sfLang && sfLang(x)) return true; var k = String(x).trim().toLowerCase(); if (ALL.some(function (s) { return s.toLowerCase() === k; }) || ALSO[k]) return true; try { return ALL.some(function (s) { return sfSameSubject(s, x); }); } catch (e) { return false; } }
   function near(x) { // "Mathmatics" -> Maths, "phisics" -> Physics. Nothing for a real name we do not have.
     var k = String(x).trim().toLowerCase(); if (k.length < 4 || known(k)) return ''; var best = '', bd = 9;
     ALL.concat(Object.keys(ALSO)).forEach(function (s) { var t = s.toLowerCase(); if (t.length < 4) return; var e = dist(k, t); if (e < bd) { bd = e; best = ALSO[s] || s; } });
-    return bd <= (k.length > 7 ? 2 : 1) ? best : '';
+    return bd <= (k.length > 6 ? 2 : 1) ? best : '';
   }
   function find(v, first) { v = v.trim().toLowerCase(); if (!v) return first; var L = first.concat(ALL).filter(function (s, i, a) { return a.indexOf(s) === i; }), al = ALSO[v]; var a = L.filter(function (s) { return s.toLowerCase().indexOf(v) === 0; }), b = L.filter(function (s) { return s.toLowerCase().split(/[ &]+/).some(function (w) { return w.indexOf(v) === 0; }) && a.indexOf(s) < 0; }); return (al ? [al] : []).concat(a, b).filter(function (s, i, x) { return x.indexOf(s) === i; }).slice(0, 6); }
   /* box = where chips go, input = text field, has() = chosen subjects, add(name) */
   function suggest(box, input, g, b, has, add) {
-    var first = usual(g, b), fix = null;
+    var first = usual(g, b), fix = null, last = null;
     function free(L) { var h = has(); return L.filter(function (s) { return !h.some(function (x) { return window.sfSameSubject ? sfSameSubject(x, s) : x === s; }); }); }
     function draw() {
       if (fix) { box.innerHTML = '<p class="sfg-l">Did you mean this?</p><button type="button" class="fix" data-f="' + esc(fix.to) + '">' + esc(fix.to) + '</button><button type="button" data-f="' + esc(fix.from) + '">Keep “' + esc(fix.from) + '”</button>'; return; }
       var v = input.value, L = free(find(v, first)); box.innerHTML = L.length ? '<p class="sfg-l">' + (v.trim() ? 'Tap to add' : 'Common subjects for your class. Tap to add.') + '</p>' + L.map(function (s) { return '<button type="button" data-s="' + esc(s) + '">+ ' + esc(s) + '</button>'; }).join('') : '';
     }
-    box.className = 'sfg'; box.addEventListener('click', function (e) { var t = e.target.closest('[data-s],[data-f]'); if (!t) return; e.preventDefault(); fix = null; input.value = ''; add(t.dataset.s || t.dataset.f); draw(); });
+    box.className = 'sfg'; box.addEventListener('click', function (e) { var t = e.target.closest('[data-s],[data-f]'); if (!t) return; e.preventDefault(); last = fix = null; input.value = ''; add(t.dataset.s || t.dataset.f); draw(); });
     input.addEventListener('input', function () { fix = null; draw(); }); draw();
-    return { draw: draw, check: function () { var v = input.value.trim(); if (!v || v.indexOf(',') >= 0) return true; var n = near(v); if (!n) return true; fix = { from: v, to: n }; draw(); return false; }, busy: function () { return !!fix; } };
+    return { draw: draw, check: function () { var v = input.value.trim(); if (!v || v.indexOf(',') >= 0) return true;
+      if (last && last.from === v) { input.value = last.to; last = fix = null; draw(); return true; } // pressed again without choosing: take the corrected name, never lose the subject
+      var n = near(v); if (!n) return true; last = fix = { from: v, to: n }; draw(); return false; }, busy: function () { return !!fix; } };
   }
 
   /* ---------- 2. Which state? ---------- */
@@ -233,5 +235,7 @@
     } catch (e) {}
   }
   window.sfClass = { open: classSheet };
+  // subjects saved earlier with a wrong spelling (Telegue) got wrong or no questions: make them again under the real name
+  (function redo(n) { var L = window.__sfLangRedo || []; if (L.length && window.SFStarter && SFStarter.redo) { window.__sfLangRedo = []; try { SFStarter.redo(L.map(function (x) { return x[1]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), L.reduce(function (a, x) { return a.concat(x); }, [])); } catch (e) {} } else if (n < 40) setTimeout(function () { redo(n + 1); }, 700); })(0);
   setInterval(function () { if (document.visibilityState === 'visible') { place(); yearCard(); } }, 2500); setTimeout(function () { place(); yearCard(); }, 1500);
 })();

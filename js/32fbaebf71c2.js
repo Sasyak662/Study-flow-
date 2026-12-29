@@ -406,6 +406,7 @@
     if (list.length) h += '<div class="pp-old"><b>Your predicted papers</b>' + list.map(function (p, i) { return '<button type="button" data-xs="openp" data-i="' + i + '"><span>' + nice(new Date(p.at).toISOString().slice(0, 10)) + ' · ' + (p.questions || []).length + ' questions</span><small>' + (p.basedOn === 'papers' ? 'From ' + p.papersRead + ' past paper' + (p.papersRead === 1 ? '' : 's') : 'From your syllabus') + '</small></button>'; }).join('') + '</div>';
     return h;
   }
+  function mh(t) { return window.sfMathHtml ? sfMathHtml(t) : esc(t); }
   function paperHtml(e, p) {
     var marks = 0; (p.questions || []).forEach(function (q) { marks += +q.marks || 0; });
     var h = '<div class="pp-warn">🔮 <b>Predicted practice paper, not the real exam questions.</b> ' + (p.basedOn === 'papers' ? 'Based on ' + p.papersRead + ' past paper' + (p.papersRead === 1 ? '' : 's') + ' you uploaded.' : 'No past papers were used, so it follows your syllabus chapters.') + '</div>';
@@ -413,8 +414,8 @@
     if ((p.topics || []).length) h += '<div class="pp-top"><b>Topics that keep coming up</b><div>' + p.topics.slice(0, 10).map(function (t) { return '<span title="' + esc(t.style || '') + '">' + esc(t.name) + ' <em>' + (+t.seen || 0) + '/' + (+t.of || p.papersRead || 0) + '</em></span>'; }).join('') + '</div></div>';
     h += '<div class="pp-meta">' + (p.questions || []).length + ' questions · ' + marks + ' marks' + (p.minutes ? ' · about ' + p.minutes + ' min' : '') + '</div>';
     h += '<ol class="pp-qs">' + (p.questions || []).map(function (q, i) {
-      return '<li><div class="pp-qh"><span>' + esc(q.topic || '') + '</span><b>[' + (+q.marks || 0) + ']</b></div><p>' + esc(q.q) + '</p>' + (q.why ? '<small class="pp-why">' + esc(q.why) + '</small>' : '') +
-        '<details><summary>Mark scheme</summary><ul>' + (q.ms || []).map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></details></li>';
+      return '<li><div class="pp-qh"><span>' + esc(q.topic || '') + '</span><b>[' + (+q.marks || 0) + ']</b></div><div class="pp-q">' + mh(q.q) + '</div>' + (q.why ? '<small class="pp-why">' + esc(q.why) + '</small>' : '') +
+        '<details><summary>Mark scheme</summary><ul>' + (q.ms || []).map(function (m) { return '<li>' + mh(m) + '</li>'; }).join('') + '</ul></details></li>';
     }).join('') + '</ol>';
     if (p.advice) h += '<div class="pp-adv"><b>What to revise first</b><p>' + esc(p.advice) + '</p></div>';
     h += '<div class="ex-row pp-end"><button type="button" class="ex-b p" data-xs="mark">✍️ Get my answer marked</button><button type="button" class="ex-b" data-xs="back">Make another</button></div>';

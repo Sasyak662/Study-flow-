@@ -164,7 +164,7 @@ html.exs-open,html.exs-open body{overflow:hidden!important}
 .pp-qh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pp-qh span{font-size:12px;font-weight:800;color:var(--tn,#1546d2)}.pp-qh span:before{content:counter(q) ". ";color:#13204a}
 .pp-qh b{font-size:13px;color:#13204a}
-.pp-qs p{margin:6px 0;font-size:14.5px;line-height:1.55;color:#13204a;white-space:pre-line}
+.pp-qs p,.pp-q{margin:6px 0;font-size:15px;line-height:1.7;color:#13204a;white-space:pre-line}
 .pp-why{display:inline-block;font-size:11.5px;font-weight:700;color:#8a5a00;background:#fff4d1;padding:3px 8px;border-radius:999px}
 .pp-qs details{margin-top:8px;border-top:1px solid #edf1f9;padding-top:6px}
 .pp-qs summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--tn,#1546d2);padding:4px 0}
