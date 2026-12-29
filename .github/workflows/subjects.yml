@@ -7,4 +7,4 @@ jobs:
     env: { G: "${{ matrix.g }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: node t/paper.mjs
+      - run: npm init -y >/dev/null; npm i -s playwright; npx playwright install --with-deps chromium >/dev/null 2>&1; node t/paper.mjs
