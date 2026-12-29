@@ -460,7 +460,7 @@
       sec.innerHTML = '<summary><span class="sx-ic">🔔</span><span class="sx-tt"><b>Study reminders</b><small class="sx-s2"></small></span><span class="sx-ch">›</span></summary><div class="sx-body sx-ext"></div>';
       sec.querySelector('.sx-body').appendChild(c);
       sec.addEventListener('toggle', function(){ if (sec.open) S.querySelectorAll('.sx-sec[open]').forEach(function(o){ if (o !== sec) o.open = false; }); });
-      var first = S.querySelector('.sx-sec'); first ? first.insertAdjacentElement('afterend', sec) : S.appendChild(sec);
+      var top = S.querySelector('.sx-sec'); top ? top.insertAdjacentElement('afterend', sec) : S.appendChild(sec);
       c.addEventListener('click', function(e){ var b = e.target.closest('[data-r]'); if (!b) return; var a = b.dataset.r;
         if (/^n\d$/.test(a)) { L('sf-rem-n', a.charAt(1)); card(); try { native() ? StudyFlowReminders.sync() : sync(true).catch(function(){}); } catch (x) {} return; } if (a === 'guide') guide(first()); else if (a === 'test') test(); else if (a === 'on') { if (native()) { chain = Date.now(); try { SFNative.askNotify(); } catch (x) {} } else turnOn(); } else if (a === 'fix') fix(); }); }
     if (h !== cardH) { cardH = h; c.innerHTML = h; var sm = c.closest('.sx-sec') && c.closest('.sx-sec').querySelector('.sx-s2'); if (sm) sm.textContent = /^On/.test(st) ? (/may delay/.test(st) ? 'On, needs a fix' : 'On') : st.split('.')[0]; }

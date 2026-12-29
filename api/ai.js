@@ -7,7 +7,7 @@
 // Error    (4xx/5xx, JSON):      { error }
 
 const S = require('./_store.js');
-const { starter, fullName } = require('./_starter.js');
+const { starter, fullName, items, loose } = require('./_starter.js');
 const lessonOf0 = require('./_lesson.js');
 const { gfetch, readSse } = require('./_gemini.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
@@ -624,13 +624,12 @@ async function handler(req, res) {
     }
     // keep the syllabus outline for everyone on this course (6 months)
     if (syl && sylKey) {
-      try { const a = text.indexOf('{'), b = text.lastIndexOf('}'); const o = JSON.parse(text.slice(a, b + 1)); if (Array.isArray(o.topics) && o.topics.length >= 3) await S.cmd('SET', sylKey, JSON.stringify(o).slice(0, 6000), 'EX', 15552000); } catch (e) { console.error('syllabus save failed', e.message); }
+      try { const o = loose(text) || {}; if (Array.isArray(o.topics) && o.topics.length >= 3) await S.cmd('SET', sylKey, JSON.stringify(o).slice(0, 6000), 'EX', 15552000); } catch (e) { console.error('syllabus save failed', e.message); }
     }
     // Rescue-mode key concepts: save each new chapter for everyone on this course, and send back the saved ones too.
     if (concepts && kcMiss && kcMiss.length) {
       try {
-        const a2 = text.indexOf('{'), b2 = text.lastIndexOf('}');
-        const got = (JSON.parse(text.slice(a2, b2 + 1)).chapters || []);
+        const got = items(text, 'chapters').list;
         const out2 = kcHave.slice();
         for (const ch of kcMiss) {
           const g = got.find(x => String(x && x.name || '').toLowerCase().trim() === ch.toLowerCase()) || got[kcMiss.indexOf(ch)];
@@ -714,8 +713,7 @@ async function handler(req, res) {
     if (quest && body.pool && S.configured()) {
       try {
         const lv = String(body.pool.lv || ''), subs = (Array.isArray(body.pool.subs) ? body.pool.subs : []).map(String).slice(0, 4);
-        const a = text.indexOf('{'), b = text.lastIndexOf('}');
-        const arr = a >= 0 ? (JSON.parse(text.slice(a, b + 1)).questions || []) : [];
+        const arr = items(text, 'questions').list; // one broken question no longer loses the whole set
         const low = {}; subs.forEach(x => { low[x.toLowerCase().trim()] = x });
         const by = {};
         arr.forEach((q, i) => { const it = poolItem(q); if (!it) return; const sb = subs.length === 1 ? subs[0] : (low[String(q.subject || '').toLowerCase().trim()] || subs[i % subs.length]); if (!sb) return; (by[sb] = by[sb] || []).push(JSON.stringify(it)) });

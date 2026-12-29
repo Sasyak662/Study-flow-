@@ -6,8 +6,8 @@
 #page-league .lg-hero p{margin:0;color:#dbe6ff;font-size:14px;line-height:1.5;max-width:560px}
 #page-league .lg-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #page-league .lg-chips span{background:#ffd34d;color:#3a2a00;font-weight:800;font-size:13px;padding:7px 12px;border-radius:12px;box-shadow:inset 0 -3px 0 #d99a00}
-#page-league .lg-grid{display:grid;gap:16px}
-#page-league .lg-side{display:flex;flex-direction:column;gap:16px}
+#page-league .lg-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#page-league .lg-side{min-width:0;display:flex;flex-direction:column;gap:16px}
 #page-league .lg-card{background:#fff;border:1px solid #e3e9f7;border-radius:22px;padding:18px;box-shadow:0 10px 30px -24px #1a2b6b88}
 #page-league .lg-card h2{margin:0 0 10px;font-size:16px}
 #page-league .lg-h{display:flex;align-items:baseline;justify-content:space-between}.lg-h small{font-size:12.5px;color:#7a86a6;font-weight:700}
@@ -45,3 +45,6 @@
 .lg-home b{font-size:15.5px}.lg-home small{font-size:12.5px;font-weight:700;opacity:.8}
 .lg-home u{text-decoration:none;font-size:22px;font-weight:800}
 html.lap .lg-home{display:none}
+
+/* tablets: two quiz cards in a row, so their names fit */
+@media (min-width:700px) and (max-width:1099px){html body #page-quiz #kqHome.qa.kqz .qa-modes.qa-modes,html body #page-quiz #kqHome.qa.kqz .kq-grid.rd-play.rd-play{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
