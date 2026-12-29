@@ -105,7 +105,7 @@
       h += '<form class="ex-add" data-ex="add" novalidate><h2>Add an exam</h2><div class="ex-f">' +
         '<label>Subject<select name="s">' + subs.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '<option value="__other">Other…</option></select></label>' +
         '<label class="ex-oth" hidden>Subject name<input name="o" maxlength="50" placeholder="e.g. Accounting"></label>' +
-        '<label>Exam date<input type="date" name="d" min="' + ymd() + '"></label>' +
+        '<label>Exam date<input type="date" name="d" min="' + ymd() + '" max="' + far() + '"></label>' +
         '<label><span>Paper name <em>optional</em></span><input name="n" maxlength="40" placeholder="e.g. Paper 1"></label></div>' +
         '<p class="ex-msg" aria-live="polite"></p><div class="ex-row"><button type="submit" class="ex-b p">Add exam</button>' + (up.length ? '<button type="button" class="ex-b" data-ex="cancel">Cancel</button>' : '') + '</div></form>';
     } else h += '<button type="button" class="ex-new" data-ex="new">+ Add an exam</button>';
@@ -146,7 +146,7 @@
     else if (a === 'practise') { if (!plus()) return gate('Practise is a Plus feature', 'Get a quick quiz on your exam subject, aimed at your weakest chapter. Get StudyStarX Plus to use it.'); if (b.dataset.t) practise(b.dataset.t); else if (e) { var sw = stats(e.subject).weak; practise(sw || e.subject + ': mixed revision'); } }
     else if (a === 'date' && e) {
       window.sfAskText('New date for your ' + e.subject + ' exam', e.date, { title: 'Change the exam date', type: 'date', ok: 'Save' }).then(function (v) {
-        if (!v) return; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < ymd()) return tell('Choose a date from today onwards.');
+        if (!v) return; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < ymd()) return tell('Choose a date from today onwards.'); if (v > far()) return tell('That date is too far away. Check the year.');
         e.date = v; save(); render(); tell('Exam date changed to ' + nice(v) + '.');
       });
     }
@@ -157,6 +157,7 @@
       openSheet('predict', e.id);
     }
   });
+  function far() { return (+ymd().slice(0, 4) + 5) + ymd().slice(4, 8) + (ymd().slice(5) === '02-29' ? '28' : ymd().slice(8)); } // an exam more than 5 years away is a typing mistake
   function practise(t) {
     try { go('quiz'); } catch (er) {}
     setTimeout(function () { var i = document.getElementById('kqTopic'); if (i) { i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); try { i.scrollIntoView({ block: 'center' }); i.focus(); } catch (er) {} } }, 350);
@@ -185,6 +186,7 @@
       var m = f.querySelector('.ex-msg');
       if (!sub) { m.textContent = 'Type the subject name.'; f.o.focus(); return; }
       if (!dt || dt < ymd()) { m.textContent = 'Choose the exam date.'; f.d.focus(); return; }
+      if (dt > far()) { m.textContent = 'That date is too far away. Check the year.'; f.d.focus(); return; }
       var id = 'ex' + Date.now().toString(36);
       exams().push({ id: id, name: nm || sub + ' exam', subject: sub, date: dt, weak: 3 });
       adding = false; save(); render();

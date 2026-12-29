@@ -1,8 +1,8 @@
 // StudyStarX service worker: the app page is fetched fresh (up to 0.6s);
 // if the network is very slow the saved copy opens and the fresh one is saved for next time;
 // the last good copy is used only when the device is offline. API calls are never cached.
-const CACHE = 'studyflow-v213';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/three-r128.min.js', '/gltf-loader-r128.js',
+const CACHE = 'studyflow-v214';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/focus.html', '/icon-192.png', '/icon-512.png', '/three-r128.min.js', '/gltf-loader-r128.js',
   '/fonts/inter-latin-400-normal.woff2', '/fonts/inter-latin-500-normal.woff2', '/fonts/inter-latin-600-normal.woff2', '/fonts/inter-latin-700-normal.woff2', '/fonts/inter-latin-800-normal.woff2',
   '/intro-chime2.mp3', '/intro-bg-p2.jpg', '/intro-p8.mp4', '/intro-l8.mp4', '/intro-bg-l2.jpg', '/fonts/nunito-latin-700-normal.woff2', '/fonts/nunito-latin-800-normal.woff2', '/fonts/nunito-latin-900-normal.woff2'];
 // files worth keeping for offline use (scripts, fonts, pictures, 3D models, question banks)
@@ -41,6 +41,11 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   // Only the app itself ('/') is saved and served offline. Other pages (the app's sign-in page, the welcome
   // screens inside the app) always come from the network and are never saved over the app.
+  // The Focus Lock screen opens without internet too: the newest one when online, the saved one when not.
+  if (url.pathname === '/focus.html') {
+    e.respondWith(fetch(req).then(res => { if (res.ok && res.type === 'basic') { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put('/focus.html', copy)).catch(() => {})); } return res; }).catch(() => caches.match('/focus.html').then(r => r || new Response('Offline', { status: 504 }))));
+    return;
+  }
   if (req.mode === 'navigate' && url.pathname !== '/' && url.pathname !== '/index.html') return;
   const nav = req.mode === 'navigate';
   if (!nav && !ASSET.test(url.pathname) && !SHELL.includes(url.pathname)) return;

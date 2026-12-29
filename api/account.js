@@ -13,7 +13,12 @@ const crypto = require('crypto');
 const S = require('./_store.js');
 // A whole school (or a town on one mobile network) can share one internet address, so these are per hour (wrong: per 15 minutes) for hundreds of students.
 const NET = { signup: 200, codes: 300, wrong: 150 };
-const MAX_BLOB = 1200000; // characters of JSON study data per account
+const MAX_BLOB = 3800000; // characters of JSON study data per account (one request can be about 4.5 MB)
+const MAX_SAVED = 1600000; // what may be stored after packing
+// Big study data is packed (gzip) before it is stored, so students get about three times the space without a bigger database.
+const zlib = require('zlib');
+const packed = (next, blob, text) => text.length < 300000 ? { ...next, blob } : { ...next, gz: zlib.gzipSync(text, { level: 6 }).toString('base64') };
+const unpacked = d => { if (!d || !d.gz) return d; const { gz, ...o } = d; return { ...o, blob: JSON.parse(zlib.gunzipSync(Buffer.from(gz, 'base64')).toString('utf8')) }; };
 
 const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? no(e) : ok(k.toString('hex')))));
 const safeEq = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -51,8 +56,13 @@ async function sendMail(to, subject, html) {
   // A plain-text copy and a complete page: mail with only a scrap of HTML is more likely to be marked as spam.
   const text = html.replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim() + '\n\nStudyStarX, the study app';
   const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>StudyStarX</title></head><body style="margin:0;padding:24px;font:16px/1.5 Arial,sans-serif;color:#0d1b3d"><p style="font-weight:700;color:#1d4ed8">StudyStarX</p>' + html + '<p style="color:#5b6785;font-size:13px">StudyStarX, the study app. You got this email because this address was typed in StudyStarX.</p></body></html>';
-  await t.sendMail({ from: 'StudyStarX <' + user + '>', replyTo: user, to, subject, text, html: page });
+  try { await t.sendMail({ from: 'StudyStarX <' + user + '>', replyTo: user, to, subject, text, html: page }); }
+  catch (e) { // Gmail sends about 500 emails a day; after that it refuses until the next day
+    if (/sending limit|5\.4\.5|4\.7\.0|too many/i.test(String(e && (e.response || e.message)))) e.full = true;
+    throw e;
+  }
 }
+const MAILFULL = 'We have sent all the email codes we can today. Use “Continue with Google”, or try again tomorrow.';
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
 async function me(email, u) {
@@ -161,11 +171,11 @@ async function ownerStats() {
 }
 
 module.exports = async function handler(req, res) {
-  if (req.method === 'GET') return S.send(res, 200, { configured: S.configured(), google: S.configured() ? GOOGLE_ID() : '', emailReset: mailOn(), support: String(process.env.SUPPORT_EMAIL || '').trim().slice(0, 120) });
+  if (req.method === 'GET') return S.send(res, 200, { configured: S.configured(), google: S.configured() ? GOOGLE_ID() : '', emailReset: mailOn(), support: String(process.env.SUPPORT_EMAIL || process.env.GMAIL_USER || '').trim().slice(0, 120) });
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return S.send(res, 405, { error: 'Method not allowed.' }); }
   if (!S.configured()) return S.send(res, 503, { configured: false, error: 'Accounts are not switched on for this website yet.' });
   let body;
-  try { body = await S.readBody(req); } catch (e) { return S.send(res, e.message === 'TOO_BIG' ? 413 : 400, { error: e.message === 'TOO_BIG' ? 'Your study data is too large to sync.' : 'Invalid request.' }); }
+  try { body = await S.readBody(req, 4400000); } catch (e) { return S.send(res, e.message === 'TOO_BIG' ? 413 : 400, { error: e.message === 'TOO_BIG' ? 'Your study data is too large to sync.' : 'Invalid request.' }); }
   const action = String(body.action || '');
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
 
@@ -309,7 +319,7 @@ module.exports = async function handler(req, res) {
         await S.cmd('SET', lk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
         if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
         try { await sendMail(email, 'Your StudyStarX code: ' + code, '<p>Your StudyStarX sign-in code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works once, for 10 minutes. Never share it: StudyStarX will not ask you for it. If you did not try to sign in, you can ignore this email.</p>'); }
-        catch (e) { console.error('login code mail', e && e.message); await S.cmd('DEL', lk); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
+        catch (e) { console.error('login code mail', e && e.message); await S.cmd('DEL', lk); return S.send(res, 502, { error: e && e.full ? MAILFULL : 'We could not send an email to that address. Check it and try again.' }); }
         return S.send(res, 200, { needCode: true });
       }
       const given = String(body.code || '').replace(/\D/g, '');
@@ -356,7 +366,7 @@ module.exports = async function handler(req, res) {
           await S.cmd('SET', vk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
           if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
           try { await sendMail(email, 'Your StudyStarX code: ' + code, '<p>Your StudyStarX sign-up code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not try to make a StudyStarX account, you can ignore this email.</p>'); }
-          catch (e) { console.error('code mail', e && e.message); await S.cmd('DEL', vk); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
+          catch (e) { console.error('code mail', e && e.message); await S.cmd('DEL', vk); return S.send(res, 502, { error: e && e.full ? MAILFULL : 'We could not send an email to that address. Check it and try again.' }); }
           return S.send(res, 200, { needCode: true });
         }
         let v = null; try { v = JSON.parse(await S.cmd('GET', vk) || 'null'); } catch (e) {}
@@ -444,7 +454,7 @@ module.exports = async function handler(req, res) {
       await S.cmd('SET', 'sf:rcode:' + email, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0, to: rec }), 'EX', 600);
       if (isTest(rec)) return S.send(res, 200, { needCode: true, testCode: code });
       try { await sendMail(rec, 'Your StudyStarX code: ' + code, '<p>Your code to confirm this recovery email is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not ask for this, you can ignore this email.</p>'); }
-      catch (e) { console.error('recovery mail', e && e.message); return S.send(res, 502, { error: 'We could not send an email to that address. Check it and try again.' }); }
+      catch (e) { console.error('recovery mail', e && e.message); return S.send(res, 502, { error: e && e.full ? MAILFULL : 'We could not send an email to that address. Check it and try again.' }); }
       return S.send(res, 200, { needCode: true });
     }
     if (action === 'recovery_confirm') {
@@ -500,7 +510,7 @@ module.exports = async function handler(req, res) {
     }
     if (action === 'me') { S.sessCookie(res, S.signSession(email)); return S.send(res, 200, await me(email, u)); }
     if (action === 'pull') {
-      const d = await S.getJSON('sf:data:' + email);
+      const d = unpacked(await S.getJSON('sf:data:' + email));
       return S.send(res, 200, d || { v: 0, updated: null, blob: null });
     }
     if (action === 'push') {
@@ -511,7 +521,9 @@ module.exports = async function handler(req, res) {
       const meta = (await S.getJSON('sf:datameta:' + email)) || { v: 0, updated: null };
       if (!body.force && Number(body.baseV || 0) !== meta.v) return S.send(res, 409, { conflict: true, v: meta.v, updated: meta.updated, error: 'Your cloud copy was changed on another device.' });
       const next = { v: meta.v + 1, updated: Date.now() };
-      await S.setJSON('sf:data:' + email, { ...next, blob });
+      const row = packed(next, blob, text);
+      if (row.gz && row.gz.length > MAX_SAVED) return S.send(res, 413, { error: 'Your study data is too large to sync. Delete some old uploads or quizzes and try again.' });
+      await S.setJSON('sf:data:' + email, row);
       await S.setJSON('sf:datameta:' + email, next);
       return S.send(res, 200, next);
     }

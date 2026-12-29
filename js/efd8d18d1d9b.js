@@ -22,6 +22,8 @@
   document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('.nb-ov,#fcHome')) soon(); });
   addEventListener('pagehide', function () { T && save(); });
   document.addEventListener('visibilitychange', function () { document.hidden && T && save(); });
+  // a second quick tap on "Save note" is ignored: the note is saved once
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.nb-ov .nb-save'), t = b && q('#nbB', b.closest('.nb-ov')); if (t && t.__done) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   document.addEventListener('click', function (e) {
     var n = e.target.closest && e.target.closest('[data-nb]'), f = e.target.closest && e.target.closest('#fcHome [data-fc]');
     if (n) {
@@ -62,6 +64,13 @@
       }
     }
   }
+  /* no internet: say it in plain words instead of "Failed to fetch" */
+  var f0 = window.fetch;
+  if (f0 && !f0.__sf) { window.fetch = function (u) { var p = f0.apply(this, arguments); return /^\/api\//.test(String((u && u.url) || u)) ? p.catch(function (e) { if (e && e.name === 'TypeError') throw new TypeError(navigator.onLine === false ? 'You are offline. Connect to the internet and try again.' : 'Could not reach StudyStarX. Check your internet and try again.'); throw e; }) : p; }; window.fetch.__sf = 1; }
+  /* a new day has started while the app is open: show the new date and the new day's plan */
+  var day = new Date().toDateString();
+  function newDay() { var d = new Date(); if (document.hidden || d.toDateString() === day) return; day = d.toDateString(); var l = document.getElementById('dateLabel'); if (l && /\d/.test(l.textContent)) l.textContent = d.toLocaleDateString(void 0, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase(); try { renderAll(); } catch (e) {} }
+  setInterval(newDay, 20000); document.addEventListener('visibilitychange', newDay);
   function start() { new MutationObserver(check).observe(document.body, { childList: true, subtree: true }); check(); }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

@@ -183,7 +183,7 @@
       else if (k === 'mins') A.mins = +v;
       draw();
     }; });
-    r.querySelectorAll('[data-ex]').forEach(function(t){ t.onchange = function(){ var s = A.subs[+t.dataset.ex]; if (t.value) A.exams[s] = t.value; else delete A.exams[s]; draw(); }; });
+    r.querySelectorAll('[data-ex]').forEach(function(t){ t.onchange = function(){ var s = A.subs[+t.dataset.ex]; if (t.value && +t.value.slice(0, 4) <= new Date().getFullYear() + 5) A.exams[s] = t.value; else delete A.exams[s]; draw(); }; });
     r.querySelectorAll('[data-rm]').forEach(function(b){ b.onclick = function(){ var p = b.dataset.rm.split(':'), s = A.subs[+p[0]]; A.topics[s].splice(+p[1], 1); draw(); }; });
     r.querySelectorAll('[data-ta]').forEach(function(t){ t.oninput = function(){ A.topics[A.subs[+t.dataset.ta]] = t.value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 40); refresh(); }; });
     r.querySelectorAll('[data-perm]').forEach(function(b){ b.onclick = function(){ askPerm(b.dataset.perm); }; });
