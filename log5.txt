@@ -1,0 +1,272 @@
+t	Set up job	﻿2026-12-27T07:21:22.3129246Z Current runner version: '2.338.2'
+t	Set up job	2026-12-27T07:21:22.3151441Z ##[group]Runner Image Provisioner
+t	Set up job	2026-12-27T07:21:22.3152263Z Hosted Compute Agent
+t	Set up job	2026-12-27T07:21:22.3152787Z Version: 20261207.648
+t	Set up job	2026-12-27T07:21:22.3153299Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+t	Set up job	2026-12-27T07:21:22.3153953Z Build Date: 2026-12-07T12:11:09Z
+t	Set up job	2026-12-27T07:21:22.3154533Z Worker ID: {b4a31c3f-b297-42b9-bcb3-c97151867aea}
+t	Set up job	2026-12-27T07:21:22.3155135Z Region: eastus2
+t	Set up job	2026-12-27T07:21:22.3155700Z Cloud: Azure
+t	Set up job	2026-12-27T07:21:22.3156158Z ##[endgroup]
+t	Set up job	2026-12-27T07:21:22.3157218Z ##[group]Operating System
+t	Set up job	2026-12-27T07:21:22.3157782Z Ubuntu
+t	Set up job	2026-12-27T07:21:22.3158300Z 26.04.1
+t	Set up job	2026-12-27T07:21:22.3158773Z LTS
+t	Set up job	2026-12-27T07:21:22.3159362Z ##[endgroup]
+t	Set up job	2026-12-27T07:21:22.3159866Z ##[group]Runner Image
+t	Set up job	2026-12-27T07:21:22.3160370Z Image: ubuntu-26.04
+t	Set up job	2026-12-27T07:21:22.3160829Z Version: 20261214.36.1
+t	Set up job	2026-12-27T07:21:22.3161778Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+t	Set up job	2026-12-27T07:21:22.3163193Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+t	Set up job	2026-12-27T07:21:22.3164024Z ##[endgroup]
+t	Set up job	2026-12-27T07:21:22.3165109Z ##[group]GITHUB_TOKEN Permissions
+t	Set up job	2026-12-27T07:21:22.3166977Z Contents: read
+t	Set up job	2026-12-27T07:21:22.3167470Z Metadata: read
+t	Set up job	2026-12-27T07:21:22.3168029Z Packages: read
+t	Set up job	2026-12-27T07:21:22.3168487Z ##[endgroup]
+t	Set up job	2026-12-27T07:21:22.3171294Z Secret source: Actions
+t	Set up job	2026-12-27T07:21:22.3172103Z Cache mode: write
+t	Set up job	2026-12-27T07:21:22.3172761Z Prepare workflow directory
+t	Set up job	2026-12-27T07:21:22.3436708Z Prepare all required actions
+t	Set up job	2026-12-27T07:21:22.3493257Z Getting action download info
+t	Set up job	2026-12-27T07:21:22.6295530Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+t	Set up job	2026-12-27T07:21:22.7695501Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+t	Set up job	2026-12-27T07:21:22.9954717Z Complete job name: t
+t	Run actions/checkout@v4	﻿2026-12-27T07:21:23.0675999Z ##[group]Run actions/checkout@v4
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0676686Z with:
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0677059Z   repository: Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0680241Z   token: ***
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0680616Z   ssh-strict: true
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0680984Z   ssh-user: git
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0681353Z   persist-credentials: true
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0681753Z   clean: true
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0682114Z   sparse-checkout-cone-mode: true
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0682536Z   fetch-depth: 1
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0682895Z   fetch-tags: false
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0683260Z   show-progress: true
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0683623Z   lfs: false
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0683969Z   submodules: false
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0684336Z   set-safe-directory: true
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0684744Z   allow-unsafe-pr-checkout: false
+t	Run actions/checkout@v4	2026-12-27T07:21:23.0685321Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1501872Z Syncing repository: Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1503945Z ##[group]Getting Git version info
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1504900Z Working directory is '/home/runner/work/Study-flow-/Study-flow-'
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1506268Z [command]/usr/bin/git version
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1513456Z git version 2.56.1
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1536129Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1542307Z Temporarily overriding HOME='/home/runner/work/_temp/27a68c21-81af-4529-8687-6a0a79120447' before making global git config changes
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1547296Z Adding repository directory to the temporary git global config as a safe directory
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1555298Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Study-flow-/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1602435Z Deleting the contents of '/home/runner/work/Study-flow-/Study-flow-'
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1605750Z ##[group]Initializing the repository
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1609930Z [command]/usr/bin/git init /home/runner/work/Study-flow-/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1687816Z hint: Using 'master' as the name for the initial branch. This default branch name
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1689698Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1690795Z hint: to use in all of your new repositories, which will suppress this warning,
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1691584Z hint: call:
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1692218Z hint:
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1692683Z hint: 	git config --global init.defaultBranch <name>
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1693287Z hint:
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1693980Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1695093Z hint: 'development'. The just-created branch can be renamed via this command:
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1696026Z hint:
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1696526Z hint: 	git branch -m <name>
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1697106Z hint:
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1697888Z hint: Disable this message with "git config set advice.defaultBranchName false"
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1699476Z Initialized empty Git repository in /home/runner/work/Study-flow-/Study-flow-/.git/
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1707846Z [command]/usr/bin/git remote add origin https://github.com/Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1757416Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1758225Z ##[group]Disabling automatic garbage collection
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1760351Z [command]/usr/bin/git config --local gc.auto 0
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1799363Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1800232Z ##[group]Setting up auth
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1800908Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+t	Run actions/checkout@v4	2026-12-27T07:21:23.1835371Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+t	Run actions/checkout@v4	2026-12-27T07:21:23.2213323Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+t	Run actions/checkout@v4	2026-12-27T07:21:23.2245146Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+t	Run actions/checkout@v4	2026-12-27T07:21:23.2478938Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+t	Run actions/checkout@v4	2026-12-27T07:21:23.2508497Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+t	Run actions/checkout@v4	2026-12-27T07:21:23.2737788Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+t	Run actions/checkout@v4	2026-12-27T07:21:23.2815494Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:21:23.2816609Z ##[group]Fetching the repository
+t	Run actions/checkout@v4	2026-12-27T07:21:23.2818614Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +7881fd6a204d891ab8a051927fb5c55ee37fe236:refs/remotes/origin/test-subjects
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4707074Z From https://github.com/Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4708146Z  * [new ref]         7881fd6a204d891ab8a051927fb5c55ee37fe236 -> origin/test-subjects
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4710868Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4712083Z ##[group]Determining the checkout info
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4713446Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4717980Z [command]/usr/bin/git sparse-checkout disable
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4762697Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4788448Z ##[group]Checking out the ref
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4792033Z [command]/usr/bin/git checkout --progress --force -B test-subjects refs/remotes/origin/test-subjects
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4884264Z Switched to a new branch 'test-subjects'
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4889342Z branch 'test-subjects' set up to track 'origin/test-subjects'.
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4894745Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4930367Z [command]/usr/bin/git log -1 --format=%H
+t	Run actions/checkout@v4	2026-12-27T07:21:23.4951081Z 7881fd6a204d891ab8a051927fb5c55ee37fe236
+t	Run node t/run.mjs	﻿2026-12-27T07:21:23.5156667Z ##[group]Run node t/run.mjs
+t	Run node t/run.mjs	2026-12-27T07:21:23.5157475Z [36;1mnode t/run.mjs[0m
+t	Run node t/run.mjs	2026-12-27T07:21:23.5195583Z shell: /usr/bin/bash -e {0}
+t	Run node t/run.mjs	2026-12-27T07:21:23.5196349Z ##[endgroup]
+t	Run node t/run.mjs	2026-12-27T07:21:29.0157787Z 200 5s Grade 9 · Cambridge IGCSE | Arabic | Arabic Reading Comprehension and Vocabulary | 8
+t	Run node t/run.mjs	2026-12-27T07:21:29.0240579Z 200 5s Grade 9 · Cambridge IGCSE | Accounting | Double Entry System Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:21:30.1368570Z 200 6s Grade 9 · Cambridge IGCSE | Art and Design | Art and Design Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:21:30.2189063Z 200 7s Grade 9 · Cambridge IGCSE | Travel and Tourism | Travel and Tourism Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:21:30.4457254Z 200 0s Grade 9 · Cambridge IGCSE | EVM | Atmosphere and Human Activities | 8
+t	Run node t/run.mjs	2026-12-27T07:21:30.7473896Z 200 7s Grade 9 · Cambridge IGCSE | Music | World Music Traditions | 8
+t	Run node t/run.mjs	2026-12-27T07:21:31.0225494Z 200 7s Grade 9 · Cambridge IGCSE | Literature in English | Grade 9 Literature in English Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:21:31.1584096Z 200 7s Grade 9 · Cambridge IGCSE | Drama | Cambridge IGCSE Drama: Elements of Drama | 8
+t	Run node t/run.mjs	2026-12-27T07:21:32.3974774Z 200 9s Grade 9 · Cambridge IGCSE | Spanish | La Casa y el Hogar | 8
+t	Run node t/run.mjs	2026-12-27T07:21:33.1315766Z 200 4s Grade 9 · Cambridge IGCSE | Food and Nutrition | Vitamins and Minerals Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:21:33.6062566Z 200 10s Grade 9 · Cambridge IGCSE | Global Perspectives | Fuel and Energy Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:21:33.6628761Z 200 10s Grade 9 · Cambridge IGCSE | Business Studies | Types of Business Organisations | 8
+t	Run node t/run.mjs	2026-12-27T07:21:34.1077376Z 200 5s Grade 9 · Cambridge IGCSE | Design and Technology | Design and Technology: Resistant Materials Techniques | 8
+t	Run node t/run.mjs	2026-12-27T07:21:35.3221888Z 200 5s Grade 9 · Cambridge IGCSE | Marine Science | Marine Ecosystems and Food Webs | 8
+t	Run node t/run.mjs	2026-12-27T07:21:35.9066932Z 200 5s Grade 9 · Cambridge IGCSE | Islamiyat | The Revelation and Early Preaching | 8
+t	Run node t/run.mjs	2026-12-27T07:21:36.3070487Z 200 5s Grade 4 · Cambridge Primary | GP | Global Perspectives: Food and Farming | 8
+t	Run node t/run.mjs	2026-12-27T07:21:36.5840546Z 200 6s Grade 4 · Cambridge Primary | EVS | Cambridge Primary EVS: The Water Cycle | 8
+t	Run node t/run.mjs	2026-12-27T07:21:36.9665507Z 200 6s Grade 9 · Cambridge IGCSE | Enterprise | IGCSE Enterprise: Business Ideas and Market Research | 8
+t	Run node t/run.mjs	2026-12-27T07:21:37.8490346Z 200 5s Grade 4 · Cambridge Primary | Science | Living Things and Their Habitats | 8
+t	Run node t/run.mjs	2026-12-27T07:21:37.9438611Z 200 5s Grade 4 · Cambridge Primary | Maths | Geometry: 2D Shapes and Symmetry | 8
+t	Run node t/run.mjs	2026-12-27T07:21:38.8465000Z 200 5s Grade 4 · Cambridge Primary | Kannada | ಕನ್ನಡ ವ್ಯಾಕರಣ ಮತ್ತು ನಾಮಪದಗಳು | 7
+t	Run node t/run.mjs	2026-12-27T07:21:38.8776299Z 200 5s Grade 4 · Cambridge Primary | Computing | Digital Literacy and Online Safety | 8
+t	Run node t/run.mjs	2026-12-27T07:21:39.6847679Z 200 6s Grade 11 · IB Diploma | Maths AA | IB Maths AA: Sequences and Series | 8
+t	Run node t/run.mjs	2026-12-27T07:21:40.8527269Z 200 6s Grade 11 · IB Diploma | Maths AI | IB Maths AA: Sequences and Series | 8
+t	Run node t/run.mjs	2026-12-27T07:21:41.3730852Z 200 5s Grade 11 · IB Diploma | ESS | Soil Systems and Terrestrial Food Production | 8
+t	Run node t/run.mjs	2026-12-27T07:21:41.6545708Z 502 4s Grade 11 · IB Diploma | Film | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:42.2137561Z 502 6s Grade 11 · IB Diploma | Philosophy | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:42.3301127Z 200 6s Grade 11 · IB Diploma | TOK | TOK: Knowledge Claims and Questions | 8
+t	Run node t/run.mjs	2026-12-27T07:21:42.3395969Z 502 3s Grade 10 · ICSE (CISCE) | Civics | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:42.7204234Z 502 4s Grade 11 · IB Diploma | Digital Society | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:42.8631719Z 502 6s Grade 11 · IB Diploma | English A | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:42.9249763Z 502 4s Grade 11 · IB Diploma | World Religions | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:43.4859276Z 502 3s Grade 10 · ICSE (CISCE) | Commercial Applications | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:43.7890512Z 502 2s Grade 10 · ICSE (CISCE) | Computer Applications | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:44.3210329Z 502 6s Grade 11 · IB Diploma | Spanish B | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:44.3570959Z 502 3s Grade 10 · ICSE (CISCE) | Bengali | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:44.6302542Z 502 2s Grade 10 · ICSE (CISCE) | Economic Applications | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:44.7536110Z 502 2s Grade 10 · Telangana State Board | Telugu | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:44.9936040Z 502 3s Grade 10 · Telangana State Board | Hindi | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:45.2862472Z 502 2s Grade 10 · Telangana State Board | Social Studies | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:45.3470981Z 502 2s Grade 10 · Telangana State Board | Biology | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:45.3631075Z 502 3s Grade 10 · Telangana State Board | Physical Science | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:21:45.3636690Z TOTAL 42 OK 26 BAD Film:The quiz could not be made this time. It will be tried again by itself. ; Philosophy:The quiz could not be made this time. It will be tried again by itself. ; Civics:The quiz could not be made this time. It will be tried again by itself. ; Digital Society:The quiz could not be made this time. It will be tried again by itself. ; English A:The quiz could not be made this time. It will be tried again by itself. ; World Religions:The quiz could not be made this time. It will be tried again by itself. ; Commercial Applications:The quiz could not be made this time. It will be tried again by itself. ; Computer Applications:The quiz could not be made this time. It will be tried again by itself. ; Spanish B:The quiz could not be made this time. It will be tried again by itself. ; Bengali:The quiz could not be made this time. It will be tried again by itself. ; Economic Applications:The quiz could not be made this time. It will be tried again by itself. ; Telugu:The quiz could not be made this time. It will be tried again by itself. ; Hindi:The quiz could not be made this time. It will be tried again by itself. ; Social Studies:The quiz could not be made this time. It will be tried again by itself. ; Biology:The quiz could not be made this time. It will be tried again by itself. ; Physical Science:The quiz could not be made this time. It will be tried again by itself.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3643299Z Q|Grade 9 · Cambri|Arabic|What is the Arabic word for environment? || *بيئة / محيط / مناخ / طبيعة || The Arabic word for environment is bi'a (بيئة).
+t	Run node t/run.mjs	2026-12-27T07:21:45.3644583Z Q|Grade 9 · Cambri|Arabic|Which of the following means 'pollution' in Arabic? || *تلوث / حماية / تنظيف / تخريب || Tawathuh (تلوث) translates directly to pollution.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3645992Z Q|Grade 9 · Cambri|Arabic|Translate the phrase 'renewable energy' into Arabic. || وقود حفري / كهرباء نظيفة / طاقة شمسية / *طاقة متجددة || Renewable energy is translated as taqa mutajaddida (طاقة متجددة).
+t	Run node t/run.mjs	2026-12-27T07:21:45.3648747Z Q|Grade 9 · Cambri|Accounting|What is the fundamental rule of the double-entry system? || *Every debit must have a corresponding and equal credit / Assets always equal liabilities minus capital / Every transaction affects only one account / Income must equal expenses at all times || The core principle of double-entry bookkeeping is that every financial transaction has a dual effect involving a debit and an equal credit.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3651808Z Q|Grade 9 · Cambri|Accounting|Which type of account increases with a debit entry? || *Asset / Revenue / Liability / Capital || Assets and expenses increase with a debit entry, while capital, liabilities, and revenues increase with a credit.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3654637Z Q|Grade 9 · Cambri|Accounting|If a business buys equipment on credit from Supplier X, which account should be credited? || Equipment / *Supplier X (Payables) / Cash / Capital || Buying on credit means cash is not paid immediately, so the liability to the supplier increases via a credit entry.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3657636Z Q|Grade 9 · Cambri|Art and Design|Which of the following are considered the three primary colors in traditional art and design? || Cyan, Magenta, Yellow / Orange, Purple, Green / Red, Green, Blue / *Red, Yellow, Blue || Red, yellow, and blue are the traditional primary colors from which all other colors can be mixed.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3660512Z Q|Grade 9 · Cambri|Art and Design|What do you get when you mix a primary color with an adjacent secondary color on the color wheel? || Complementary color / Monochromatic color / *Tertiary color / Neutral color || Tertiary colors are created by mixing a primary and a secondary color together.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3663278Z Q|Grade 9 · Cambri|Art and Design|Which term describes colors that sit opposite each other on the color wheel, such as red and green? || Analogous colors / Monochromatic colors / *Complementary colors / Harmonious colors || Complementary colors lie directly opposite each other on the color wheel and create high contrast.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3665947Z Q|Grade 9 · Cambri|Travel and Tourism|Which sector of the travel and tourism industry provides overnight accommodation for guests? || Transport / Travel Agencies / *Hospitality / Attractions || The hospitality sector primarily includes lodging and food service operations.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3668710Z Q|Grade 9 · Cambri|Travel and Tourism|What type of organization acts as an intermediary between the customer and tourism principals like airlines and hotels? || Immigration Department / Airport Authority / Tourist Board / *Travel Agency || Travel agencies sell tourism products on behalf of suppliers to the general public.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3671505Z Q|Grade 9 · Cambri|Travel and Tourism|Which transport sector is most commonly used for long-haul international passenger travel? || Ferry / *Aviation / Road / Rail || Airlines are the primary mode of transport for crossing oceans and continents quickly.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3673582Z Q|Grade 9 · Cambri|EVM|Which gas makes up the largest proportion of the Earth's atmosphere? || Oxygen / *Nitrogen / Argon / Carbon dioxide || Nitrogen accounts for approximately 78% of the Earth's atmosphere.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3676032Z Q|Grade 9 · Cambri|EVM|What is the primary function of the ozone layer in the stratosphere? || To provide oxygen for respiration / To trap heat near the surface / *To absorb harmful ultraviolet radiation / To regulate global wind patterns || The ozone layer prevents most harmful UV-B radiation from reaching the Earth's surface.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3679026Z Q|Grade 9 · Cambri|EVM|Which pollutant is primarily responsible for the formation of photochemical smog? || Sulfur dioxide / Lead particles / *Nitrogen oxides / Chlorofluorocarbons || Nitrogen oxides react with sunlight and volatile organic compounds to create ground-level ozone and smog.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3681639Z Q|Grade 9 · Cambri|Music|Which traditional instrument is commonly used in Indian Classical music to provide the drone sound? || Sitar / Bansuri / Tabla / *Tanpura || The tanpura is a long-necked plucked lute used to play the continuous drone note in Indian music.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3683808Z Q|Grade 9 · Cambri|Music|What is the primary function of the tabla in Hindustani classical music? || *Rhythm / Harmony / Melody / Drone || The tabla is a pair of twin hand drums used to maintain the rhythmic cycle, known as tala.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3685952Z Q|Grade 9 · Cambri|Music|Gamelan music is a traditional ensemble art form originating from which country? || China / Japan / *Indonesia / India || Gamelan is the traditional ensemble music of Java and Bali in Indonesia, featuring metallophones and gongs.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3688481Z Q|Grade 9 · Cambri|Literature in English|Where does Act 2 Scene 1 take place? || *A lane by the wall of Capulet's orchard / Friar Lawrence's cell / In Capulet's orchard / A public place in Verona || Romeo leaps the wall into Capulet's orchard to escape Benvolio and Mercutio.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3691485Z Q|Grade 9 · Cambri|Literature in English|What does Mercutio do to try and conjure Romeo in Act 2 Scene 1? || *Call upon Rosaline's divine perfections / Sing a traditional love ballad / Summon the ghosts of Verona / Threaten to fight Tybalt || Mercutio jokingly invokes Rosaline's name and body parts to conjure up Romeo.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3694196Z Q|Grade 9 · Cambri|Literature in English|In the famous balcony scene (Act 2 Scene 2), what does Romeo compare Juliet to? || *The glorious sun / A blooming rose / A shining star / A sparkling diamond || Romeo declares that Juliet is the sun, and that the moon is sick and pale with grief.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3696450Z Q|Grade 9 · Cambri|Drama|What is the term for the underlying meaning or main idea of a dramatic text? || Genre / Spectacle / *Theme / Plot || Theme refers to the central message or underlying idea explored in a play.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3698427Z Q|Grade 9 · Cambri|Drama|Which term describes the main sequence of events that make up a story in a play? || Aside / Candid / *Plot / Dialogue || The plot is the structured sequence of events that drives the narrative forward.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3700943Z Q|Grade 9 · Cambri|Drama|What is a brief remark made by a character to the audience, intended to be unheard by other characters on stage, called? || Improvisation / Soliloquy / *Aside / Monologue || An aside is a dramatic device where a character speaks directly to the audience without other characters hearing.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3703352Z Q|Grade 9 · Cambri|Spanish|¿Cómo se dice living room en español? || El baño / La cocina / El jardín / *El salón || El salón es la habitación de la casa donde la familia se reúne para descansar.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3705144Z Q|Grade 9 · Cambri|Spanish|¿En qué habitación de la casa preparas la comida? || En el dormitorio / *En la cocina / En el garaje / En el desván || La cocina es el lugar destinado a cocinar y preparar los alimentos.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3707001Z Q|Grade 9 · Cambri|Spanish|¿Qué mueble utilizas normalmente para dormir por la noche? || La estantería / El sillón / La mesa / *La cama || La cama es el mueble principal que se usa para dormir y descansar.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3709026Z Q|Grade 9 · Cambri|Food and Nutrition|Which vitamin is essential for the normal clotting of blood? || Vitamin A / Vitamin C / *Vitamin K / Vitamin D || Vitamin K plays a vital role in blood clotting and wound healing.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3711021Z Q|Grade 9 · Cambri|Food and Nutrition|A deficiency of iron in the diet leads to which condition? || Rickets / Beriberi / Scurvy / *Anaemia || Iron is needed to make haemoglobin, and its shortage causes anaemia.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3713069Z Q|Grade 9 · Cambri|Food and Nutrition|Which nutrient helps in the absorption of calcium in the body? || Vitamin B12 / Vitamin E / *Vitamin D / Vitamin C || Vitamin D regulates the absorption of calcium and phosphorus from the small intestine.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3716082Z Q|Grade 9 · Cambri|Global Perspectives|What is a major advantage of renewable energy sources compared to fossil fuels? || *They are completely inexhaustible over human timescales / They require no maintenance / They are always cheaper to install initially / They produce high carbon emissions || Renewable sources like solar and wind naturally replenish themselves, unlike finite fossil fuels.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3719276Z Q|Grade 9 · Cambri|Global Perspectives|Which of the following is a primary greenhouse gas released by burning fossil fuels? || Oxygen / Nitrogen / Helium / *Carbon dioxide || Combustion of coal, oil, and gas releases stored carbon into the atmosphere as carbon dioxide.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3722617Z Q|Grade 9 · Cambri|Global Perspectives|What does the term energy security refer to? || The physical safety of electrical workers / *Uninterrupted availability of energy sources at an affordable price / The military defense of power plants / The prevention of nuclear weapon proliferation || Energy security ensures a country has reliable and affordable access to the power it needs.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3725736Z Q|Grade 9 · Cambri|Business Studies|Which business organisation has only one owner who takes all the profits and bears all the risks? || *Sole trader / Private limited company / Partnership / Public corporation || A sole trader is owned and controlled by a single individual.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3728511Z Q|Grade 9 · Cambri|Business Studies|What is the legal document that sets out the rules and guidelines for running a partnership? || Shareholder Certificate / *Partnership Deed / Memorandum of Understanding / Articles of Association || A partnership deed is a legal document outlining partner rights and responsibilities.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3732216Z Q|Grade 9 · Cambri|Business Studies|What does limited liability mean for the shareholders of a company? || Shareholders can lose their personal homes if the business fails / *Shareholders are only liable for the amount they invested / The government limits the size of the company / The business has a limit on how much profit it can make || Limited liability protects personal assets beyond the invested capital.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3735313Z Q|Grade 9 · Cambri|Design and Technology|Which tool is primarily used for marking out parallel lines on wood before cutting? || Try square / Center square / Cutting gauge / *Marking gauge || A marking gauge uses a spur to score parallel lines to the grain of the wood.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3737936Z Q|Grade 9 · Cambri|Design and Technology|What process involves heating a thermoplastic sheet and forcing it over a mold using air pressure or a vacuum? || Line bending / Blow molding / Injection molding / *Vacuum forming || Vacuum forming heats thermoplastic sheets to shape them over a mold by removing the air beneath.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3740633Z Q|Grade 9 · Cambri|Design and Technology|Which saw is best suited for cutting intricate curved shapes in thin wood? || Tenon saw / Hacksaw / *Copingsaw / Panel saw || The thin blade of a coping saw allows it to turn and cut tight internal and external curves.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3742982Z Q|Grade 9 · Cambri|Marine Science|Which organism typically occupies the first trophic level in a marine food web? || Small fish / Apex predators / Zooplankton / *Phytoplankton || Phytoplankton are primary producers that convert sunlight into energy through photosynthesis.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3745465Z Q|Grade 9 · Cambri|Marine Science|What is the primary source of energy for almost all marine ecosystems? || Decomposing organic matter / *Sunlight / Geothermal vents / Dissolved minerals || Solar energy powers photosynthesis, which supports the vast majority of marine food chains.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3747937Z Q|Grade 9 · Cambri|Marine Science|Which term describes the total mass of living organisms in a specific area? || *Biomass / Trophic efficiency / Productivity / Biodiversity || Biomass refers to the total quantity or weight of organisms in a given area or volume.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3750695Z Q|Grade 9 · Cambri|Islamiyat|In which cave did the Prophet Muhammad (PBUH) receive the first revelation from Allah? || Cave of Thawr / *Cave of Hira / Cave of Marwah / Cave of Safa || The Prophet Muhammad (PBUH) was meditating in the Cave of Hira on the Mountain of Light when Angel Jibril appeared.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3753591Z Q|Grade 9 · Cambri|Islamiyat|Who was the first woman to accept Islam after the Prophet (PBUH) received the first revelation? || *Khadija bint Khuwaylid / Aisha bint Abu Bakr / Hafsa bint Umar / Sawda bint Zam'a || Khadija (RA) was the first person to accept Islam and comforted the Prophet (PBUH) after his first encounter with Jibril.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3756316Z Q|Grade 9 · Cambri|Islamiyat|What was the first command given to the Prophet Muhammad (PBUH) by Angel Jibril? || Stand and warn / *Recite / Pray / Fast || The first word revealed in the Quran was 'Iqra', which means 'Recite' or 'Read'.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3758673Z Q|Grade 4 · Cambri|GP|What is the main purpose of a farm? || To build new houses / To store old machinery / *To produce food for people / To create electricity || Farms are primarily agricultural areas dedicated to growing crops or raising animals for food production.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3760873Z Q|Grade 4 · Cambri|GP|Which of these is an example of a crop grown on a farm? || Concrete / *Wheat / Plastic / Steel || Wheat is a cereal grain grown in fields to be processed into flour for food.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3762853Z Q|Grade 4 · Cambri|GP|What is 'sustainable farming'? || Farming that harms the soil / *Farming that protects the environment for the future / Farming that uses only machines / Farming that only happens in cities || Sustainable farming focuses on meeting current food needs without damaging the land for future generations.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3764417Z Q|Grade 4 · Cambri|EVS|What is the process called when the sun heats up water in rivers and lakes and turns it into water vapour? || Condensation / *Evaporation / Precipitation / Collection || Evaporation is the change of state from liquid water to gas due to heating by the sun.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3765850Z Q|Grade 4 · Cambri|EVS|When water vapour cools down high in the sky and turns back into liquid water droplets, what is this process called? || *Condensation / Transpiration / Run-off / Evaporation || Condensation occurs when water vapour cools and forms clouds.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3767039Z Q|Grade 4 · Cambri|EVS|Which of these is a form of precipitation? || Mist / Wind / Sunlight / *Snow || Precipitation is water released from clouds in the form of rain, freezing rain, sleet, snow, or hail.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3768741Z Q|Grade 9 · Cambri|Enterprise|What is the primary purpose of conducting primary market research? || *To gather new, specific information directly from potential customers / To review government economic reports / To copy the strategies of successful competitors / To analyze historical financial data || Primary research involves collecting original data firsthand to answer specific questions about a new business idea.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3771246Z Q|Grade 9 · Cambri|Enterprise|Which of the following is an example of a qualitative research method? || A survey with 500 closed-ended questions / *Conducting a focus group to discuss product preferences / Reviewing census data for population demographics / Analyzing sales figures from the previous year || Qualitative research focuses on understanding opinions, feelings, and motivations rather than numerical data.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3836652Z Q|Grade 9 · Cambri|Enterprise|What does a 'gap in the market' refer to in enterprise? || The time it takes for a product to be manufactured / *An unmet consumer need or a product that is currently unavailable / A period where a business has no sales / The physical distance between a shop and its suppliers || A gap in the market represents a business opportunity where customer demand is not being satisfied by existing products.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3838450Z Q|Grade 4 · Cambri|Science|Which of these is a characteristic that all living things share? || They can walk / *They need energy / They can talk / They have fur || All living things require energy from food or sunlight to grow and survive.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3839876Z Q|Grade 4 · Cambri|Science|What is the primary source of energy for almost all food chains? || Wind / *The Sun / Water / Soil || Plants use sunlight to make their own food, which then provides energy for other animals.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3840883Z Q|Grade 4 · Cambri|Science|Which of these is an example of a consumer in a food chain? || Flower / Grass / *Rabbit / Tree || Consumers are animals that eat plants or other animals to get energy.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3842079Z Q|Grade 4 · Cambri|Maths|Which of these shapes has exactly four lines of symmetry? || *A square / A parallelogram / A scalene triangle / A regular pentagon || A square has four lines of symmetry: two through the midpoints of opposite sides and two through the diagonals.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3843584Z Q|Grade 4 · Cambri|Maths|What is the name of a polygon with exactly six sides? || Pentagon / *Hexagon / Heptagon / Octagon || A hexagon is defined as a polygon that has six sides and six angles.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3844580Z Q|Grade 4 · Cambri|Maths|How many right angles does a rectangle have? || 2 / 3 / *4 / 0 || A rectangle is defined by having four interior angles, all of which are 90 degrees, or right angles.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3845502Z Q|Grade 4 · Cambri|Kannada|ಒಬ್ಬ ವ್ಯಕ್ತಿ, ಪ್ರಾಣಿ ಅಥವಾ ವಸ್ತುವಿನ ಹೆಸರನ್ನು ಸೂಚಿಸುವ ಪದವನ್ನು ಏನೆಂದು ಕರೆಯುತ್ತಾರೆ? || ಕ್ರಿಯಾಪದ / *ನಾಮಪದ / ಅವ್ಯಯ / ಸರ್ವನಾಮ || ಹೆಸರನ್ನು ಸೂಚಿಸುವ ಪದವೇ ನಾಮಪದ.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3846180Z Q|Grade 4 · Cambri|Kannada|ಕೆಳಗಿನವುಗಳಲ್ಲಿ ಯಾವುದು ನಾಮಪದವಾಗಿದೆ? || ನಗು / ತಿನ್ನು / *ಮೈಸೂರು / ಓಡು || ಮೈಸೂರು ಒಂದು ಸ್ಥಳದ ಹೆಸರು, ಆದ್ದರಿಂದ ಇದು ನಾಮಪದ.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3846973Z Q|Grade 4 · Cambri|Kannada|ಹುಡುಗ - ಈ ಪದದ ಸ್ತ್ರೀಲಿಂಗ ರೂಪ ಯಾವುದು? || ಮಗು / ಮಹಿಳೆ / *ಹುಡುಗಿ / ಹುಡುಗರು || ಹುಡುಗ ಎಂಬ ಪುಲ್ಲಿಂಗ ಪದಕ್ಕೆ ಹುಡುಗಿ ಎಂಬುದು ಸ್ತ್ರೀಲಿಂಗ ರೂಪ.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3847887Z Q|Grade 4 · Cambri|Computing|What is a strong password? || 12345678 / Your pet's name / Your birthday / *A mix of letters, numbers, and symbols || Complex passwords are much harder for others to guess or hack.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3849398Z Q|Grade 4 · Cambri|Computing|What should you do if you see something online that makes you feel uncomfortable? || Reply to the message / Keep it a secret / *Tell a trusted adult immediately / Delete your account || Trusted adults can help you handle inappropriate content safely.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3850848Z Q|Grade 4 · Cambri|Computing|Which of these is an example of personal information you should NOT share online? || *Your home address / Your favorite color / Your favorite video game / The name of your pet || Sharing private details like your address puts your physical safety at risk.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3852392Z Q|Grade 11 · IB Di|Maths AA|What is the formula for the nth term of an arithmetic sequence with first term u1 and common difference d? || un = u1 + (n+1)d / un = u1 × r^(n-1) / un = u1 + nd / *un = u1 + (n-1)d || The standard definition of an arithmetic sequence adds the common difference d exactly n-1 times to the first term.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3853695Z Q|Grade 11 · IB Di|Maths AA|In a geometric sequence, if the first term u1 = 5 and the common ratio r = 2, what is the 4th term? || 80 / *40 / 20 / 160 || Using the formula un = u1 × r^(n-1), the 4th term is 5 × 2^(4-1) = 5 × 8 = 40.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3854890Z Q|Grade 11 · IB Di|Maths AA|What is the sum of the first n terms of an arithmetic series? || Sn = n(u1 + un) / Sn = u1(1 - r^n) / (1 - r) / *Sn = n/2 (u1 + un) / Sn = u1 + (n-1)d || The sum of an arithmetic series is the average of the first and last terms multiplied by the number of terms.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3856284Z Q|Grade 11 · IB Di|Maths AI|What is the formula for the nth term of an arithmetic sequence with first term u1 and common difference d? || un = u1 + (n+1)d / un = u1 × r^(n-1) / un = u1 + nd / *un = u1 + (n-1)d || The standard definition of an arithmetic sequence adds the common difference d exactly n-1 times to the first term.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3857520Z Q|Grade 11 · IB Di|Maths AI|In a geometric sequence, if the first term u1 = 5 and the common ratio r = 2, what is the 4th term? || 80 / *40 / 20 / 160 || Using the formula un = u1 × r^(n-1), the 4th term is 5 × 2^(4-1) = 5 × 8 = 40.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3858654Z Q|Grade 11 · IB Di|Maths AI|What is the sum of the first n terms of an arithmetic series? || Sn = n(u1 + un) / Sn = u1(1 - r^n) / (1 - r) / *Sn = n/2 (u1 + un) / Sn = u1 + (n-1)d || The sum of an arithmetic series is the average of the first and last terms multiplied by the number of terms.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3860268Z Q|Grade 11 · IB Di|ESS|Which soil horizon is primarily composed of organic matter in various stages of decomposition? || B horizon / A horizon / C horizon / *O horizon || The O horizon is the surface layer consisting of organic litter such as leaves, twigs, and animal remains.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3861935Z Q|Grade 11 · IB Di|ESS|What is the primary process by which soil loses nutrients due to excessive rainfall or irrigation? || Salinization / Erosion / *Leaching / Desertification || Leaching occurs when water moves downwards through the soil profile, dissolving and carrying away soluble minerals and nutrients.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3863526Z Q|Grade 11 · IB Di|ESS|Which soil texture has the highest water retention capacity but poor drainage? || *Clay / Silt / Sand / Loam || Clay particles are very small with a high surface area, allowing them to hold water tightly, which often leads to waterlogging.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3865636Z Q|Grade 11 · IB Di|TOK|Which of the following is the best definition of a 'knowledge claim' in TOK? || A personal opinion that cannot be debated or evaluated / A statement that is universally accepted as true without evidence / A question that explores the foundations of a specific academic discipline / *An assertion that something is the case or that something is true || A knowledge claim is an assertion that someone makes, which can be either a first-order claim about the world or a second-order claim about knowledge itself.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3868172Z Q|Grade 11 · IB Di|TOK|What distinguishes a 'Knowledge Question' from a general question? || It must be based on historical facts from the 20th century / It is only relevant to the natural sciences / *It focuses on the methodology, validity, or nature of knowledge / It is always answered with a simple yes or no || Knowledge questions are open-ended inquiries that examine how we know what we claim to know, rather than just asking for factual information.
+t	Run node t/run.mjs	2026-12-27T07:21:45.3870580Z Q|Grade 11 · IB Di|TOK|Which of the following is a characteristic of a good TOK knowledge question? || It relies entirely on personal anecdotes / It avoids using TOK vocabulary like 'evidence' or 'justification' / It has a single, definitive, and objective answer / *It uses specific terminology and is open-ended || Effective knowledge questions are contestable, general, and use TOK concepts to explore the construction of knowledge.
+t	Run node t/run.mjs	2026-12-27T07:21:54.8111030Z PING {"main":"gemini-3.5-flash-lite: 200","free":"gemini-3.1-flash-lite: error timeout","plus":"429 RESOURCE_EXHAUSTED You exceeded your current quota, please check your plan and billing details. For more information on this error, head to","backup":"gemini-3.6-flash: 503 UNAVAILABLE This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","recentErrors":["2026-12-27T07:21 starter Spanish B: gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:21 starter World Religions: gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:21 starter English A: gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:21 starter Digital Society: gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:21 starter Philosophy: gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:21 starter Film: gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:20 starter Business Studies: gemini-3.1-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15 | gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:20 starter Global Perspectives: gemini-3.1-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15 | gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:20 starter Economics: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-27T07:20 starter Physics: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15"]}
+t	Run actions/upload-artifact@v4	﻿2026-12-27T07:21:54.8233343Z ##[group]Run actions/upload-artifact@v4
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.8233587Z with:
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.8233743Z   name: out
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.8233901Z   path: out.json
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.8234084Z   if-no-files-found: warn
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.8234281Z   compression-level: 6
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.8234461Z   overwrite: false
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.8234648Z   include-hidden-files: false
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.8234857Z ##[endgroup]
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.9563410Z (node:2621) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.9564004Z (Use `node --trace-deprecation ...` to show where the warning was created)
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.9598574Z With the provided path, there will be 1 file uploaded
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.9614594Z Artifact name is valid!
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:54.9615531Z Root directory input is valid!
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:55.1626628Z Beginning upload of artifact content to blob storage
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:55.1856242Z (node:2621) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:55.2119854Z Uploaded bytes 21843
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:55.2254282Z Finished uploading artifact content to blob storage!
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:55.2255149Z SHA256 digest of uploaded artifact zip is f59f7a88e733ab56ed49eaebbb896f3d0ec272f5e7482746386017caaca56867
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:55.2256392Z Finalizing artifact upload
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:55.5339701Z Artifact out.zip successfully finalized. Artifact ID 17962186168
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:55.5341250Z Artifact out has been successfully uploaded! Final size is 21843 bytes. Artifact ID is 17962186168
+t	Run actions/upload-artifact@v4	2026-12-27T07:21:55.5342623Z Artifact download URL: https://github.com/Sasyak662/Study-flow-/actions/runs/52074419436/artifacts/17962186168
+t	Post Run actions/checkout@v4	﻿2026-12-27T07:21:55.5528157Z Post job cleanup.
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6191941Z [command]/usr/bin/git version
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6228552Z git version 2.56.1
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6264834Z Temporarily overriding HOME='/home/runner/work/_temp/a8533480-e939-45a2-b41b-fac27dc1b912' before making global git config changes
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6265682Z Adding repository directory to the temporary git global config as a safe directory
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6269400Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Study-flow-/Study-flow-
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6306667Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6337278Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6613265Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6629183Z http.https://github.com/.extraheader
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6648626Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6687079Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6962910Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+t	Post Run actions/checkout@v4	2026-12-27T07:21:55.6999415Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+t	Complete job	﻿2026-12-27T07:21:55.7377876Z Cleaning up orphan processes
+t	Complete job	2026-12-27T07:21:55.7702128Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

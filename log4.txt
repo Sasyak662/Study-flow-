@@ -1,0 +1,306 @@
+t	Set up job	﻿2026-12-27T07:19:45.2422022Z Current runner version: '2.338.2'
+t	Set up job	2026-12-27T07:19:45.2446172Z ##[group]Runner Image Provisioner
+t	Set up job	2026-12-27T07:19:45.2447032Z Hosted Compute Agent
+t	Set up job	2026-12-27T07:19:45.2447763Z Version: 20261207.648
+t	Set up job	2026-12-27T07:19:45.2448425Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+t	Set up job	2026-12-27T07:19:45.2449259Z Build Date: 2026-12-07T12:11:09Z
+t	Set up job	2026-12-27T07:19:45.2450196Z Worker ID: {db5b261b-aac3-42e1-ba36-af144d97df7b}
+t	Set up job	2026-12-27T07:19:45.2450954Z Region: eastus
+t	Set up job	2026-12-27T07:19:45.2451581Z Cloud: Azure
+t	Set up job	2026-12-27T07:19:45.2452173Z ##[endgroup]
+t	Set up job	2026-12-27T07:19:45.2453833Z ##[group]Operating System
+t	Set up job	2026-12-27T07:19:45.2454512Z Ubuntu
+t	Set up job	2026-12-27T07:19:45.2455033Z 26.04.1
+t	Set up job	2026-12-27T07:19:45.2455632Z LTS
+t	Set up job	2026-12-27T07:19:45.2456156Z ##[endgroup]
+t	Set up job	2026-12-27T07:19:45.2456808Z ##[group]Runner Image
+t	Set up job	2026-12-27T07:19:45.2457424Z Image: ubuntu-26.04
+t	Set up job	2026-12-27T07:19:45.2457990Z Version: 20261214.36.1
+t	Set up job	2026-12-27T07:19:45.2459108Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+t	Set up job	2026-12-27T07:19:45.2461372Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+t	Set up job	2026-12-27T07:19:45.2462372Z ##[endgroup]
+t	Set up job	2026-12-27T07:19:45.2463660Z ##[group]GITHUB_TOKEN Permissions
+t	Set up job	2026-12-27T07:19:45.2465520Z Contents: read
+t	Set up job	2026-12-27T07:19:45.2466716Z Metadata: read
+t	Set up job	2026-12-27T07:19:45.2467312Z Packages: read
+t	Set up job	2026-12-27T07:19:45.2467938Z ##[endgroup]
+t	Set up job	2026-12-27T07:19:45.2470344Z Secret source: Actions
+t	Set up job	2026-12-27T07:19:45.2471448Z Cache mode: write
+t	Set up job	2026-12-27T07:19:45.2472431Z Prepare workflow directory
+t	Set up job	2026-12-27T07:19:45.2795112Z Prepare all required actions
+t	Set up job	2026-12-27T07:19:45.2862457Z Getting action download info
+t	Set up job	2026-12-27T07:19:45.5555511Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+t	Set up job	2026-12-27T07:19:45.6710678Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+t	Set up job	2026-12-27T07:19:45.8548245Z Complete job name: t
+t	Run actions/checkout@v4	﻿2026-12-27T07:19:45.9422279Z ##[group]Run actions/checkout@v4
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9423233Z with:
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9423735Z   repository: Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9427765Z   token: ***
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9428247Z   ssh-strict: true
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9428742Z   ssh-user: git
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9429246Z   persist-credentials: true
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9429944Z   clean: true
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9430427Z   sparse-checkout-cone-mode: true
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9430988Z   fetch-depth: 1
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9431455Z   fetch-tags: false
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9431932Z   show-progress: true
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9432420Z   lfs: false
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9432885Z   submodules: false
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9433401Z   set-safe-directory: true
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9433947Z   allow-unsafe-pr-checkout: false
+t	Run actions/checkout@v4	2026-12-27T07:19:45.9434759Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0474266Z Syncing repository: Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0477018Z ##[group]Getting Git version info
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0478292Z Working directory is '/home/runner/work/Study-flow-/Study-flow-'
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0480396Z [command]/usr/bin/git version
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0481368Z git version 2.56.1
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0551417Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0557433Z Temporarily overriding HOME='/home/runner/work/_temp/3a0d00af-8ba6-41ec-b582-1af9d541ad1c' before making global git config changes
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0558938Z Adding repository directory to the temporary git global config as a safe directory
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0560477Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Study-flow-/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0603668Z Deleting the contents of '/home/runner/work/Study-flow-/Study-flow-'
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0607047Z ##[group]Initializing the repository
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0613011Z [command]/usr/bin/git init /home/runner/work/Study-flow-/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0775714Z hint: Using 'master' as the name for the initial branch. This default branch name
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0777069Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0778406Z hint: to use in all of your new repositories, which will suppress this warning,
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0779234Z hint: call:
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0780176Z hint:
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0780835Z hint: 	git config --global init.defaultBranch <name>
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0781538Z hint:
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0782195Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0783305Z hint: 'development'. The just-created branch can be renamed via this command:
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0784253Z hint:
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0784827Z hint: 	git branch -m <name>
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0785415Z hint:
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0786118Z hint: Disable this message with "git config set advice.defaultBranchName false"
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0790321Z Initialized empty Git repository in /home/runner/work/Study-flow-/Study-flow-/.git/
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0802420Z [command]/usr/bin/git remote add origin https://github.com/Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0863644Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0864806Z ##[group]Disabling automatic garbage collection
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0867141Z [command]/usr/bin/git config --local gc.auto 0
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0914159Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0915770Z ##[group]Setting up auth
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0922925Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+t	Run actions/checkout@v4	2026-12-27T07:19:46.0958512Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+t	Run actions/checkout@v4	2026-12-27T07:19:46.1479781Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+t	Run actions/checkout@v4	2026-12-27T07:19:46.1516709Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+t	Run actions/checkout@v4	2026-12-27T07:19:46.1796416Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+t	Run actions/checkout@v4	2026-12-27T07:19:46.1834002Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+t	Run actions/checkout@v4	2026-12-27T07:19:46.2128221Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+t	Run actions/checkout@v4	2026-12-27T07:19:46.2171469Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:19:46.2172811Z ##[group]Fetching the repository
+t	Run actions/checkout@v4	2026-12-27T07:19:46.2185205Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +3b20cfc0da81048944bd0ee194d8fca40745c01f:refs/remotes/origin/test-subjects
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4129319Z From https://github.com/Sasyak662/Study-flow-
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4131222Z  * [new ref]         3b20cfc0da81048944bd0ee194d8fca40745c01f -> origin/test-subjects
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4136063Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4137446Z ##[group]Determining the checkout info
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4139442Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4146180Z [command]/usr/bin/git sparse-checkout disable
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4205381Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4242576Z ##[group]Checking out the ref
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4247167Z [command]/usr/bin/git checkout --progress --force -B test-subjects refs/remotes/origin/test-subjects
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4322840Z Switched to a new branch 'test-subjects'
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4333226Z branch 'test-subjects' set up to track 'origin/test-subjects'.
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4339759Z ##[endgroup]
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4390093Z [command]/usr/bin/git log -1 --format=%H
+t	Run actions/checkout@v4	2026-12-27T07:19:46.4416266Z 3b20cfc0da81048944bd0ee194d8fca40745c01f
+t	Run node t/run.mjs	﻿2026-12-27T07:19:46.4648987Z ##[group]Run node t/run.mjs
+t	Run node t/run.mjs	2026-12-27T07:19:46.4649937Z [36;1mnode t/run.mjs[0m
+t	Run node t/run.mjs	2026-12-27T07:19:46.4689733Z shell: /usr/bin/bash -e {0}
+t	Run node t/run.mjs	2026-12-27T07:19:46.4690362Z ##[endgroup]
+t	Run node t/run.mjs	2026-12-27T07:19:52.3373040Z 200 6s Grade 10 · CBSE | Marathi | संतवाणी - अंकिला मी दास सेवासी | 8
+t	Run node t/run.mjs	2026-12-27T07:19:53.2863667Z 200 7s Grade 10 · CBSE | Mathematics | Quadratic Equations Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:19:53.9454448Z 200 7s Grade 10 · CBSE | English | Grade 10 English Quiz: Nelson Mandela | 8
+t	Run node t/run.mjs	2026-12-27T07:19:53.9797664Z 200 7s Grade 10 · CBSE | Sanskrit | कारकप्रकरणम् | 8
+t	Run node t/run.mjs	2026-12-27T07:19:54.4948082Z 200 8s Grade 10 · CBSE | Social Science | Power Sharing Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:19:54.5858208Z 200 8s Grade 10 · CBSE | Tamil | தமிழ் இலக்கணம் - தொகை நிலைத் தொடர்கள் | 8
+t	Run node t/run.mjs	2026-12-27T07:19:54.6585346Z 200 8s Grade 10 · CBSE | Kannada | ಕನ್ನಡ ಪದ್ಯ ಭಾಗ - ಸಂಪತ್ತು | 8
+t	Run node t/run.mjs	2026-12-27T07:19:55.0787891Z 200 8s Grade 10 · CBSE | Hindi | बालगोबिन भगत | 8
+t	Run node t/run.mjs	2026-12-27T07:19:55.2994878Z 200 9s Grade 10 · CBSE | Science | Electricity Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:19:56.7565694Z 200 10s Grade 10 · CBSE | Telugu | దానశీలము క్విజ్ | 8
+t	Run node t/run.mjs	2026-12-27T07:19:58.5359808Z 200 6s Grade 10 · CBSE | Urdu | اردو قواعد: ضمیر اور اس کی اقسام | 8
+t	Run node t/run.mjs	2026-12-27T07:19:59.5114658Z 200 6s Grade 10 · CBSE | Information Technology | Database Management System Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:19:59.7800539Z 200 6s Grade 10 · CBSE | Painting | Fundamentals of Painting | 8
+t	Run node t/run.mjs	2026-12-27T07:20:00.2115492Z 200 6s Grade 10 · CBSE | Artificial Intelligence | AI Project Cycle Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:20:00.2499436Z 200 6s Grade 10 · CBSE | French | French Literature and Reading Comprehension | 8
+t	Run node t/run.mjs	2026-12-27T07:20:00.3281894Z 200 5s Grade 12 · CBSE | Biology | Principles of Inheritance and Variation Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:20:00.7015653Z 200 6s Grade 12 · CBSE | Chemistry | Biomolecules Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:20:00.7529294Z 200 7s Grade 10 · CBSE | Home Science | Meal Planning Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:20:01.4183780Z 200 7s Grade 12 · CBSE | Physics | Semiconductor Electronics Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:20:02.2496341Z 200 5s Grade 12 · CBSE | Accountancy | Goodwill: Nature and Valuation | 8
+t	Run node t/run.mjs	2026-12-27T07:20:05.0816077Z 200 6s Grade 12 · CBSE | Economics | Money and Banking | 8
+t	Run node t/run.mjs	2026-12-27T07:20:05.4387526Z 200 5s Grade 12 · CBSE | Computer Science | Python Pandas and Dataframes | 8
+t	Run node t/run.mjs	2026-12-27T07:20:05.6163495Z 200 6s Grade 12 · CBSE | Political Science | Contemporary Centres of Power | 8
+t	Run node t/run.mjs	2026-12-27T07:20:05.7344853Z 200 5s Grade 12 · CBSE | Geography | Human Geography: Migration | 8
+t	Run node t/run.mjs	2026-12-27T07:20:05.8207736Z 200 6s Grade 12 · CBSE | History | Kings and Chronicles: The Mughal Courts | 8
+t	Run node t/run.mjs	2026-12-27T07:20:06.4331809Z 200 8s Grade 12 · CBSE | Business Studies | Business Environment Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:20:06.6308183Z 200 6s Grade 12 · CBSE | Sociology | Social Institutions: Continuity and Change | 8
+t	Run node t/run.mjs	2026-12-27T07:20:06.6969800Z 200 5s Grade 12 · CBSE | Informatics Practices | Introduction to Computer Networks Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:20:07.1606866Z 200 6s Grade 12 · CBSE | Psychology | Therapeutic Approaches | 8
+t	Run node t/run.mjs	2026-12-27T07:20:07.5802893Z 200 5s Grade 12 · CBSE | Physical Education | Yoga and Lifestyle Quiz | 8
+t	Run node t/run.mjs	2026-12-27T07:20:10.7112026Z 200 5s Grade 12 · CBSE | Entrepreneurship | Entrepreneurial Finance and Accounting | 8
+t	Run node t/run.mjs	2026-12-27T07:20:11.3083494Z 200 6s Grade 12 · CBSE | Hindustani Music | Hindustani Music: Musical Forms and Definitions | 8
+t	Run node t/run.mjs	2026-12-27T07:20:11.3419810Z 200 6s Grade 9 · Cambridge IGCSE | Maths | IGCSE Maths: Mensuration | 8
+t	Run node t/run.mjs	2026-12-27T07:20:11.4410371Z 200 6s Grade 12 · CBSE | Legal Studies | Alternative Dispute Resolution (ADR) | 8
+t	Run node t/run.mjs	2026-12-27T07:20:11.8024562Z 200 6s Grade 12 · CBSE | Biotechnology | Biotechnology: Applications in Medicine | 8
+t	Run node t/run.mjs	2026-12-27T07:20:11.8431286Z 200 5s Grade 9 · Cambridge IGCSE | ICT | IGCSE ICT: Input and Output Devices | 8
+t	Run node t/run.mjs	2026-12-27T07:20:11.8726041Z 200 5s Grade 9 · Cambridge IGCSE | Environmental Management | Atmosphere and Human Activities | 8
+t	Run node t/run.mjs	2026-12-27T07:20:11.9686064Z 200 6s Grade 9 · Cambridge IGCSE | Additional Maths | IGCSE Maths: Mensuration | 8
+t	Run node t/run.mjs	2026-12-27T07:20:12.0286803Z 502 4s Grade 9 · Cambridge IGCSE | Global Perspectives | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:20:17.1374172Z 502 10s Grade 9 · Cambridge IGCSE | Business Studies | The quiz could not be made this time. It will be tried again by itself. | 0
+t	Run node t/run.mjs	2026-12-27T07:20:17.1377295Z TOTAL 40 OK 38 BAD Global Perspectives:The quiz could not be made this time. It will be tried again by itself. ; Business Studies:The quiz could not be made this time. It will be tried again by itself.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1381953Z Q|Grade 10 · CBSE|Marathi|अंकिला मी दास सेवासी या अभंगหนाच्या संत कवयित्री कोण आहेत? || संत ज्ञानेश्वर / संत मुक्ताबाई / संत मीराबाई / *संत जनाबाई || अंकिला मी दास सेवासी हा प्रसिद्ध अभंग संत जनाबाई यांनी लिहिला आहे.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1384339Z Q|Grade 10 · CBSE|Marathi|अभंगामध्ये संत जनाबाईंनी आपली तुलना कोणाशी केली आहे? || माता आणि बाळ / गायीशी आणि वासराशी / हरिणीशी आणि पाडसाशी / *पक्षाशी आणि पिलाशी || संत जनाबाईंनी पक्षी आणि त्याचे पिल्लू यांच्यातील प्रेमाचे उदाहरण दिले आहे.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1386600Z Q|Grade 10 · CBSE|Marathi|आकाशातून भार खाली आल्यावर पक्षी कसा धाव घेतो? || *प्रेमाने आणि त्वरेने / हळूहळू / निसरड्या वाटेने / पायांनी चालत || पक्षी आपल्या पिल्लांच्या रक्ष üçün प्रेमाने आणि त्वरेने धाव घेतो.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1389315Z Q|Grade 10 · CBSE|Mathematics|What is the standard form of a quadratic equation? || ax³ + bx² + cx + d = 0 / a/x + b = c / ax + b = 0 / *ax² + bx + c = 0 || The standard form of a quadratic equation is ax² + bx + c = 0 where a is not equal to zero.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1392584Z Q|Grade 10 · CBSE|Mathematics|What is the discriminant of the quadratic equation ax² + bx + c = 0? || 4ac - b² / *b² - 4ac / b + sqrt(ac) / b² + 4ac || The discriminant used to determine the nature of roots is given by the formula b² - 4ac.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1395693Z Q|Grade 10 · CBSE|Mathematics|If the discriminant of a quadratic equation is zero, the roots are: || Rational and unequal / Real and distinct / *Real and equal / Not real || When b² - 4ac = 0, the equation has two equal and real roots.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1398468Z Q|Grade 10 · CBSE|English|On which date did the inauguration ceremony take place? || *10 May / 15 August / 20 June / 26 January || The inauguration of South Africa's first democratic, non-racial government took place on 10 May.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1402190Z Q|Grade 10 · CBSE|English|What type of government was finally installed in South Africa after the elections? || *A democratic, non-racial government / A white supremacist regime / A military dictatorship / A communist state || South Africa witnessed the installation of its first democratic, non-racial government.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1405794Z Q|Grade 10 · CBSE|English|Where did the ceremonies take place? || Buckingham Palace / White House lawn / *Pretoria Union Buildings amphitheatre / Red Fort in Delhi || The ceremonies took place in the sandstone amphitheatre formed by the Union Buildings in Pretoria.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1408230Z Q|Grade 10 · CBSE|Sanskrit|क्रियान्वयित्वं कस्य लक्षणम् अस्ति? || उपसर्गस्य / समासस्य / प्रत्ययस्य / *कारकस्य || क्रियायाः साक्षात् अन्वयः कारकेण सह भवति।
+t	Run node t/run.mjs	2026-12-27T07:20:17.1410633Z Q|Grade 10 · CBSE|Sanskrit|पादान् लुठति इत्यत्र 'पादाभ्याम्' इत्यस्मिन् पदे का विभक्तिः? || प्रथमा / द्वितीया / *तृतीया / पञ्चमी || करणकारके तृतीया विभक्तिः भवति।
+t	Run node t/run.mjs	2026-12-27T07:20:17.1412595Z Q|Grade 10 · CBSE|Sanskrit|रुच् धातुना यः प्रीयते तस्य का संज्ञायते? || अपादानसंज्ञा / करणसंज्ञा / कर्मसंज्ञा / *सम्प्रदानसंज्ञा || रुचिअर्थानां प्रीयमाणः सम्प्रदानं स्यात्।
+t	Run node t/run.mjs	2026-12-27T07:20:17.1415307Z Q|Grade 10 · CBSE|Social Science|Which country in Europe has a complex ethnic composition with Dutch and French-speaking populations? || *Belgium / France / Sri Lanka / Germany || Belgium is a European country with a population comprising 59 percent Dutch-speaking and 40 percent French-speaking people.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1418425Z Q|Grade 10 · CBSE|Social Science|In which year did Sri Lanka emerge as an independent country? || 1956 / *1948 / 1950 / 1947 || Sri Lanka gained independence from British rule in the year 1948.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1421344Z Q|Grade 10 · CBSE|Social Science|Which community was rich and powerful in Belgium despite being in the minority? || German-speaking / English-speaking / Dutch-speaking / *French-speaking || The minority French-speaking community in Belgium was relatively rich and powerful compared to the Dutch-speaking majority.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1423151Z Q|Grade 10 · CBSE|Tamil|வேற்றுமை உருபு மறைந்து வந்து பொருள் தர்வது எத்தொடர்? || வினைத் தொகை / பண்புத் தொகை / *வேற்றுமைத் தொகை / உவமைத் தொகை || வேற்றுமை உருபுகள் மறைந்து வருவது வேற்றுமைத் தொகை எனப்படும்.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1424180Z Q|Grade 10 · CBSE|Tamil|காலம் காட்டும் இடைநிலை மறைந்து வரும் தொடர் எது? || *வினைத் தொகை / அன்மொழித் தொகை / உம்மைத் தொகை / பண்புத் தொகை || வினைத் தொகையில் காலம் காட்டும் இடைநிலையும் பெயரெச்ச விகுதியும் மறைந்து வரும்.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1425299Z Q|Grade 10 · CBSE|Tamil|வண்ணம், வடிவம், சுவை, அளவு ஆகியவற்றை உணர்த்தும் தொகை எது? || உவமைத் தொகை / *பண்புத் தொகை / உம்மைத் தொகை / அன்மொழித் தொகை || பண்புத் தொகையானது நிறம், வடிவம், சுவை, அளவு ஆகிய பண்புகளை அடிப்படையாகக் கொண்டு தோன்றும்.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1426636Z Q|Grade 10 · CBSE|Kannada|ಉದಯವಾಗಲಿ ನಮ್ಮ ಚೆಲುವ ಕನ್ನಡ ನಾಡು ಎಂದು ಬರೆದವರು ಯಾರು? || ಡಿ.ವಿ. ಗುಂಡಪ್ಪ / ಕುಪ್ಪಳಿ ವೆಂಕಟಪ್ಪ ಪುಟ್ಟಪ್ಪ / *ಹುยೀಲಗೋಳ ನಾರಾಯಣ ರಾವ್ / ಮಂಜೇಶ್ವರ ಗೋವಿಂದ ಪೈ || ಉದಯವಾಗಲಿ ನಮ್ಮ ಚೆಲುವ ಕನ್ನಡ ನಾಡು ಗೀತೆಯನ್ನು ಹುಯೀಲಗೋಳ ನಾರಾಯಣ ರಾವ್ ಅವರು ಬರೆದಿದ್ದಾರೆ.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1427926Z Q|Grade 10 · CBSE|Kannada|ಕರ್ನಾಟಕ ರಾಜ್ಯಗೀತೆಯಾದ ಜಯ ಭಾರತ ಜನನಿಯ ತನುಜಾತೆ ಗೀತೆಯನ್ನು ರಚಿಸಿದವರು ಯಾರು? || ದ. ರಾ. ಬೇಂದ್ರೆ / ಕು. ಶಿ. ಬಸವರಾಜು / ಬಿ. ಎಂ. ಶ್ರೀಕಂಠಯ್ಯ / *ಕುವೆಂಪು || ಜಯ ಭಾರತ ಜನನಿಯ ತನುಜಾತೆ ಕವಿತೆಯನ್ನು ರಾಷ್ಟ್ರಕವಿ ಕುವೆಂಪು ಅವರು ರಚಿಸಿದ್ದಾರೆ.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1428905Z Q|Grade 10 · CBSE|Kannada|ಹೊಯ್ಸಳರ ಲಾಂಛನದಲ್ಲಿರುವ ಪ್ರಾಣಿ ಯಾವುದು? || ಸಿಂಹ / ಜಿಂಕೆ / *ಹುಲಿ / ಆನೆ || ಸಾಲವೆಂಕಟ ಹುಲಿಯನ್ನು ಹೊಯ್ಸಳರು ತಮ್ಮ ಲಾಂಛನವಾಗಿ ಬಳಸಿಕೊಂಡಿದ್ದರು.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1430037Z Q|Grade 10 · CBSE|Hindi|बालगोबिन भगत की आयु कितनी थी? || पचास वर्ष से ऊपर / सत्तर वर्ष से ऊपर / अस्सी वर्ष से ऊपर / *साठ वर्ष से ऊपर || पाठ के अनुसार बालगोबिन भगत की उम्र साठ वर्ष से ऊपर की थी।
+t	Run node t/run.mjs	2026-12-27T07:20:17.1431269Z Q|Grade 10 · CBSE|Hindi|बालगोबिन भगत किस संप्रदाय से जुड़े थे? || दादू पंथ / रामानुज संप्रदाय / नानक पंथ / *कबीर पंथ || वे कबीर को साहब मानते थे और उनके गीतों को गाते थे।
+t	Run node t/run.mjs	2026-12-27T07:20:17.1432320Z Q|Grade 10 · CBSE|Hindi|बालगोबिन भगत अपने खेतों में पैदा होने वाला अनाज सबसे पहले कहाँ ले जाते थे? || बाजार में बेचने / *कबीर के मठ में / मंदिर में दान करने / राजा को देने || वे अपनी फसल का प्रसाद सिर पर लादकर कबीर के मठ ले जाते थे।
+t	Run node t/run.mjs	2026-12-27T07:20:17.1433615Z Q|Grade 10 · CBSE|Science|What is the SI unit of electric current? || Ohm / Watt / Volt / *Ampere || Ampere is the standard international unit for measuring electric current.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1435065Z Q|Grade 10 · CBSE|Science|Ohm's law relates potential difference to current and which other quantity? || Power / *Resistance / Time / Charge || Ohm's law states that potential difference is directly proportional to current for a constant resistance.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1436950Z Q|Grade 10 · CBSE|Science|What happens to the total equivalent resistance when resistors are connected in series? || It remains the same / It decreases / *It increases / It becomes zero || In a series circuit, individual resistances add up directly, which increases the total resistance.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1438364Z Q|Grade 10 · CBSE|Telugu|దానశీలము పాఠ్యభాగ కవి ఎవరు? || తిక్కన / *బమ్మెర పోతన / అల్లసాని పెద్దన / నన్నయ || దానశీలము పాఠ్యభాగాన్ని బమ్మెర పోతన రచించారు.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1439249Z Q|Grade 10 · CBSE|Telugu|దానశీలము పాఠ్యభాగం ఏ గ్రంథం నుండి గ్రహించబడింది? || మనుచరిత్ర / *శ్రీమద్భాగవతం / మహాభారతం / రామాయణం || ఈ పాఠం శ్రీమద్భాగవందంలోని అష్టమ స్కంధం నుండి எடுக்கப்பட்டது.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1440395Z Q|Grade 10 · CBSE|Telugu|బమ్మెర పోతన ఏ కాలానికి చెందిన కవి? || *పురాణ యుగం / ప్రబంధ యుగం / జాతీయ యుగం / ఆధునిక యుగం || పోతన గారు పద్మకాలపు పురాణ యుగ కవి.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1441226Z Q|Grade 10 · CBSE|Urdu|وہ کلمہ جو کسی اسم کی جگہ استعمال ہو اسے کیا کہتے ہیں؟ || فعل / حرف / اسم / *ضمیر || جو لفظ کسی اسم کی جگہ استعمال ہو اسے ضمیر کہتے ہیں۔
+t	Run node t/run.mjs	2026-12-27T07:20:17.1442193Z Q|Grade 10 · CBSE|Urdu|ذیل میں سے کون سا لفظ ضمیر شخصی کی مثال ہے؟ || *وہ / دوڑنا / بڑا / کتاب || وہ اشخاص کے لیے بطور ضمیر استعمال ہوتا ہے۔
+t	Run node t/run.mjs	2026-12-27T07:20:17.1442918Z Q|Grade 10 · CBSE|Urdu|ضمیر متکلم کی پہچان کریں: || یہ / وہ / *میں / تو || بات کرنے والے کو متکلم کہتے ہیں اور 'میں' متکلم کی ضمیر ہے۔
+t	Run node t/run.mjs	2026-12-27T07:20:17.1444229Z Q|Grade 10 · CBSE|Information Technology|What is a collection of logically related data organized in a tabular form called? || *Table / Query / Form / Report || A table stores data in rows and columns within a relational database.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1445821Z Q|Grade 10 · CBSE|Information Technology|Which key uniquely identifies each record in a database table? || Foreign key / Candidate key / *Primary key / Composite key || A primary key ensures uniqueness and cannot contain null values.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1447320Z Q|Grade 10 · CBSE|Information Technology|What is the extension of a database file created in LibreOffice Base? || .odt / .odp / *.odb / .ods || The standard file extension for a LibreOffice Base database is .odb.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1448866Z Q|Grade 10 · CBSE|Painting|Which of the following is considered a primary color in traditional art theory? || Green / Orange / *Red / Purple || Red, blue, and yellow are the three traditional primary colors from which other colors are mixed.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1450678Z Q|Grade 10 · CBSE|Painting|What term refers to the lightness or darkness of a color in a painting? || Hue / *Value / Chroma / Texture || Value describes the relative lightness or darkness of a hue on a grayscale.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1452229Z Q|Grade 10 · CBSE|Painting|Which principle of design refers to the visual distribution of elements in a work of art? || Rhythm / Emphasis / *Balance / Contrast || Balance creates a sense of visual stability and equilibrium in a composition.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1454165Z Q|Grade 10 · CBSE|Artificial Intelligence|Which stage of the AI Project Cycle involves identifying the specific problem that needs to be solved? || Evaluation / Data Acquisition / *Problem Scoping / Data Exploration || Problem Scoping is the initial phase where the goal and the problem statement are clearly defined.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1456473Z Q|Grade 10 · CBSE|Artificial Intelligence|Which framework is commonly used during the Problem Scoping stage to understand the stakeholders and the environment? || *4Ws Problem Canvas / Evaluation Matrix / Modeling / Data Visualization || The 4Ws Problem Canvas (Who, What, Where, Why) helps in structuring the problem statement.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1458779Z Q|Grade 10 · CBSE|Artificial Intelligence|In the AI Project Cycle, what is the primary purpose of Data Acquisition? || *To collect relevant data from reliable sources / To test the model / To train the model / To visualize the data || Data Acquisition is the process of gathering the raw data needed for the AI model to learn.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1460937Z Q|Grade 10 · CBSE|French|Quel est le synonyme du mot 'difficile' dans le contexte d'un texte littéraire ? || Facile / Rapide / *Ardu / Simple || Le mot 'ardu' signifie quelque chose qui demande beaucoup d'effort, tout comme 'difficile'.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1462888Z Q|Grade 10 · CBSE|French|Dans un article de journal, que signifie l'expression 'faire la une' ? || Lire le journal / *Être à la page principale / Écrire un article / Vendre le journal || L'expression 'faire la une' signifie être le sujet principal sur la première page d'un journal.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1464996Z Q|Grade 10 · CBSE|French|Si un personnage est décrit comme 'avare', quel est son trait de caractère ? || Il aime dépenser / Il est très poli / Il est généreux / *Il garde son argent pour lui || Un avare est une personne qui refuse de dépenser de l'argent et qui est très attachée à ses richesses.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1466845Z Q|Grade 12 · CBSE|Biology|Which of the following is considered the physical basis of heredity? || *Gene / Nucleolus / Vacuole / Cytoplasm || Genes are the functional units of inheritance that carry genetic information from parents to offspring.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1468526Z Q|Grade 12 · CBSE|Biology|In a dihybrid cross, the phenotypic ratio observed in the F2 generation is: || 3:1 / 1:2:1 / *9:3:3:1 / 1:1:1:1 || The law of independent assortment results in a 9:3:3:1 phenotypic ratio for two traits in the F2 generation.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1470188Z Q|Grade 12 · CBSE|Biology|What is the genotype of a person with Turner syndrome? || *44 + XO / 44 + XXY / 44 + XY / 44 + XXX || Turner syndrome is caused by the absence of one X chromosome, resulting in a 45, XO karyotype.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1471977Z Q|Grade 12 · CBSE|Chemistry|Which of the following is a non-reducing sugar? || *Sucrose / Glucose / Lactose / Maltose || Sucrose is a non-reducing sugar because its glycosidic linkage involves the anomeric carbons of both glucose and fructose, preventing the formation of an open-chain structure.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1474311Z Q|Grade 12 · CBSE|Chemistry|What is the linkage present in proteins that connects amino acids? || Phosphodiester linkage / *Peptide linkage / Glycosidic linkage / Ester linkage || Proteins are polymers of alpha-amino acids connected by peptide bonds, which are amide linkages formed between the carboxyl group of one amino acid and the amino group of another.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1476588Z Q|Grade 12 · CBSE|Chemistry|Which base is present in RNA but absent in DNA? || Guanine / Cytosine / *Uracil / Adenine || RNA contains the pyrimidine base Uracil, whereas DNA contains Thymine in its place.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1478326Z Q|Grade 10 · CBSE|Home Science|What is the primary objective of meal planning? || To increase cooking time / To waste leftover food / To spend maximum money / *To provide adequate nutrition to the family || Meal planning ensures that all nutritional requirements of family members are met.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1480766Z Q|Grade 10 · CBSE|Home Science|Which factor is most important to consider when planning meals for a toddler? || Spiciness of food / *Nutritional density and digestibility / Complex preparation methods / High cost of ingredients || Toddlers have small stomachs and high nutrient needs, requiring easily digestible, nutrient-dense foods.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1556665Z Q|Grade 10 · CBSE|Home Science|Which of the following is a time-saving device in meal preparation? || Mortar and pestle / Manual hand whisk / *Pressure cooker / Traditional chulha || A pressure cooker cooks food faster by increasing steam pressure, saving both time and fuel.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1560324Z Q|Grade 12 · CBSE|Physics|In an intrinsic semiconductor at room temperature, the number of electrons and holes are related as: || *ne equals nh / ne equals zero / ne is less than nh / ne is greater than nh || In an intrinsic semiconductor, charge carriers are generated only by thermal excitation, creating an equal number of electrons and holes.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1562473Z Q|Grade 12 · CBSE|Physics|Which material is commonly used to dope silicon to create a p-type semiconductor? || Antimony / Arsenic / Phosphorus / *Boron || Boron is a trivalent impurity which creates a hole, resulting in a p-type semiconductor.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1564581Z Q|Grade 12 · CBSE|Physics|What is the primary function of a Zener diode? || *Voltage regulation / Switching / Rectification / Amplification || A Zener diode is specifically designed to operate in the reverse breakdown region to maintain a constant voltage.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1566853Z Q|Grade 12 · CBSE|Accountancy|Which of the following is considered an intangible asset but not a fictitious asset? || Debit balance of Profit and Loss Account / *Goodwill / Preliminary Expenses / Discount on Issue of Debentures || Goodwill is an intangible asset that has realisable value, unlike fictitious assets which are just deferred expenses.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1569420Z Q|Grade 12 · CBSE|Accountancy|Which method of goodwill valuation considers the normal rate of return in the industry? || *Capitalization Method / Weighted Average Profit Method / Simple Average Profit Method / Number of Years Purchase Method || The Capitalization Method directly uses the normal rate of return to determine the capital value of the business.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1571988Z Q|Grade 12 · CBSE|Accountancy|Super Profit is calculated as: || Total Profit / Number of Years / *Actual Average Profit - Normal Profit / Normal Profit - Actual Average Profit / Actual Average Profit + Normal Profit || Super profit represents the excess of actual average profit over the normal profit expected in that industry.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1574272Z Q|Grade 12 · CBSE|Economics|Which of the following is the primary function of money? || Store of value / Standard of deferred payments / *Medium of exchange / Transfer of value || Money acts as a common medium of exchange to overcome the problem of double coincidence of wants inherent in the barter system.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1576219Z Q|Grade 12 · CBSE|Economics|What is the legal definition of money in India? || Commodity money / *Fiat money / Full-bodied money / Credit money || Fiat money is defined by government order or authority, which is the case for currency notes and coins in India.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1578333Z Q|Grade 12 · CBSE|Economics|Which institution in India is responsible for the regulation of the money supply? || Securities and Exchange Board of India / State Bank of India / *Reserve Bank of India / Ministry of Finance || The Reserve Bank of India (RBI) is the central bank and has the sole authority to issue currency and manage the money supply.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1580825Z Q|Grade 12 · CBSE|Computer Science|Which library is primarily used in Python for data analysis and manipulation in the CBSE Class 12 curriculum? || NumPy / SciPy / Matplotlib / *Pandas || Pandas is the standard library in the CBSE curriculum for data structures like Series and DataFrames.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1582809Z Q|Grade 12 · CBSE|Computer Science|Which of the following is a one-dimensional labeled array capable of holding any data type? || List / Panel / DataFrame / *Series || A Series is a one-dimensional array-like object in Pandas, while a DataFrame is two-dimensional.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1584527Z Q|Grade 12 · CBSE|Computer Science|Which function is used to load a CSV file into a Pandas DataFrame? || *read_csv() / import_csv() / load_csv() / get_csv() || read_csv() is the standard Pandas function for reading comma-separated values files.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1586501Z Q|Grade 12 · CBSE|Political Science|Which organization was established in 1967 by the foundational members Indonesia, Malaysia, the Philippines, Singapore, and Thailand? || *ASEAN / European Union / SAARC / BRICS || ASEAN was founded in 1967 with the signing of the Bangkok Declaration by five southeast Asian nations.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1588864Z Q|Grade 12 · CBSE|Political Science|What is the name of the system followed by ASEAN where decisions are made through informal, cooperative, and non-confrontational consultation? || *The ASEAN Way / Asian NATO / The Bangkok Pact / Pan-Asian Consensus || The ASEAN Way reflects the organization's distinct style of informal and cooperative interaction.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1591600Z Q|Grade 12 · CBSE|Political Science|Which treaty was signed in 1992 that established the European Union and created a single European currency? || *Maastricht Treaty / Treaty of Rome / Schuman Declaration / Treaty of Lisbon || The Maastricht Treaty of 1992 formally established the European Union and laid the groundwork for the euro.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1594110Z Q|Grade 12 · CBSE|Geography|Which type of migration involves movement between two states within the same country? || International migration / *Inter-state migration / Immigration / Intra-state migration || Inter-state migration refers specifically to the movement of people from one state to another within the boundaries of the same nation.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1596698Z Q|Grade 12 · CBSE|Geography|What is the primary 'push factor' often cited for rural to urban migration in developing countries? || Better healthcare facilities / High demand for labor in cities / Better educational institutions / *Lack of opportunities in rural areas || Push factors are negative conditions like unemployment or poverty in the place of origin that force people to leave.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1599097Z Q|Grade 12 · CBSE|Geography|Which stream of migration is the most dominant in India according to Census data? || *Rural to Rural / Rural to Urban / Urban to Urban / Urban to Rural || In India, the majority of internal migration, particularly among females due to marriage, is from one rural area to another.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1601337Z Q|Grade 12 · CBSE|History|Which language was used by the Mughal chroniclers to write the official histories of the empire? || Urdu / Turkish / *Persian / Arabic || Persian was the court language of the Mughals and the language of administration and literary culture.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1603100Z Q|Grade 12 · CBSE|History|Who was the author of the Akbarnama, the official history of Akbar's reign? || Gulbadan Begum / Abdul Hamid Lahori / Inayat Khan / *Abul Fazl || Abul Fazl was a court historian appointed by Akbar to document his reign.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1605504Z Q|Grade 12 · CBSE|History|The Akbarnama is divided into three books. What is the third book, the Ain-i-Akbari, primarily about? || *The administrative and statistical report of the empire / The genealogy of the Timurid dynasty / The military conquests of Akbar / The religious debates at the Ibadat Khana || The Ain-i-Akbari provides detailed information on the administration, revenue, and social structure of the Mughal Empire.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1608193Z Q|Grade 12 · CBSE|Business Studies|Which dimension of business environment includes the practices and policies of the government regarding industry? || *Political environment / Legal environment / Economic environment / Social environment || Political environment includes political conditions and government policies towards business.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1610683Z Q|Grade 12 · CBSE|Business Studies|Demographic trends like a shift in population age come under which dimension? || Technological environment / *Social environment / Economic environment / Legal environment || Social environment includes social trends, population shifts, and consumer preferences.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1612816Z Q|Grade 12 · CBSE|Business Studies|The feature of business environment that means it differs from country to country is: || *Relativity / Uncertainty / Dynamic nature / Totality of external forces || Business environment is a relative concept as it differs from region to region and country to country.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1615099Z Q|Grade 12 · CBSE|Sociology|Which of the following is a primary function of the family as a social institution? || Economic production for the state / Political governance / *Socialization of children / Scientific research || The family is the primary unit responsible for the early socialization and transmission of cultural values to children.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1617426Z Q|Grade 12 · CBSE|Sociology|What term describes a family structure where authority is vested in the eldest male member? || *Patriarchy / Egalitarianism / Matriarchy / Matrilineal || Patriarchy refers to a social system where men hold primary power and predominate in roles of political leadership and moral authority.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1620170Z Q|Grade 12 · CBSE|Sociology|In the context of Indian sociology, what does the term 'Endogamy' refer to? || The practice of having multiple spouses / The prohibition of marriage / *Marriage within one's own caste or group / Marriage outside one's own caste or group || Endogamy is a social rule that requires an individual to marry within a specific social group, caste, or ethnic group.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1622622Z Q|Grade 12 · CBSE|Informatics Practices|Which network topology requires a central hub or switch to connect all devices? || Mesh Topology / Bus Topology / Ring Topology / *Star Topology || In a Star topology, all nodes are connected to a single central device like a hub or switch.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1625026Z Q|Grade 12 · CBSE|Informatics Practices|What is the full form of ARPANET, the precursor to the modern Internet? || Automatic Research Processing Agency Network / *Advanced Research Projects Agency Network / Advanced Radio Projects Area Network / Applied Research Protocol Agency Network || ARPANET stands for Advanced Research Projects Agency Network, developed by the US Department of Defense.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1627276Z Q|Grade 12 · CBSE|Informatics Practices|Which device is used to connect two different types of networks, such as a LAN and a WAN? || Repeater / Hub / *Router / Switch || A router is a networking device that forwards data packets between computer networks.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1629763Z Q|Grade 12 · CBSE|Psychology|Which therapeutic approach focuses on the client's potential for self-actualization and emphasizes the importance of unconditional positive regard? || Behavior therapy / Psychodynamic therapy / Cognitive therapy / *Person-centered therapy || Carl Rogers developed person-centered therapy, which prioritizes the client's growth through empathy and unconditional positive regard.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1632911Z Q|Grade 12 · CBSE|Psychology|What is the primary goal of Rational Emotive Behavior Therapy (REBT) developed by Albert Ellis? || *To change irrational beliefs that cause emotional distress / To use classical conditioning to remove phobias / To uncover unconscious childhood conflicts / To encourage the client to express suppressed emotions || REBT posits that irrational beliefs lead to emotional distress, and the therapy aims to replace these with rational ones.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1636910Z Q|Grade 12 · CBSE|Psychology|Which technique involves the client lying on a couch while the therapist sits behind them to encourage free association? || Logotherapy / *Psychoanalysis / Systematic desensitization / Gestalt therapy || Classical psychoanalysis uses the couch method to reduce external distractions and facilitate the flow of unconscious thoughts.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1640559Z Q|Grade 12 · CBSE|Physical Education|Which of the following asanas is considered most effective for curing obesity? || Vajrasana / Tadasana / *Trikonasana / Shavasana || Trikonasana helps in burning excess fat and improves body balance, making it effective for weight management.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1643330Z Q|Grade 12 · CBSE|Physical Education|What is the primary therapeutic benefit of performing Bhujangasana for individuals with back pain? || It increases lung capacity / It reduces blood pressure / *It strengthens the spinal column / It improves eyesight || Bhujangasana, or the Cobra Pose, stretches the chest and strengthens the muscles of the spine.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1645727Z Q|Grade 12 · CBSE|Physical Education|Which asana is specifically recommended to help manage Diabetes by stimulating the pancreas? || Sukhasana / *Ardha Matsyendrasana / Padmasana / Matsyasana || The twisting motion in Ardha Matsyendrasana massages the abdominal organs, including the pancreas, aiding insulin secretion.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1648138Z Q|Grade 12 · CBSE|Entrepreneurship|Which financial statement provides a snapshot of a company's assets, liabilities, and equity at a specific point in time? || Trial Balance / Income Statement / *Balance Sheet / Cash Flow Statement || A balance sheet lists assets, liabilities, and equity on a specific date, unlike income statements which cover a period.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1651461Z Q|Grade 12 · CBSE|Entrepreneurship|What is the formula to calculate the Break-Even Point in units? || Total Variable Costs ÷ Price per Unit / Total Revenue ÷ Total Costs / Fixed Costs × Variable Costs / *Total Fixed Costs ÷ Contribution Margin per Unit || The break-even point is reached when total revenue equals total costs, calculated by dividing fixed costs by the contribution margin per unit.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1653900Z Q|Grade 12 · CBSE|Entrepreneurship|Which of the following is considered a 'current asset' for a business? || Long-term Bank Loan / Factory Machinery / *Accounts Receivable / Office Furniture || Accounts receivable are expected to be converted into cash within one year, making them a current asset.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1655984Z Q|Grade 12 · CBSE|Hindustani Music|Which term refers to the artistic expansion of a Raga through improvisation, often performed in a slow tempo? || Tana / Bol-banav / Sargam / *Alap || Alap is the introductory, non-rhythmic, and slow elaboration of a Raga that establishes its mood and structure.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1657980Z Q|Grade 12 · CBSE|Hindustani Music|What is the specific term for the fast, rhythmic melodic patterns used in Hindustani classical music? || *Tana / Kan / Meend / Gamaka || Tanas are rapid melodic passages that showcase the performer's agility and mastery over the Raga's notes.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1660142Z Q|Grade 12 · CBSE|Hindustani Music|In the context of Dhrupad, what is the term for the rhythmic improvisation using the syllables of the text? || Upaj / *Layakari / Mukhda / Tihai || Layakari involves playing with the rhythm and tempo by manipulating the syllables of the song text.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1662014Z Q|Grade 9 · Cambri|Maths|What is the formula for the volume of a cylinder with radius r and height h? || π × r × h / *π × r² × h / 4/3 × π × r³ / 2 × π × r × h || The volume of a cylinder is the area of the circular base (πr²) multiplied by the perpendicular height (h).
+t	Run node t/run.mjs	2026-12-27T07:20:17.1663646Z Q|Grade 9 · Cambri|Maths|A sector of a circle has a radius of 6 cm and an angle of 60°. What is its arc length? || *2π cm / 12π cm / 6π cm / 3π cm || Arc length is calculated as (angle/360) × 2 × π × r, which is (60/360) × 2 × π × 6 = 1/6 × 12π = 2π.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1665077Z Q|Grade 9 · Cambri|Maths|What is the total surface area of a cube with side length 5 cm? || *150 cm² / 100 cm² / 25 cm² / 125 cm² || A cube has 6 faces, each with an area of side squared (5² = 25), so 6 × 25 = 150.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1667111Z Q|Grade 12 · CBSE|Legal Studies|Which of the following is a primary advantage of Arbitration over traditional litigation? || It guarantees a win for the plaintiff / It is always free of cost / *It provides a private and confidential process / It requires a jury trial || Arbitration allows parties to resolve disputes outside the public court system, ensuring confidentiality.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1669926Z Q|Grade 12 · CBSE|Legal Studies|What is the primary role of a Conciliator in a dispute? || To represent only one party in the negotiation / *To facilitate communication and assist parties in reaching a settlement / To act as a judge in a court of law / To impose a binding judgment on the parties || A conciliator acts as a neutral third party who helps disputants reach a mutually acceptable agreement.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1672711Z Q|Grade 12 · CBSE|Legal Studies|Under the Legal Services Authorities Act, 1987, which body is responsible for organizing Lok Adalats? || The Ministry of Finance / *The State Legal Services Authority / The Police Department / The Supreme Court Bar Association || The Legal Services Authorities Act mandates that State and District Legal Services Authorities organize Lok Adalats to settle disputes.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1675987Z Q|Grade 12 · CBSE|Biotechnology|What is the primary purpose of using genetically engineered insulin (Humulin) compared to insulin extracted from slaughtered cattle and pigs? || It is cheaper to produce in large quantities / It has a longer shelf life / *It does not cause immunological reactions in patients / It is more potent than animal-derived insulin || Animal-derived insulin often caused allergies in patients due to foreign proteins, whereas human insulin produced by E. coli is identical to natural human insulin.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1681419Z Q|Grade 12 · CBSE|Biotechnology|Which technique is used to detect the presence of HIV in a patient even before symptoms appear? || DNA Fingerprinting / Western Blotting / *PCR / ELISA || Polymerase Chain Reaction (PCR) can amplify very low concentrations of viral DNA, allowing for early detection of pathogens.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1684227Z Q|Grade 12 · CBSE|Biotechnology|The first clinical gene therapy was given in 1990 to a four-year-old girl with which enzyme deficiency? || Tyrosine kinase / Glucose-6-phosphate dehydrogenase / Phenylalanine hydroxylase / *Adenosine deaminase (ADA) || ADA deficiency causes Severe Combined Immunodeficiency (SCID), which was the first condition treated using gene therapy.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1686482Z Q|Grade 9 · Cambri|ICT|Which device is primarily used to input data from a physical document into a digital format? || Plotter / Laser printer / Projector / *Flatbed scanner || A flatbed scanner captures images or text from paper and converts them into digital files.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1688370Z Q|Grade 9 · Cambri|ICT|Which input device is commonly used in Point of Sale (POS) terminals to read product codes? || Digital camera / Graphics tablet / *Barcode reader / Microphone || Barcode readers scan the black and white lines on products to identify items at checkout.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1690724Z Q|Grade 9 · Cambri|ICT|Which output device is best suited for producing high-quality, large-scale architectural drawings? || *Plotter / Laser printer / Dot matrix printer / LCD monitor || Plotters use pens to draw continuous lines, making them ideal for large-scale engineering and architectural blueprints.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1692640Z Q|Grade 9 · Cambri|Environmental Management|Which gas makes up the largest proportion of the Earth's atmosphere? || Oxygen / *Nitrogen / Argon / Carbon dioxide || Nitrogen accounts for approximately 78% of the Earth's atmosphere.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1694706Z Q|Grade 9 · Cambri|Environmental Management|What is the primary function of the ozone layer in the stratosphere? || To provide oxygen for respiration / To trap heat near the surface / *To absorb harmful ultraviolet radiation / To regulate global wind patterns || The ozone layer prevents most harmful UV-B radiation from reaching the Earth's surface.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1697031Z Q|Grade 9 · Cambri|Environmental Management|Which pollutant is primarily responsible for the formation of photochemical smog? || Sulfur dioxide / Lead particles / *Nitrogen oxides / Chlorofluorocarbons || Nitrogen oxides react with sunlight and volatile organic compounds to create ground-level ozone and smog.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1699043Z Q|Grade 9 · Cambri|Additional Maths|What is the formula for the volume of a cylinder with radius r and height h? || π × r × h / *π × r² × h / 4/3 × π × r³ / 2 × π × r × h || The volume of a cylinder is the area of the circular base (πr²) multiplied by the perpendicular height (h).
+t	Run node t/run.mjs	2026-12-27T07:20:17.1700974Z Q|Grade 9 · Cambri|Additional Maths|A sector of a circle has a radius of 6 cm and an angle of 60°. What is its arc length? || *2π cm / 12π cm / 6π cm / 3π cm || Arc length is calculated as (angle/360) × 2 × π × r, which is (60/360) × 2 × π × 6 = 1/6 × 12π = 2π.
+t	Run node t/run.mjs	2026-12-27T07:20:17.1702480Z Q|Grade 9 · Cambri|Additional Maths|What is the total surface area of a cube with side length 5 cm? || *150 cm² / 100 cm² / 25 cm² / 125 cm² || A cube has 6 faces, each with an area of side squared (5² = 25), so 6 × 25 = 150.
+t	Run node t/run.mjs	2026-12-27T07:20:26.6311163Z PING {"main":"gemini-3.5-flash-lite: 429 RESOURCE_EXHAUSTED You exceeded your current quota, please check your plan and billing details. For more information on this error, head to","free":"gemini-3.1-flash-lite: 429 RESOURCE_EXHAUSTED You exceeded your current quota, please check your plan and billing details. For more information on this error, head to","plus":"429 RESOURCE_EXHAUSTED You exceeded your current quota, please check your plan and billing details. For more information on this error, head to","backup":"gemini-3.6-flash: error timeout","recentErrors":["2026-12-27T07:20 starter Business Studies: gemini-3.1-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15 | gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:20 starter Global Perspectives: gemini-3.1-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15 | gemini-3.6-flash HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-27T07:20 starter Economics: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-27T07:20 starter Physics: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-27T07:20 starter French: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-27T07:20 starter Artificial Intelligence: gemini-3.5-flash-lite HTTP 429 GenerateRequestsPerMinutePerProjectPerModel-FreeTier 15","2026-12-26T16:21 starter Physical Education: gemini-3.5-flash-lite HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t","2026-12-26T16:21 syllabus  HTTP 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g","2026-12-26T16:21 syllabus gemini-3.1-flash-lite HTTP 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to","2026-12-26T16:21 starter Physical Education: gemini-3.5-flash-lite HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually t | gemini-3.1-flash-lite took too long"]}
+t	Run actions/upload-artifact@v4	﻿2026-12-27T07:20:26.6450018Z ##[group]Run actions/upload-artifact@v4
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.6450369Z with:
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.6450567Z   name: out
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.6450755Z   path: out.json
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.6450984Z   if-no-files-found: warn
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.6451223Z   compression-level: 6
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.6451448Z   overwrite: false
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.6451665Z   include-hidden-files: false
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.6451907Z ##[endgroup]
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.8172743Z (node:2364) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.8173482Z (Use `node --trace-deprecation ...` to show where the warning was created)
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.8220972Z With the provided path, there will be 1 file uploaded
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.8238606Z Artifact name is valid!
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:26.8239510Z Root directory input is valid!
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:27.0027838Z Beginning upload of artifact content to blob storage
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:27.0262781Z (node:2364) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:27.0642087Z Uploaded bytes 33066
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:27.0812118Z Finished uploading artifact content to blob storage!
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:27.0813190Z SHA256 digest of uploaded artifact zip is 7d24e4e9239f7d186fd24aec465110dd959c39ceebb24d71980f7b5f4028e161
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:27.0814931Z Finalizing artifact upload
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:27.3874387Z Artifact out.zip successfully finalized. Artifact ID 17961533121
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:27.3875821Z Artifact out has been successfully uploaded! Final size is 33066 bytes. Artifact ID is 17961533121
+t	Run actions/upload-artifact@v4	2026-12-27T07:20:27.3883187Z Artifact download URL: https://github.com/Sasyak662/Study-flow-/actions/runs/52074241817/artifacts/17961533121
+t	Post Run actions/checkout@v4	﻿2026-12-27T07:20:27.4117409Z Post job cleanup.
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5008366Z [command]/usr/bin/git version
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5056521Z git version 2.56.1
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5101013Z Temporarily overriding HOME='/home/runner/work/_temp/8cd71eca-a596-4a9f-a581-5b7b5f102b5c' before making global git config changes
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5102957Z Adding repository directory to the temporary git global config as a safe directory
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5107576Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Study-flow-/Study-flow-
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5155718Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5198486Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5558077Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5593703Z http.https://github.com/.extraheader
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5611669Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.5673153Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.6061256Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+t	Post Run actions/checkout@v4	2026-12-27T07:20:27.6105627Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+t	Complete job	﻿2026-12-27T07:20:27.6580140Z Cleaning up orphan processes
+t	Complete job	2026-12-27T07:20:27.6991974Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
