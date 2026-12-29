@@ -62,7 +62,7 @@ function refundUse(res) {
     if (res.__uk) { const k = res.__uk, n = res.__uu || 1; res.__uk = null; S.cmd('DECRBY', k, n).catch(() => {}); }
   } catch (e) {}
 }
-const priceOf = mv => /3\.1-flash-lite/.test(mv) ? [0.25, 1.50] : /2\.5-flash-lite/.test(mv) ? [0.10, 0.40] : /flash-lite/.test(mv) ? [0.30, 2.50] : /3\.5-flash|3\.6-flash/.test(mv) ? [1.50, 9.00] : [0.30, 2.50];
+const { priceOf, spent } = require('./_spend.js');
 function send(res, status, body) {
   // If an AI credit was taken for this request but the AI failed, give the credit back.
   if (status >= 400) refundUse(res);
@@ -618,7 +618,7 @@ async function handler(req, res) {
         const pr = priceOf(mv);
         const usd = (Number(um.promptTokenCount) || 0) * pr[0] / 1e6 + ((Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0)) * pr[1] / 1e6 + (usedSearch ? 0.014 : 0);
         const paise = Math.max(1, Math.ceil(usd * 90 * 100));
-        const tot = Number(await S.cmd('INCRBY', monthKey, paise)) || 0;
+        const tot = Number(await S.cmd('INCRBY', monthKey, paise)) || 0; await spent(paise);
         if (tot === paise) await S.cmd('EXPIRE', monthKey, 3456000);
       } catch (e) { console.error('spend track failed', e.message); }
     }

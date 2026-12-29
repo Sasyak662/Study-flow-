@@ -5,6 +5,7 @@
 const crypto = require('crypto');
 const { configured, cmd, getJSON, readSession, userKey, isPlus, isLifetime, send, readBody } = require('./_store');
 const { gfetch } = require('./_gemini.js');
+const { count: countSpend } = require('./_spend.js');
 const canon = require('./_canon.js');
 
 const LEVELS = ['basic', 'medium', 'hard'];
@@ -162,7 +163,7 @@ async function chaptersPhoto(req, res, b) {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal,
         body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 3000, responseMimeType: 'application/json' } })
       }, { wait: ms > 25000 ? 12000 : 5000, reserve: 2 });
-      const j = await r.json().catch(() => ({}));
+      const j = await r.json().catch(() => ({})); await countSpend(m, j);
       const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
       const mm = text.match(/\{[\s\S]*\}/); const o = JSON.parse(mm ? mm[0] : text);
       return o && typeof o === 'object' ? o : null;
@@ -225,7 +226,7 @@ async function topicChapters(req, res, b) {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal,
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 4000, responseMimeType: 'application/json' } })
       }, { wait: ms > 25000 ? 12000 : 5000, reserve: 2 });
-      const j = await r.json().catch(() => ({}));
+      const j = await r.json().catch(() => ({})); await countSpend(m, j);
       const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
       const mm = text.match(/\{[\s\S]*\}/); const o = JSON.parse(mm ? mm[0] : text);
       return o && o.topics && typeof o.topics === 'object' ? o.topics : null;
@@ -283,7 +284,7 @@ async function chapters(req, res, b) {
       const r = await gfetch(m, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal, body: JSON.stringify(payload)
       }, { wait: ms > 25000 ? 12000 : 5000, reserve: 2 });
-      const j = await r.json().catch(() => ({}));
+      const j = await r.json().catch(() => ({})); await countSpend(m, j);
       const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
       let list = []; try { const mm = text.match(/\[[\s\S]*\]/); list = cleanChapters(JSON.parse(mm ? mm[0] : text)); } catch (e) {}
       if (!r.ok || list.length < 3) cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' chapters ' + subject + ' ' + m + ' HTTP ' + r.status + ' ' + String((j.error && j.error.message) || 'unreadable').slice(0, 90)).then(() => cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});

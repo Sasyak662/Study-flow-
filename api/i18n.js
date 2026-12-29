@@ -48,7 +48,7 @@ module.exports = async function handler(req, res) {
       method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 8192, responseMimeType: 'application/json' } })
     }, { wait: 8000, reserve: 3 }).finally(() => clearTimeout(timer));
-    const j = await r.json().catch(() => ({}));
+    const j = await r.json().catch(() => ({})); await require('./_spend.js').count(MODEL, j);
     const text = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
     let list = []; try { list = JSON.parse(text); } catch (e) {}
     if (Array.isArray(list) && list.length === missing.length) {

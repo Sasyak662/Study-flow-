@@ -55,6 +55,7 @@ module.exports = async function handler(req, res) {
     try {
       const r = await gfetch(m.id, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body(m.shape, text, voice)), signal: ctrl.signal });
       const j = await r.json().catch(() => ({}));
+      await require('./_spend.js').count(m.id, j);
       if (!r.ok) { lastErr = m.id + ': ' + (j?.error?.message || r.status); continue; }
       const part = (j?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData || p.inline_data);
       const inl = part && (part.inlineData || part.inline_data);
