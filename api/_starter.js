@@ -79,17 +79,21 @@ const COMMON = 'You write accurate, syllabus-aligned study material for school a
 
 // A second look before a quiz is kept: an AI answers every question again WITHOUT being told which option is marked.
 // Only questions where both answers are the same stay. Returns null when nobody was free to check.
+// In a language subject both AIs must agree with the marked answer, because one alone passes wrong grammar too often.
 async function secondLook(list, lv, sub, models, ms, reserve) {
+  const both = !!scriptOf(sub) || /sanskrit|language|grammar/i.test(sub);
   const text = 'Subject: ' + sub + '\nStudent: ' + lv + '\n\n' + list.map((q, i) => 'Question ' + (i + 1) + ': ' + q.q + '\n' + q.options.map((o, k) => (k + 1) + ') ' + o).join('\n')).join('\n\n');
-  const system = 'You check multiple-choice questions before students see them. For each question, work out the answer yourself, step by step. In a language subject, apply the grammar rule to each option. Then give the number of the correct option. Give 0 if no option is correct, if more than one is correct, or if the question itself is wrong. Never guess. Return ONLY JSON: {"answers":[{"n":1,"work":"very short working","correct":1}]}, one entry for every question.';
+  const system = 'You check multiple-choice questions before students see them. For each question, work out the answer yourself, step by step. In a language subject, apply the grammar rule to the real letters. For sandhi: write the two words, then check that their sounds really change where they meet (vowel + vowel for swara sandhi). Two words simply placed side by side, such as రామ + లక్ష్మణులు, are a compound (samasa) and have NO sandhi, so a question that asks for the sandhi in such a word gets 0. Case endings such as -ణామ్ are not sandhi either: 0. For authors, books and titles, give 0 unless you are certain. Then give the number of the correct option. Give 0 if no option is correct, if more than one is correct, or if the question itself is wrong. Never guess. Return ONLY JSON: {"answers":[{"n":1,"work":"very short working","correct":1}]}, one entry for every question.';
   const end = Date.now() + ms;
-  for (const m of models) {
-    if (end - Date.now() < 4000) break;
+  const one = async m => {
+    if (end - Date.now() < 4000) return null;
     const j = await ask(m, text, { system, ms: end - Date.now(), wait: 1, reserve, max: 6000, think: 'medium' }), a = j && Array.isArray(j.answers) ? j.answers : [];
-    if (a.length < list.length) continue;
+    if (a.length < list.length) return null;
     const said = {}; a.forEach(x => { if (x) said[Number(x.n)] = Number(x.correct); });
-    return list.filter((q, i) => said[i + 1] === q.correct + 1);
-  }
+    return list.map((q, i) => said[i + 1] === q.correct + 1);
+  };
+  if (both) { const r = await Promise.all(models.map(one)); return r.every(Boolean) ? list.filter((q, i) => r.every(x => x[i])) : null; }
+  for (const m of models) { const r = await one(m); if (r) return list.filter((q, i) => r[i]); }
   return null;
 }
 
@@ -101,13 +105,14 @@ async function starter(req, res, body, ctx) {
   if (!lv || !sub) return send(res, 400, { error: 'Invalid request.' });
   if (!S.configured()) return send(res, 503, { error: 'This needs the StudyStarX server. Try again later.' });
   const sc = scriptOf(sub), hash = poolKey(lv, sub).slice(6), K = x => (ch ? chapterKey(hash, ch) : (sc ? 'sf:pk2:' : 'sf:pk1:') + hash) + ':' + x, me = K(cards ? 'c' : 'q' + n);
+  const WANT = sc ? 2 : 1; // languages are checked more strictly
   const read = async k => { try { const v = await S.cmd('GET', k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
   let hit = await read(me);
   if (hit && sc) { const k = cards ? 'cards' : 'questions', l = (hit[k] || []).filter(v => inScript(v, sc)); if (l.length < (hit[k] || []).length) hit = l.length >= 5 ? Object.assign({}, hit, { [k]: l }) : null; } // saved before the letters were checked this strictly
   // a quiz saved before the second look existed (or when nobody was free) is looked at now, once, if there is room for it
-  if (hit && !cards && !hit.v2 && !body.peek && await S.cmd('SET', me + ':c', '1', 'NX', 'EX', 300).catch(() => null)) {
+  if (hit && !cards && (hit.v2 || 0) < WANT && !body.peek && await S.cmd('SET', me + ':c', '1', 'NX', 'EX', 300).catch(() => null)) {
     const good = await secondLook(hit.questions || [], lv, sub, [...new Set(models.map(m => m[0]))], 16000, 10);
-    if (good) { const was = hit.questions.length; hit = good.length >= 5 ? Object.assign({}, hit, { questions: good, v2: 1 }) : null; if (hit) await S.cmd('SET', me, JSON.stringify(hit), 'EX', 31536000).catch(() => {}); if (good.length < was) console.log('quiz checked', sub, ch, 'kept', good.length, 'of', was); }
+    if (good) { const was = hit.questions.length; hit = good.length >= 5 ? Object.assign({}, hit, { questions: good, v2: WANT }) : null; if (hit) await S.cmd('SET', me, JSON.stringify(hit), 'EX', 31536000).catch(() => {}); if (good.length < was) console.log('quiz checked', sub, ch, 'kept', good.length, 'of', was); }
   }
   if (hit) return send(res, 200, Object.assign({ cached: true }, hit));
   if (body.peek) return send(res, 200, { none: true });
@@ -160,7 +165,7 @@ async function starter(req, res, body, ctx) {
     // every place in this minute is taken: say when the next one is free, and the app asks again by itself
     if (got.length < (cards ? 6 : 5) && freeIn < 70000) return done(503, { retryIn: Math.ceil(freeIn / 1000) + 1, error: 'Many quizzes are being made right now. This one is next.' });
     if (got.length < (cards ? 6 : 5)) return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' });
-    const out = cards ? { cards: got } : { title: title || sub + ' quiz ' + (n + 1), topic: topic || sub, questions: got, v2: checked ? 1 : 0 };
+    const out = cards ? { cards: got } : { title: title || sub + ' quiz ' + (n + 1), topic: topic || sub, questions: got, v2: checked ? WANT : 0 };
     await S.cmd('SET', me, JSON.stringify(out), 'EX', 31536000);
     return done(200, out);
   } catch (e) { console.error('starter failed', e.message); return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' }); }
