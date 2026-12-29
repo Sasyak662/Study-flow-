@@ -239,3 +239,28 @@
   (function redo(n) { var L = window.__sfLangRedo || []; if (L.length && window.SFStarter && SFStarter.redo) { window.__sfLangRedo = []; try { SFStarter.redo(L.map(function (x) { return x[1]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), L.reduce(function (a, x) { return a.concat(x); }, [])); } catch (e) {} } else if (n < 40) setTimeout(function () { redo(n + 1); }, 700); })(0);
   setInterval(function () { if (document.visibilityState === 'visible') { place(); yearCard(); } }, 2500); setTimeout(function () { place(); yearCard(); }, 1500);
 })();
+
+/* The back button (and the back swipe) goes to the last page inside StudyStarX, not out of it. */
+(function () {
+  if (!window.history || !history.pushState || window.__sfBackOn) return; window.__sfBackOn = 1;
+  var cur = '', popping = false;
+  function page() { return document.body.dataset.sfpage || ((document.querySelector('.page.active') || {}).id || '').replace('page-', ''); }
+  function closeTop() { // something open on top of the page closes first
+    var q = document.querySelector('#kqStage,#kqPlay,.kq-stage,.kq-play'), x = q && q.offsetWidth && [].filter.call(q.querySelectorAll('button'), function (b) { return b.offsetWidth && /^(✕|×)$/.test(b.textContent.trim()); })[0];
+    if (x) { x.click(); return true; }
+    return false;
+  }
+  function note() {
+    var p = page(); if (!p || p === cur) return;
+    try { if (popping || !cur) history.replaceState({ sfp: p }, ''); else history.pushState({ sfp: p }, ''); } catch (e) {}
+    popping = false; cur = p;
+  }
+  addEventListener('popstate', function (e) {
+    var p = e.state && e.state.sfp; if (!p || p === page()) return;
+    if (closeTop()) { try { history.pushState({ sfp: cur }, ''); } catch (x) {} return; }
+    popping = true; try { window.go(p); } catch (x) { popping = false; }
+    setTimeout(function () { popping = false; }, 1500);
+  });
+  function start() { note(); new MutationObserver(note).observe(document.body, { attributes: true, attributeFilter: ['data-sfpage'] }); }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();

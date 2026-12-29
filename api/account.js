@@ -74,6 +74,26 @@ async function noteFail(email, ip) {
 }
 
 
+// Before an account is deleted: take the student out of friends' leagues, and remove the quizzes they shared and their name on feedback.
+async function forgetEverywhere(email) {
+  const run = async f => { try { await f(); } catch (e) { console.error('delete, one part', e && e.message); } };
+  const scan = async pat => { const keys = []; let cur = '0', n = 0; do { const r = await S.cmd('SCAN', cur, 'MATCH', pat, 'COUNT', 1000); cur = String(r && r[0] || '0'); keys.push(...(r && r[1] || [])); n++; } while (cur !== '0' && n < 400); return keys; };
+  const glob = email.replace(/[*?\[\]\\^]/g, '\\$&');
+  await run(async () => {
+    const m = await S.getJSON('lg:me:' + email); if (m && m.code) await S.cmd('DEL', 'lg:code:' + m.code);
+    for (const f of (await S.cmd('SMEMBERS', 'lg:fr:' + email)) || []) await S.cmd('SREM', 'lg:fr:' + f, email);
+    for (const w of await scan('lg:w:*')) await S.cmd('HDEL', w, email);
+  });
+  await run(async () => { // quizzes other students can search for
+    for (const k of await scan('qz:own:' + glob + ':*')) { if (!k.startsWith('qz:own:' + email + ':')) continue; const id = await S.cmd('GET', k); if (id) { await S.cmd('HDEL', 'qz:idx', id); await S.cmd('DEL', 'qz:' + id, 'qz:rep:' + id); } }
+    for (const k of await scan('qz:rep:*')) await S.cmd('SREM', k, email);
+  });
+  await run(async () => { // quiz links they sent: the signature shows which ones are theirs
+    for (const k of (await scan('qs:*')).slice(0, 3000)) { if (k.startsWith('qs:sig:')) continue; const t = await S.cmd('GET', k); if (!t) continue; const sig = 'qs:sig:' + crypto.createHash('sha1').update(email + '|' + String(t).replace(/"at":\d+/, '')).digest('hex').slice(0, 12); if (String(await S.cmd('GET', sig) || '') === k.slice(3)) await S.cmd('DEL', k, sig); }
+  });
+  await run(async () => { for (const t of (await S.cmd('LRANGE', 'sf:feedback', 0, -1)) || []) { let o = null; try { o = JSON.parse(t); } catch (e) {} if (o && o.from === email) await S.cmd('LREM', 'sf:feedback', 0, t); } });
+}
+
 // Owner dashboard numbers. Counts only — no emails are sent back to the app.
 async function ownerStats() {
   const now = Date.now(), day = 864e5;
@@ -100,11 +120,11 @@ async function ownerStats() {
   const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
   if (id && secret) {
     try {
-      const r = await fetch('https://api.razorpay.com/v1/payment_links', { headers: { Authorization: 'Basic ' + Buffer.from(id + ':' + secret).toString('base64') } });
-      const j = await r.json().catch(() => ({}));
+      // every page of 100, not only the newest ones (up to 5,000 of each)
+      const rz = require('./_pay.js').rz, all = async (path, key) => { const out = [], seen = new Set(); let ok = false; for (let i = 0; i < 50; i++) { const x = await rz(path + '?count=100&skip=' + i * 100).catch(() => null), l = x && x.j && x.j[key]; if (!Array.isArray(l)) break; ok = true; const fresh = l.filter(y => y && !seen.has(y.id)); fresh.forEach(y => { seen.add(y.id); out.push(y); }); if (l.length < 100 || !fresh.length) break; } return { ok, l: out }; };
+      const [lk, od] = await Promise.all([all('payment_links', 'payment_links'), all('orders', 'items')]), r = { ok: lk.ok && od.ok };
       // paid in the window inside StudyStarX (orders), and through payment links. A link's own order has no StudyStarX notes, or the same ones, so it is skipped.
-      const o = await require('./_pay.js').rz('orders?count=100').catch(() => ({ j: {} }));
-      const list = (j.payment_links || []).filter(x => x.status === 'paid').concat(((o.j && o.j.items) || []).filter(x => x.status === 'paid' && x.notes && x.notes.via === 'app'));
+      const list = lk.l.filter(x => x.status === 'paid').concat(od.l.filter(x => x.status === 'paid' && x.notes && x.notes.via === 'app'));
       const PRICES = require('./_catalog.js');
       let books = 0, bookOrders = 0, bookMoney = 0, plusSales = 0, plusMoney = 0, week = 0; const recent = [], perBook = {};
       for (const x of list) {
@@ -441,9 +461,12 @@ module.exports = async function handler(req, res) {
       if (u.hash) { const pw = String(body.password || ''); if (!pw || !safeEq(await scrypt(pw, u.salt), u.hash)) { await noteFail(email, ip); return S.send(res, 401, { error: 'That password is not right.' }); } }
       else if (String(body.confirm || '') !== 'DELETE') return S.send(res, 400, { error: 'Type DELETE to confirm.' });
       if (S.isLifetime(email)) return S.send(res, 403, { error: 'The owner account cannot be deleted here.' });
+      await forgetEverywhere(email);
       const keys = [S.userKey(email), 'sf:data:' + email, 'sf:datameta:' + email];
+      // Only keys where this exact email stands between two colons. "ram@x.com" must never match "sitaram@x.com".
+      const own = k => (':' + k + ':').includes(':' + email + ':'), glob = email.replace(/[*?\[\]\\^]/g, '\\$&');
       let cur = '0', n = 0;
-      do { const r = await S.cmd('SCAN', cur, 'MATCH', '*' + email + '*', 'COUNT', 500); cur = String(r && r[0] || '0'); (r && r[1] || []).forEach(k => { if (keys.indexOf(k) < 0) keys.push(k) }); n++ } while (cur !== '0' && n < 50);
+      do { const r = await S.cmd('SCAN', cur, 'MATCH', '*' + glob + '*', 'COUNT', 1000); cur = String(r && r[0] || '0'); (r && r[1] || []).forEach(k => { if (own(k) && keys.indexOf(k) < 0) keys.push(k) }); n++ } while (cur !== '0' && n < 400);
       for (let i = 0; i < keys.length; i += 50) await S.cmd('DEL', ...keys.slice(i, i + 50));
       await S.cmd('RPUSH', 'sf:deleted', JSON.stringify({ t: Date.now(), h: crypto.createHash('sha256').update(email).digest('hex').slice(0, 16) }));
       return S.send(res, 200, { ok: true, deleted: true });
