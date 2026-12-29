@@ -1,5 +1,5 @@
-const B='https://studystarx.app';const P=(p,b)=>fetch(B+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>[r.status,await r.json().catch(()=>({}))]);const L=(...a)=>console.log('CASE',...a);
-L('version',((await(await fetch(B+'/?open=1')).text()).match(/studyflow-v\d+/)||[])[0]);
-const lv='Grade 12 · Karnataka State Board (KSEAB)';for(const n of [0,1,2]){const a=await P('/api/ai',{purpose:'starter',kind:'quiz',n,lv,sub:'Kannada'}),q=a[1].questions||[];L('Kannada',n,a[0],q.length,'wrong one still there:',q.some(x=>x.q.includes('ಕೋಗಿಲೆ')),a[1].error||'')}
-const f=await P('/api/quizbank',{action:'wrong'});L('payready',JSON.stringify(await P('/api/plus',{action:'payready'})));L('sale',JSON.stringify((await P('/api/plus',{action:'sale'}))[1].prices));
-const s=await fetch('https://checkout.razorpay.com/v1/checkout.js');L('razorpay window file',s.status);
+const B='https://studystarx.app';const P=(p,b)=>fetch(B+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>[r.status,await r.json().catch(()=>({}))]);const L=(...a)=>console.log('CASE',...a);const Z=s=>new Promise(r=>setTimeout(r,s*1000));
+L('before',(await(await fetch(B+'/api/ai?ping=1')).text()).slice(0,3500));
+const G=['Grade 6 · CBSE','Grade 8 · CBSE','Grade 9 · CBSE','Grade 10 · CBSE','Grade 7 · ICSE'];let ok=0,n=0;
+for(const lv of G)for(const sub of ['Hindi','Tamil','Telugu'])for(const k of [0,1]){const t=Date.now();let a,tr=0;for(;tr<4;tr++){a=await P('/api/ai',{purpose:'starter',kind:'quiz',n:k,lv,sub});if(a[0]===200)break;if(tr===0)L('  first try',sub,lv,a[0],a[1].error,a[1].retryIn||'');await Z((a[1].retryIn||5)+1)}n++;if(a[0]===200)ok++;const q=(a[1].questions||[]);L(sub,lv,k,a[0],((Date.now()-t)/1000).toFixed(1)+'s','tries',tr+1,'saved',!!a[1].cached,'v2',a[1].v2,q.length,q.slice(0,2).map(x=>x.q+' => '+x.options[x.correct]).join(' | ').slice(0,260));if(!a[1].cached)await Z(9)}
+L('TOTAL',ok,'of',n);L('after',(await(await fetch(B+'/api/ai?ping=1')).text()).slice(0,3500));
