@@ -2,7 +2,7 @@ name: papers
 on: { push: { branches: [test-subjects] } }
 jobs:
   t:
-    strategy: { max-parallel: 1, matrix: { g: [0,1,2,3] } }
+    strategy: { max-parallel: 1, matrix: { g: [0,1,2,3,4,5,6,7] } }
     runs-on: ubuntu-latest
     env: { G: "${{ matrix.g }}" }
     steps:
