@@ -7,7 +7,7 @@
 var BASE=0xF100,ESC={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
 function esc(t){return t.replace(/[&<>"']/g,function(c){return ESC[c]})}
 var UNIT=/^(s|h|hr|hrs|hour|kg|g|km|m|cm|mm|min|day|l|L|ml|mol|s²|m²|m³|cm³|cm²|K|°C|N|J|W|V|A|C|Pa|unit|person|week|month|year)$/;
-var WORD="0-9A-Za-zα-ωΑ-Ω∞.²³¹⁰⁴-⁹⁺⁻ⁿˣ₀-₉′\uF100-\uF8FF";
+var WORD="0-9A-Za-zα-ωΑ-Ω∞.²³¹⁰⁴-⁹⁺⁻ⁿˣ₀-₉′°\uF100-\uF8FF";
 var RL=new RegExp("√?["+WORD+"]+$"),RR=new RegExp("^[-−]?√?["+WORD+"]+");
 function math(src){
  var F=[];
@@ -44,7 +44,8 @@ function math(src){
    if(L&&R&&ok(s,L,R)){var h=keep('<span class="mh-f"><span>'+run(whole(L.t))+'</span><s>/</s><span>'+run(whole(R.t))+"</span></span>");s=s.slice(0,L.a)+h+s.slice(R.b);i=L.a}}
   return esc(s)}
  function fill(h){for(var k=0;k<12&&/[\uF100-\uF8FF]/.test(h);k++)h=h.replace(/[\uF100-\uF8FF]/g,function(c){var v=F[c.charCodeAt(0)-BASE];return v==null?"":v});return h}
- src=String(src==null?"":src).replace(/[\uF100-\uF8FF\u0001\u0002]/g,"");
+ src=String(src==null?"":src).replace(/[\uF100-\uF8FF\u0001\u0002]/g,"").replace(/\bsqrt\s?\(/gi,"√(").replace(/(\d|\)|[a-z]²?) \* (?=[\d(a-zA-Z√])/g,"$1 × ").replace(/\b(theta|alpha|beta)\b/g,function(a){return{theta:"θ",alpha:"α",beta:"β"}[a]});
+ src=src.replace(/\blim\s*\[\s*([^\[\]]{3,16}?)\s*\]/g,function(a,x){return keep('<span class="mh-l">lim<sub>'+esc(x.replace(/\s*(->|→)\s*/," → "))+"</sub></span>")});
  for(var g=0;g<4;g++)src=src.replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g,"\u0001$1\u0002");
  try{if(window.sfMath)src=window.sfMath(src)}catch(e){}
  src=src.replace(/∫\s*\[\s*([^\[\]]{1,14}?)\s+to\s+([^\[\]]{1,14}?)\s*\]/g,function(a,x,y){return keep('<span class="mh-i">∫<span><sup>'+run(y)+"</sup><sub>"+run(x)+"</sub></span></span>")});
@@ -54,5 +55,5 @@ function math(src){
  src.split("\n").forEach(function(l){if(/^\s*\|?[\s:|-]*-{2,}[\s:|-]*\|?\s*$/.test(l)&&l.indexOf("|")>=0)return;if((l.match(/\|/g)||[]).length>=2){tb.push(l)}else{flush();out.push(run(l))}});flush();
  return fill(out.join("\n"))}
 window.sfMathHtml=function(t){try{return math(t)}catch(e){return esc(String(t==null?"":t))}};
-var st=document.createElement("style");st.textContent=".mh-f{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .14em;font-size:.92em;white-space:nowrap}.mh-f>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .22em .06em}.mh-f>span:last-child{padding:.06em .22em 0}.mh-f>s{position:absolute;opacity:0;width:0;overflow:hidden}.mh-r{border-top:1.5px solid currentColor;padding:0 .1em;display:inline-block;line-height:1.15}.mh-i{display:inline-flex;align-items:center;vertical-align:middle;font-size:1.25em}.mh-i>span{display:inline-flex;flex-direction:column;font-size:.55em;line-height:1.25;margin-left:.1em}.mh-i sup,.mh-i sub{position:static;font-size:1em;line-height:1.2;vertical-align:baseline}.mh-m{display:inline-table;vertical-align:middle;border-collapse:separate;border-spacing:.35em .1em;border-left:2px solid currentColor;border-right:2px solid currentColor;border-radius:.4em;margin:.1em .2em;width:auto}.mh-m td{border:0;padding:0 .2em;text-align:center}.mh-t{overflow-x:auto;margin:.5em 0;white-space:normal}.mh-t table{border-collapse:collapse;width:auto}.mh-t td{border:1px solid #c9d6f2;padding:5px 9px;text-align:center;white-space:nowrap}.mh-t td:first-child{font-weight:800;text-align:left}";(document.head||document.documentElement).appendChild(st);
+var st=document.createElement("style");st.textContent=".mh-f{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .14em;font-size:.92em;white-space:nowrap}.mh-f>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .22em .06em}.mh-f>span:last-child{padding:.06em .22em 0}.mh-f>s{position:absolute;opacity:0;width:0;overflow:hidden}.mh-l sub,.mh-r{white-space:nowrap}.mh-r{border-top:1.5px solid currentColor;padding:0 .1em;display:inline-block;line-height:1.15}.mh-i{display:inline-flex;align-items:center;vertical-align:middle;font-size:1.25em}.mh-i>span{display:inline-flex;flex-direction:column;font-size:.55em;line-height:1.25;margin-left:.1em}.mh-i sup,.mh-i sub{position:static;font-size:1em;line-height:1.2;vertical-align:baseline}.mh-l{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .2em}.mh-l sub{position:static;font-size:.68em;line-height:1.1;vertical-align:baseline}.mh-m{display:inline-table;vertical-align:middle;border-collapse:separate;border-spacing:.35em .1em;border-left:2px solid currentColor;border-right:2px solid currentColor;border-radius:.4em;margin:.1em .2em;width:auto}.mh-m td{border:0;padding:0 .2em;text-align:center}.mh-t{overflow-x:auto;margin:.5em 0;white-space:normal}.mh-t table{border-collapse:collapse;width:auto}.mh-t td{border:1px solid #c9d6f2;padding:5px 9px;text-align:center;white-space:nowrap}.mh-t td:first-child{font-weight:800;text-align:left}";(document.head||document.documentElement).appendChild(st);
 })();
