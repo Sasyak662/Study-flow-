@@ -110,6 +110,8 @@ public class MainActivity extends Activity {
                 if (!scheme.equals("https") && !scheme.equals("http")) { openApp(u.toString()); return true; }
                 boolean ours = isOurHost(host);
                 boolean payment = host.equals("razorpay.com") || host.endsWith(".razorpay.com") || host.equals("accounts.google.com");
+                // a link to our newer address: open it at the address this app uses, where the student is signed in
+                if (scheme.equals("https") && ours && r.isForMainFrame() && !SITE.equals("https://" + host) && host.endsWith("studystarx.app")) { v.loadUrl(here(u)); return true; }
                 if (scheme.equals("https") && (ours || payment)) {
                     if (u.getPath() != null && u.getPath().endsWith(".apk")) { openOutside(u); return true; }
                     return false;
@@ -117,9 +119,21 @@ public class MainActivity extends Activity {
                 openOutside(u);
                 return true;
             }
-            @Override public void onPageStarted(WebView v, String url, Bitmap f) { curUrl = url; if (payOn) setPay(false); }
+            // No internet and nothing saved yet: our own page with a "Try again" button, not the browser's error page.
+            @Override public void onReceivedError(WebView v, WebResourceRequest q, android.webkit.WebResourceError e) {
+                if (q.isForMainFrame()) { loadFailed = true; showOffline(); }
+            }
+            // The phone ran out of memory and closed the web part: open the app again instead of closing with an error.
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                if (v != web) return true;
+                dead = true; root.removeView(web); try { web.destroy(); } catch (Exception ignored) {}
+                long now = android.os.SystemClock.elapsedRealtime(); boolean again = lastGone > 0 && now - lastGone < 15000; lastGone = now;
+                if (again) finish(); else recreate();
+                return true;
+            }
+            @Override public void onPageStarted(WebView v, String url, Bitmap f) { loadFailed = false; curUrl = url; if (payOn) setPay(false); }
             @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { curUrl = url; }
-            @Override public void onPageFinished(WebView v, String url) { CookieManager.getInstance().flush(); tryAuth(); pushInsets(); }
+            @Override public void onPageFinished(WebView v, String url) { CookieManager.getInstance().flush(); tryAuth(); pushInsets(); if (!loadFailed) hideOffline(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
             // Only while paying: the bank's own page (card OTP, net banking) opens in a sheet over the app and closes by itself.
@@ -169,13 +183,13 @@ public class MainActivity extends Activity {
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
-                fileCb = cb;
-                try {
-                    startActivityForResult(params.createIntent(), FILE_REQ);
-                } catch (ActivityNotFoundException e) {
-                    fileCb = null;
-                    return false;
-                }
+                fileCb = cb; camUri = null;
+                pickMany = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE; pickTypes = params.getAcceptTypes();
+                // "Take a photo" opens the camera (after asking once); every other button opens the phone's files and photos
+                if (params.isCaptureEnabled()) {
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera();
+                    else requestPermissions(new String[]{Manifest.permission.CAMERA}, 9);
+                } else openPicker();
                 return true;
             }
         });
@@ -183,8 +197,7 @@ public class MainActivity extends Activity {
 
         // Notification permission is asked inside the StudyStarX setup survey, with an explanation.
 
-        if (b != null) web.restoreState(b);
-        else web.loadUrl(startUrl(getIntent()));
+        if (b == null || web.restoreState(b) == null) web.loadUrl(startUrl(getIntent()));
         takeAuth(getIntent());
     }
 
@@ -209,9 +222,70 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** The same page at the address this app uses. */
+    private static String here(Uri u) {
+        String p = u.getEncodedPath() == null ? "/" : u.getEncodedPath();
+        return SITE + (p.startsWith("/") ? p : "/" + p) + (u.getEncodedQuery() == null ? "" : "?" + u.getEncodedQuery());
+    }
+
+    // ---- No internet
+    private boolean loadFailed = false, dead = false; private static long lastGone = 0; private View offline;
+    private final Runnable retry = new Runnable() { @Override public void run() { if (offline == null || dead) return; if (isOnline()) again(); else root.postDelayed(this, 3000); } };
+    private void again() { if (web == null || dead) return; web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT); String u = web.getUrl(); web.loadUrl(u != null && u.startsWith(SITE) ? u : startUrl(getIntent())); }
+    private void showOffline() {
+        dropIntro();
+        if (offline != null) return;
+        float k = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL); box.setGravity(android.view.Gravity.CENTER); box.setBackgroundColor(0xFF1238A8); box.setClickable(true);
+        int g = (int) (28 * k); box.setPadding(g, g, g, g);
+        android.widget.TextView t = new android.widget.TextView(this); t.setText("No internet"); t.setTextSize(26); t.setTextColor(0xFFFFFFFF); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setGravity(android.view.Gravity.CENTER);
+        android.widget.TextView m = new android.widget.TextView(this); m.setText("StudyStarX needs the internet the first time you open it. Turn on Wi-Fi or mobile data, then try again."); m.setTextSize(16); m.setTextColor(0xFFDCE6FF); m.setGravity(android.view.Gravity.CENTER); m.setPadding(0, g / 3, 0, g);
+        android.widget.TextView b = new android.widget.TextView(this); b.setText("Try again"); b.setTextSize(17); b.setTextColor(0xFF1238A8); b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); b.setGravity(android.view.Gravity.CENTER); b.setMinHeight((int) (52 * k)); b.setPadding(g, 0, g, 0);
+        android.graphics.drawable.GradientDrawable w = new android.graphics.drawable.GradientDrawable(); w.setColor(0xFFFFFFFF); w.setCornerRadius(16 * k); b.setBackground(w);
+        b.setContentDescription("Try again"); b.setOnClickListener(v -> again());
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-2, -2);
+        box.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2)); box.addView(m, new android.widget.LinearLayout.LayoutParams(-1, -2)); box.addView(b, lp);
+        offline = box; root.addView(box, new FrameLayout.LayoutParams(-1, -1));
+        root.postDelayed(retry, 3000);
+    }
+    private void hideOffline() { root.removeCallbacks(retry); if (offline != null) { root.removeView(offline); offline = null; } }
+
+    // ---- Photos and files
+    private Uri camUri; private boolean pickMany = false; private String[] pickTypes;
+    private void noFile() { ValueCallback<Uri[]> c = fileCb; fileCb = null; camUri = null; if (c != null) c.onReceiveValue(null); }
+    private void openCamera() {
+        try {
+            java.io.File dir = FilesProvider.dir(this), old[] = dir.listFiles();
+            if (old != null) for (java.io.File f : old) if (f.getName().startsWith("cam_") && System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
+            String n = "cam_" + System.currentTimeMillis() + ".jpg";
+            camUri = Uri.parse("content://" + FilesProvider.AUTH + "/" + n);
+            Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri);
+            i.setClipData(android.content.ClipData.newRawUri("", camUri));
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(i, FILE_REQ);
+        } catch (Exception e) { camUri = null; openPicker(); } // no camera app: choose a photo instead
+    }
+    private void openPicker() {
+        try {
+            java.util.LinkedHashSet<String> t = new java.util.LinkedHashSet<>();
+            if (pickTypes != null) for (String x : pickTypes) for (String y : String.valueOf(x).split(",")) {
+                y = y.trim().toLowerCase(Locale.ROOT); if (y.isEmpty()) continue;
+                if (y.startsWith(".")) y = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(y.substring(1));
+                if (y != null && y.contains("/")) t.add(y);
+            }
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(t.size() == 1 ? t.iterator().next() : "*/*");
+            if (t.size() > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, t.toArray(new String[0]));
+            if (pickMany) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            startActivityForResult(i, FILE_REQ);
+        } catch (Exception e) { noFile(); }
+    }
+
     private String startUrl(Intent i) {
         Uri d = i == null ? null : i.getData();
-        if (d != null && d.toString().startsWith(SITE)) return d.toString();
+        if (d != null && "https".equals(d.getScheme()) && isOurHost(d.getHost() == null ? "" : d.getHost())) return here(d);
         return SITE + "/?app=android";
     }
 
@@ -286,12 +360,18 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == FILE_REQ && fileCb != null) {
-            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
-            fileCb = null;
+            java.util.List<Uri> got = new java.util.ArrayList<>();
+            if (res == RESULT_OK) {
+                if (camUri != null) { java.io.File f = new java.io.File(FilesProvider.dir(this), String.valueOf(camUri.getLastPathSegment())); if (f.length() > 0) got.add(camUri); }
+                else if (data != null && data.getClipData() != null) for (int n = 0; n < data.getClipData().getItemCount(); n++) { Uri u = data.getClipData().getItemAt(n).getUri(); if (u != null) got.add(u); }
+                else if (data != null && data.getData() != null) got.add(data.getData());
+            }
+            ValueCallback<Uri[]> c = fileCb; fileCb = null; camUri = null;
+            c.onReceiveValue(got.isEmpty() ? null : got.toArray(new Uri[0]));
         }
     }
 
-    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
+    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); if (!dead) web.saveState(o); }
 
     @Override
     public void onBackPressed() {
@@ -299,13 +379,13 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); if (Lock.active(this)) WatchService.start(this); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (!dead) web.onResume(); if (Lock.active(this)) WatchService.start(this); }
+    @Override protected void onPause() { if (!dead) web.onPause(); super.onPause(); }
 
     /** Methods the website can call as window.SFNative.*  */
     volatile String curUrl = "";
     PermissionRequest pendingMedia; String[] pendingWant;
-    static boolean isOurHost(String h) { return h.equals("study-flow-app-ecru.vercel.app") || h.equals("studystarx-app.vercel.app"); }
+    static boolean isOurHost(String h) { return h.equals("studystarx.app") || h.equals("www.studystarx.app") || h.equals("study-flow-app-ecru.vercel.app") || h.equals("studystarx-app.vercel.app"); }
     /** The JavaScript bridge only works while our own website is open (never on payment or other pages). */
     int appBuild() {
         try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode; } catch (Exception e) { return 28; }
@@ -320,6 +400,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == 9 && fileCb != null) { if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) openCamera(); else openPicker(); return; }
         if (code == 8 && pendingMedia != null) {
             boolean ok = true; for (int r : res) if (r != PackageManager.PERMISSION_GRANTED) ok = false;
             if (ok) pendingMedia.grant(pendingWant); else pendingMedia.deny();

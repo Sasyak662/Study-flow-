@@ -10,7 +10,7 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Lets a PDF viewer open papers the app saved (only files in the app's own cache "files" folder). */
+/** Lets the camera app save a photo for the student, and a PDF viewer open papers the app saved (only files in the app's own cache "files" folder). */
 public class FilesProvider extends ContentProvider {
     static final String AUTH = "app.studyflow.android.files";
     static File dir(android.content.Context c) { File d = new File(c.getCacheDir(), "files"); d.mkdirs(); return d; }
@@ -18,16 +18,23 @@ public class FilesProvider extends ContentProvider {
         String n = u.getLastPathSegment();
         if (n == null || n.contains("/") || n.contains("..")) throw new FileNotFoundException();
         File f = new File(dir(getContext()), n);
-        if (!f.exists()) throw new FileNotFoundException();
+        if (!f.exists() && !n.startsWith("cam_")) throw new FileNotFoundException();
         return f;
     }
     @Override public boolean onCreate() { return true; }
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
-        return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY);
+        // the camera app writes the photo here (only into its own new "cam_" file); everything else is read-only
+        String n = String.valueOf(u.getLastPathSegment());
+        if (mode != null && mode.contains("w")) {
+            if (!n.startsWith("cam_")) throw new FileNotFoundException();
+            return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_WRITE | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE);
+        }
+        File f = file(u); if (!f.exists()) throw new FileNotFoundException();
+        return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
     }
     @Override public String getType(Uri u) {
         String n = String.valueOf(u.getLastPathSegment()).toLowerCase();
-        return n.endsWith(".pdf") ? "application/pdf" : n.endsWith(".csv") ? "text/csv" : "text/plain";
+        return n.endsWith(".jpg") ? "image/jpeg" : n.endsWith(".pdf") ? "application/pdf" : n.endsWith(".csv") ? "text/csv" : "text/plain";
     }
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
         try {

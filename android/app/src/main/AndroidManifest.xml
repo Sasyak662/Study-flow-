@@ -57,6 +57,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="studystarx.app" android:pathPrefix="/q/" />
                 <data android:scheme="https" android:host="study-flow-app-ecru.vercel.app" android:pathPrefix="/q/" />
             </intent-filter>
         </activity>
