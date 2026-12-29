@@ -12,6 +12,22 @@ function engine() {
   });
   return tts;
 }
+// Making speech costs computer time, so there is a limit. Speech that was already made comes from the cache and never gets here.
+const S = require('./_store.js');
+const hits = new Map();
+async function tooMany(req) {
+  if (String(req.headers['sec-fetch-site'] || '') === 'cross-site') return true; // another website is using it
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x', now = Date.now();
+  const a = (hits.get(ip) || []).filter(t => now - t < 60000); a.push(now); if (hits.size > 5000) hits.clear(); hits.set(ip, a);
+  if (a.length > 90) return true;
+  try {
+    if (!S.configured()) return false;
+    const k = 'sf:voice:' + S.today() + ':', one = Number(await S.cmd('INCR', k + ip)) || 0; if (one === 1) await S.cmd('EXPIRE', k + ip, 90000);
+    if (one > 1500) return true;
+    const sum = Number(await S.cmd('INCR', k + 'all')) || 0; if (sum === 1) await S.cmd('EXPIRE', k + 'all', 90000);
+    return sum > 20000;
+  } catch (e) { return false; }
+}
 let lame = null;
 async function mp3(samples, rate) {
   if (!lame) lame = await import('@breezystack/lamejs');
@@ -36,6 +52,7 @@ module.exports = async (req, res) => {
     let text = String(u.searchParams.get('t') || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 420);
     const sid = u.searchParams.get('v') === 'boy' ? 6 : 1;
     if (!text) { res.statusCode = 400; res.setHeader('Content-Type', 'application/json'); return res.end('{"error":"no text"}'); }
+    if (await tooMany(req)) { res.statusCode = 429; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); return res.end('{"error":"The voice is resting. Your device’s own voice will read instead."}'); }
     const a = engine().generate({ text, sid, speed: 1, generationConfig: { sid, speed: 1, numSteps: Math.max(3, Math.min(8, Number(u.searchParams.get('s')) || 8)), extra: { lang: 'en' } } });
     let out, type = 'audio/mpeg';
     try { out = await mp3(a.samples, a.sampleRate); } catch (e) { out = wav(a.samples, a.sampleRate); type = 'audio/wav'; }

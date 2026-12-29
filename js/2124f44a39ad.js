@@ -243,24 +243,60 @@
 /* The back button (and the back swipe) goes to the last page inside StudyStarX, not out of it. */
 (function () {
   if (!window.history || !history.pushState || window.__sfBackOn) return; window.__sfBackOn = 1;
-  var cur = '', popping = false;
+  var cur = '', popping = false, last = null, was = false;
+  // what the browser's current step is ("pop" = a step made only because a window opened on top)
+  ['pushState', 'replaceState'].forEach(function (k) { var f = history[k]; history[k] = function (st) { last = st; return f.apply(history, arguments); }; });
   function page() { return document.body.dataset.sfpage || ((document.querySelector('.page.active') || {}).id || '').replace('page-', ''); }
-  function closeTop() { // something open on top of the page closes first
-    var q = document.querySelector('#kqStage,#kqPlay,.kq-stage,.kq-play'), x = q && q.offsetWidth && [].filter.call(q.querySelectorAll('button'), function (b) { return b.offsetWidth && /^(✕|×)$/.test(b.textContent.trim()); })[0];
-    if (x) { x.click(); return true; }
-    return false;
+  // Windows that must be finished, not skipped, or that look after the back button themselves
+  var KEEP = '#sfOb2,#sfOnb,#sfSv,#sfSyl,#pmTour,#sfPayBack,#sfWelF,.sf-net,.lg-consent';
+  var WIN = '#kqGame,#kqModal,.ppg,.fl-modal,.nb-ov,.fc-modal,.fz-wov,.resource-modal,[role=dialog]';
+  var stuck = new WeakSet(); // a window that would not close never blocks the back button twice
+  function shown(e) { if (e.hidden || !e.getClientRects().length) return false; var c = getComputedStyle(e); return c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity !== 0 && c.pointerEvents !== 'none'; }
+  function root(e) { while (e.parentElement && e.parentElement !== document.body) e = e.parentElement; return e; }
+  function top() { // the window on top of the page, if there is one
+    var a = [].filter.call(document.querySelectorAll(WIN), function (e) {
+      if (e.closest(KEEP) || e.closest('.page') || e.classList.contains('page')) return false;
+      var r = root(e); if (r.classList.contains('app') || !shown(e) || !shown(r)) return false;
+      if (/^(nb-ov|fl-modal|ppg)$/.test(r.classList[0] || '') && !r.classList.contains('in')) return false;
+      return getComputedStyle(r).position === 'fixed';
+    }).map(root).filter(function (r) { return !stuck.has(r); });
+    return a.sort(function (x, y) { return (+getComputedStyle(x).zIndex || 0) - (+getComputedStyle(y).zIndex || 0); }).pop() || null;
+  }
+  function close(w) {
+    var b = [].filter.call(w.querySelectorAll('button,a,[role=button]'), function (x) { return x.getClientRects().length && !x.disabled; });
+    function f(rx) { return b.filter(function (x) { return rx.test((x.getAttribute('aria-label') || '').trim()) || rx.test(x.textContent.trim()); })[0]; }
+    var x = f(/^(✕|×|✖|close|leave game)( ✕)?$/i) || f(/^(cancel|not now|maybe later|later|no thanks|keep it|stay|got it|ok|done)$/i) || f(/close/i);
+    if (x) x.click(); else w.click();
   }
   function note() {
     var p = page(); if (!p || p === cur) return;
-    try { if (popping || !cur) history.replaceState({ sfp: p }, ''); else history.pushState({ sfp: p }, ''); } catch (e) {}
+    try { if (popping || !cur || (last && last.pop)) history.replaceState({ sfp: p }, ''); else history.pushState({ sfp: p }, ''); } catch (e) {}
     popping = false; cur = p;
   }
+  var tick = 0;
+  function look() { // a window has just opened: give it its own step, so Back closes it and nothing else
+    clearTimeout(tick); tick = setTimeout(function () {
+      var w = !!top(); if (w && !was && last && last.sfp && !last.pop) { try { history.pushState({ sfp: cur, pop: 1 }, ''); } catch (e) {} }
+      was = w;
+    }, 120);
+  }
   addEventListener('popstate', function (e) {
-    var p = e.state && e.state.sfp; if (!p || p === page()) return;
-    if (closeTop()) { try { history.pushState({ sfp: cur }, ''); } catch (x) {} return; }
+    var from = last; last = e.state;
+    var p = e.state && e.state.sfp; if (!p || document.documentElement.classList.contains('fs-on')) return;
+    var w = top();
+    if (w) { // Back closes the window on top; the page under it stays
+      e.stopImmediatePropagation(); close(w); was = false;
+      if (p !== cur) { try { history.pushState({ sfp: cur }, ''); } catch (x) {} }
+      setTimeout(function () { if (top() === w) stuck.add(w); was = false; look(); }, 450); return;
+    }
+    if (from && from.pop && p === page()) { if (e.state.pop !== 1) { history.back(); } return; } // the window was closed by hand: this step is empty, go one further
+    if (p === page()) return;
     popping = true; try { window.go(p); } catch (x) { popping = false; }
     setTimeout(function () { popping = false; }, 1500);
-  });
-  function start() { note(); new MutationObserver(note).observe(document.body, { attributes: true, attributeFilter: ['data-sfpage'] }); }
+  }, true);
+  function start() {
+    last = history.state; note(); new MutationObserver(note).observe(document.body, { attributes: true, attributeFilter: ['data-sfpage'] });
+    new MutationObserver(look).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+  }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

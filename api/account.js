@@ -11,6 +11,8 @@
 // Needs Upstash Redis or Vercel KV env vars (see _store.js).
 const crypto = require('crypto');
 const S = require('./_store.js');
+// A whole school (or a town on one mobile network) can share one internet address, so these are per hour (wrong: per 15 minutes) for hundreds of students.
+const NET = { signup: 200, codes: 300, wrong: 150 };
 const MAX_BLOB = 1200000; // characters of JSON study data per account
 
 const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? no(e) : ok(k.toString('hex')))));
@@ -180,7 +182,7 @@ module.exports = async function handler(req, res) {
     if (action === 'appredeem') {
       const code = String(body.code || '').toLowerCase();
       if (!/^[a-f0-9]{48}$/.test(code)) return S.send(res, 400, { error: 'That sign-in link is not valid.' });
-      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= NET.wrong) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
       const email = await S.cmd('GET', 'sf:appcode:' + code);
       if (!email) { await S.cmd('INCR', 'sf:ipfail:' + ip); await S.cmd('EXPIRE', 'sf:ipfail:' + ip, 900); return S.send(res, 401, { error: 'That sign-in link has expired. Press Continue with Google again.' }); }
       await S.cmd('DEL', 'sf:appcode:' + code);
@@ -189,14 +191,14 @@ module.exports = async function handler(req, res) {
       return S.send(res, 200, { token: S.signSession(email), google: !!u.google, ...(await me(email, u)) });
     }
     if (action === 'google') {
-      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= NET.wrong) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
       let g;
       try { g = await verifyGoogle(String(body.credential || '')); } catch (e) { if (e.code === 401) { await S.cmd('INCR', 'sf:ipfail:' + ip); await S.cmd('EXPIRE', 'sf:ipfail:' + ip, 900); } return S.send(res, e.code || 401, { error: e.message }); }
       if (!validEmail(g.email)) return S.send(res, 400, { error: 'That Google account has no usable email address.' });
       const key = S.userKey(g.email);
       let u = await S.getJSON(key);
       if (!u) {
-        const sk = 'sf:signup:' + ip; const sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600); if (sn > 10) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' });
+        const sk = 'sf:signup:' + ip; const sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600); if (sn > NET.signup) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' });
         u = { google: g.sub, created: Date.now(), plusUntil: null };
         const ok = await S.cmd('SET', key, JSON.stringify(u), 'NX');
         if (!ok) u = await S.getJSON(key);
@@ -260,7 +262,7 @@ module.exports = async function handler(req, res) {
       const email = cleanEmail(body.email);
       if (!mailOn()) return S.send(res, 501, { error: 'Email reset is not switched on yet. Use your recovery code.', useCode: true });
       if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
-      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= NET.wrong) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
       const rk = 'sf:resetrate:' + email; const rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
       if (rn > 5) return S.send(res, 429, { error: 'Too many codes for this email. Try again in an hour.' });
       const u = await S.getJSON(S.userKey(email));
@@ -276,7 +278,7 @@ module.exports = async function handler(req, res) {
     if (action === 'reset_finish') {
       const email = cleanEmail(body.email), pw = String(body.password || ''), given = String(body.code || '').replace(/\D/g, ''), rk = 'sf:rcode:' + email;
       if (pw.length < 8 || pw.length > 200) return S.send(res, 400, { error: 'Use a password of at least 8 characters.' });
-      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= NET.wrong) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
       let v = null; try { v = JSON.parse(await S.cmd('GET', rk) || 'null'); } catch (e) {}
       if (!v || given.length !== 6 || !safeEq(await scrypt(given, v.s), v.h)) {
         await S.cmd('INCR', 'sf:ipfail:' + ip); await S.cmd('EXPIRE', 'sf:ipfail:' + ip, 900);
@@ -296,13 +298,13 @@ module.exports = async function handler(req, res) {
       const email = cleanEmail(body.email);
       if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
       if (!isTest(email) && !mailOn()) return S.send(res, 503, { error: 'Codes by email are not switched on yet.' });
-      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= NET.wrong) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
       const lk = 'sf:lcode:' + email;
       if (action === 'code_request') {
         const rk = 'sf:lrate:' + email, rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
         const nk = 'sf:lrateip:' + ip, nn = Number(await S.cmd('INCR', nk)) || 0; if (nn === 1) await S.cmd('EXPIRE', nk, 3600);
         if (rn > 5) return S.send(res, 429, { error: 'Too many codes for this email. Try again in an hour.' });
-        if (nn > 30) return S.send(res, 429, { error: 'Too many codes from this network. Try again in an hour.' });
+        if (nn > NET.codes) return S.send(res, 429, { error: 'Too many codes from this network. Try again in an hour.' });
         const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
         await S.cmd('SET', lk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
         if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
@@ -325,7 +327,7 @@ module.exports = async function handler(req, res) {
       let u = await S.getJSON(key);
       if (!u) {
         const sk = 'sf:signup:' + ip, sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600);
-        if (sn > 10) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' });
+        if (sn > NET.signup) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' });
         await S.cmd('SET', key, JSON.stringify({ created: Date.now(), plusUntil: null }), 'NX');
         u = await S.getJSON(key);
       }
@@ -337,8 +339,8 @@ module.exports = async function handler(req, res) {
       if (pw.length < 8 || pw.length > 200) return S.send(res, 400, { error: 'Use a password of at least 8 characters.' });
       if (await tooManyFails(email, ip)) return S.send(res, 429, { error: 'Too many attempts. Wait 15 minutes and try again.' });
       // Extra protection: limit failed logins from one internet address across all emails, and limit sign-ups.
-      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= 40) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
-      if (action === 'signup' && body.code) { const sk = 'sf:signup:' + ip; const sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600); if (sn > 10) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' }); }
+      if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= NET.wrong) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
+      if (action === 'signup' && body.code) { const sk = 'sf:signup:' + ip; const sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600); if (sn > NET.signup) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' }); }
       const key = S.userKey(email);
       if (action === 'signup') {
         // step 1: no code yet -> send one; step 2: check it
@@ -348,6 +350,8 @@ module.exports = async function handler(req, res) {
         if (!given) {
           const rk = 'sf:vrate:' + email, rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
           if (rn > 5) return S.send(res, 429, { error: 'Too many codes for this email. Try again in an hour.' });
+          const nk = 'sf:lrateip:' + ip, nn = Number(await S.cmd('INCR', nk)) || 0; if (nn === 1) await S.cmd('EXPIRE', nk, 3600);
+          if (nn > NET.codes) return S.send(res, 429, { error: 'Too many codes from this network. Try again in an hour.' });
           const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
           await S.cmd('SET', vk, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
           if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
