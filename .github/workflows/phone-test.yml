@@ -35,7 +35,7 @@ jobs:
           "$ANDROID_HOME/build-tools/$BT/apksigner" sign --ks t.jks --ks-pass pass:testtest --key-pass pass:testtest --out test.apk aligned.apk
           python3 - <<'PY'
           p='android/app/src/main/java/app/studyflow/android/MainActivity.java'; s=open(p).read()
-          h='<body style=margin:0><input type=file id=a accept=image/* capture=environment aria-label=CAMBTN style=display:block;width:100%;height:200px><input type=file id=b multiple accept=image/*,application/pdf aria-label=MANYBTN style=display:block;width:100%;height:200px><h1 id=o>READY</h1><script>a.onchange=b.onchange=function(e){var f=e.target.files,r=new FileReader();r.onload=function(){o.textContent=\\"GOT \\"+f.length+\\" \\"+(f[0]&&f[0].name)+\\" \\"+r.result.byteLength};r.readAsArrayBuffer(f[0])}</script>'
+          h='<meta name=viewport content=width=device-width><body style=margin:0><input type=file id=a accept=image/* capture=environment aria-label=CAMBTN style=display:block;width:100%;height:200px><input type=file id=b multiple accept=image/*,application/pdf aria-label=MANYBTN style=display:block;width:100%;height:200px><h1 id=o>READY</h1><script>a.onchange=b.onchange=function(e){var f=e.target.files,r=new FileReader();r.onload=function(){o.textContent=\\"GOT \\"+f.length+\\" \\"+(f[0]&&f[0].name)+\\" \\"+r.result.byteLength};r.readAsArrayBuffer(f[0])}</script>'
           import re
           s,n=re.subn(r'if \(b == null \|\| web\.restoreState\(b\) == null\) web\.loadUrl\(startUrl\(getIntent\(\)\)\);',lambda m:'web.loadDataWithBaseURL(SITE, "'+h.replace('\\\\','\\')+'", "text/html", "utf-8", null);',s); assert n==1
           open(p,'w').write(s)

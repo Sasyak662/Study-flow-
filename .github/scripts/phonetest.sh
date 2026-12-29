@@ -19,7 +19,7 @@ echo "page text: $(ui | grep -oE 'text="[^"]+"' | head -8 | tr '\n' ' ')"
 for h in studystarx.app study-flow-app-ecru.vercel.app; do adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://$h/q/ABCDEF" $P | grep -q MainActivity; ok $? "$h quiz links belong to the app"; done
 adb shell am start -W -a android.intent.action.VIEW -d "https://studystarx.app/q/ABCDEF" $P >/dev/null; sleep 12; shot 4-quiz-link
 adb uninstall $P >/dev/null; adb install -r test2.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
-for i in 1 2 3; do adb shell "screencap -p /sdcard/Pictures/p$i.png"; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/p$i.png >/dev/null; done
+for i in 1 2 3; do adb shell "screencap -p /sdcard/Download/p$i.png"; done; adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 12; shot 5-test-page
 tap "CAMBTN" || adb shell input tap 300 300; sleep 4; shot 6-permission; tap "While using|WHILE USING|Allow|ALLOW"; sleep 8; shot 7-camera
 adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity"; adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" | grep -qi "camera"; ok $? "Take a photo opens the camera"

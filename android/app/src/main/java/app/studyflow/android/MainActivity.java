@@ -246,10 +246,10 @@ public class MainActivity extends Activity {
         b.setContentDescription("Try again"); b.setOnClickListener(v -> again());
         android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-2, -2);
         box.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2)); box.addView(m, new android.widget.LinearLayout.LayoutParams(-1, -2)); box.addView(b, lp);
-        offline = box; root.addView(box, new FrameLayout.LayoutParams(-1, -1));
+        web.setVisibility(View.INVISIBLE); offline = box; root.addView(box, new FrameLayout.LayoutParams(-1, -1));
         root.postDelayed(retry, 3000);
     }
-    private void hideOffline() { root.removeCallbacks(retry); if (offline != null) { root.removeView(offline); offline = null; } }
+    private void hideOffline() { root.removeCallbacks(retry); if (offline != null) { root.removeView(offline); offline = null; if (!dead) web.setVisibility(View.VISIBLE); } }
 
     // ---- Photos and files
     private Uri camUri; private boolean pickMany = false; private String[] pickTypes;
