@@ -1,3 +1,11 @@
-import {createRequire} from 'module';const {chromium}=createRequire(import.meta.url)('playwright');const B='https://studystarx.app';const L=(...a)=>console.log('CASE',...a);
-const h=await(await fetch(B+'/?open=1')).text();L((h.match(/studyflow-v\d+/)||[])[0]);let bad=0;for(const f of new Set(h.match(/js\/[0-9a-f]{12}\.(js|css)/g)))if(!(await fetch(B+'/'+f)).ok)bad++;L('missing files',bad);
-const br=await chromium.launch();for(const [n,w,hh] of [['phone',390,844],['laptop',1366,768]]){const g=await br.newPage({viewport:{width:w,height:hh}});const e=[],m=[];g.on('pageerror',x=>e.push(String(x).slice(0,120)));g.on('response',r=>r.status()>=400&&m.push(r.status()+' '+r.url().slice(0,90)));await g.addInitScript(()=>{if(!localStorage.getItem('studyflow-data')){localStorage.setItem('studyflow-data',JSON.stringify({profile:{name:'Asha',grade:'Class 10',board:'CBSE',syllabus:'CBSE',curriculum:'CBSE',level:'Class 10 · CBSE',onboarded:true,subjects:['Maths'],starterMade:{Maths:1},starterBuilt:1,welcomed:true},exams:[],tasks:[],sessions:[],events:[],flashcards:[]}));localStorage.setItem('sf-inst','done');localStorage.setItem('sf-consent-v1',JSON.stringify({agreed:true,adult:true,version:'2026-11',at:Date.now()}))}});await g.goto(B+'/?open=1');await g.waitForTimeout(8000);const o=[];for(const p of ['quiz','settings']){await g.evaluate(p=>go(p),p);await g.waitForTimeout(900)}await g.goBack();await g.waitForTimeout(1200);o.push(await g.evaluate(()=>(document.querySelector('.page.active')||{}).id));L(n,'back from settings ->',o.join(),'errors',e.join()||0,m.join()||0);await g.close()}await br.close();
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const B='https://studystarx.app';
+for (const [n,vp] of [['phone',{width:390,height:844}],['laptop',{width:1366,height:768}]]) {
+  const c = await b.newContext({ viewport: vp }); const g = await c.newPage(); const er=[], miss=[];
+  g.on('pageerror', e => er.push(String(e).slice(0,160))); g.on('response', r => { if (r.status()===404) miss.push(r.url()); });
+  await g.goto(B+'/?open=1'); await g.waitForTimeout(9000);
+  console.log('CASE', n, await g.evaluate(()=>document.querySelector('meta[name=sf-build]').content), 'draft', await g.evaluate(()=>!!document.getElementById('sf-draft-js')&&!!window.__sfLast&&!!window.__sfBackOn), 'errors', JSON.stringify(er), 'missing', JSON.stringify(miss));
+  const v = await g.evaluate(async()=>{const r=await fetch('/api/voice?v=girl&t='+encodeURIComponent('Well done, check '+Date.now()));return [r.status,r.headers.get('content-type')]}); console.log('CASE', n, 'voice', JSON.stringify(v));
+  await c.close();
+}
+await b.close();
