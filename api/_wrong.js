@@ -5,7 +5,7 @@ const S = require('./_store.js');
 const { poolKey, MODEL, FREE_MODEL, backupModel } = require('./ai.js');
 const lessonOf = require('./_lesson.js');
 const ask = require('./_ask.js');
-const { scriptOf, chapterKey } = require('./_starter.js');
+const { scriptOf, chapterKey, wrongFor } = require('./_starter.js');
 const clip = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 const same = x => String(x || '').toLowerCase().replace(/[\s.,;:!?'"“”‘’।]+/g, '');
 const sha = x => crypto.createHash('sha1').update(x).digest('hex').slice(0, 24);
@@ -104,7 +104,7 @@ async function lesson(b, who) {
 module.exports = async function wrong(b, who, email) {
   if (b.action === 'fixes') { // changes since this quiz or lesson was saved on the phone
     if (b.chapter) { const P = lessonOf(b), t = P && Number(await S.cmd('GET', 'sf:lfix:' + P.key)); if (!t || t <= Number(b.at)) return {}; const raw = await S.cmd('GET', P.key), L = raw && P.fix(raw); return L ? { lesson: JSON.stringify(L) } : {}; }
-    return b.lv && b.sub ? { fixes: (await S.getJSON('sf:qfix:' + poolKey(b.lv, b.sub).slice(6)).catch(() => null)) || [] } : {};
+    return b.lv && b.sub ? { fixes: ((await S.getJSON('sf:qfix:' + poolKey(b.lv, b.sub).slice(6)).catch(() => null)) || []).concat(wrongFor(b.sub, true).map(q => ({ q, answer: null, why: '' }))) } : {};
   }
   const rk = 'sf:wr:day:' + who + ':' + S.today(), n = Number(await S.cmd('INCR', rk)) || 0; if (n === 1) await S.cmd('EXPIRE', rk, 172800);
   if (n > (email ? 15 : 100)) return { s: 429, error: 'You have sent a lot of reports today. Thank you! You can send more tomorrow.' };

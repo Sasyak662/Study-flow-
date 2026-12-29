@@ -125,7 +125,7 @@ html.lap.lap-home .app>main{padding-bottom:14px;min-height:0}html.lap.lap-home .
     { go: 'coach', name: 'Mark my answer', ic: 'url(/dock/mark.webp)', bg: 'linear-gradient(150deg,#4f86ff,#1546d2)' },
     { go: 'quest', name: 'StudyQuest', drag: 1, bg: 'linear-gradient(150deg,#ff8a4c,#e0431f)', hot: 1 },
     { go: 'timetable', name: 'Exams', ic: 'url(/dock/timetable.webp)', bg: 'linear-gradient(150deg,#38c7ff,#1678e6)' },
-    { go: 'quiz', name: 'Practice', emo: '🎯', bg: 'linear-gradient(150deg,#ff6f9a,#d81b60)' },
+    { go: 'quiz', name: 'Practice', emo: '🎯', bg: 'linear-gradient(150deg,#22c7b8,#0b8f86)' },
     { go: 'lost', name: 'I’m lost', emo: '🧭', bg: 'linear-gradient(150deg,#2fb4ff,#0f6fd0)' },
     { go: 'upload', name: 'Upload & study', emo: '📤', bg: 'linear-gradient(150deg,#34e0a1,#0d9a6a)' },
     { go: 'progress', name: 'Progress', emo: '📈', bg: 'linear-gradient(150deg,#ffcf4d,#f08a00)' },

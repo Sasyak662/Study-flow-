@@ -75,7 +75,10 @@ function inScript(v, sc) {
   if (foreign(t, sc)) return false;
   return new RegExp('[' + sc + ']').test(v.q ? v.options.join('') + v.q : v.f + v.b) && (t.match(new RegExp('[' + sc + ']', 'g')) || []).length > (t.match(/[a-z]/gi) || []).length && !new RegExp('[a-z][' + sc + ']|[' + sc + '][a-z]', 'i').test(t);
 }
-const COMMON = 'You write accurate, syllabus-aligned study material for school and college students. The subject may be ANY subject in the world (academic, language, arts, sport, religion, vocational, or a local or shortened name such as EVS, EVM, ICT, GP, SST, PE): first work out the real subject it means for this grade and board, then write ONLY about that subject. Never write general-knowledge or study-skills questions, and never refuse because a subject is unusual. Practical subjects (art, music, PE, dance) are asked about their terms, techniques, rules and famous works. If the subject is a language (Hindi, Telugu, Tamil, French, Arabic, Sanskrit...), test that language itself (words, grammar, usage, reading) in its own script; a first language at school is written fully in that language, a foreign language for beginners may ask in simple English. Plain text only: no LaTeX, no $ signs around maths, no backslashes; write x², √, ×, ÷, 3/4. Use the money and units of the student\'s own country. Only facts that are certainly true. Return ONLY JSON.';
+const COMMON = 'You write accurate, syllabus-aligned study material for school and college students. The subject may be ANY subject in the world (academic, language, arts, sport, religion, vocational, or a local or shortened name such as EVS, EVM, ICT, GP, SST, PE): first work out the real subject it means for this grade and board, then write ONLY about that subject. Never write general-knowledge or study-skills questions, and never refuse because a subject is unusual. Practical subjects (art, music, PE, dance) are asked about their terms, techniques, rules and famous works. If the subject is a language (Hindi, Telugu, Tamil, French, Arabic, Sanskrit...), test that language itself (words, grammar, usage, reading) in its own script; a first language at school is written fully in that language, a foreign language for beginners may ask in simple English. Plain text only: no LaTeX, no $ signs around maths, no backslashes; write x², √, ×, ÷, 3/4. Use the money and units of the student\'s own country. Only facts that are certainly true. Never ask who has a nickname or honorary title. Return ONLY JSON.';
+// Questions a person looked at and found wrong. They are left out everywhere, also on phones that saved them.
+const WRONG = [{ sub: /kannada/i, q: 'ಕನ್ನಡದ ಕೋಗಿಲೆ', full: "'ಕನ್ನಡದ ಕೋಗಿಲೆ' ಎಂದು ಯಾರನ್ನು ಕರೆಯಲಾಗುತ್ತದೆ?" }];
+const wrongFor = (sub, full) => WRONG.filter(x => x.sub.test(sub)).map(x => (full ? x.full : x.q));
 
 // A second look before a quiz is kept: an AI answers every question again WITHOUT being told which option is marked.
 // Only questions where both answers are the same stay. Returns null when nobody was free to check.
@@ -83,7 +86,7 @@ const COMMON = 'You write accurate, syllabus-aligned study material for school a
 async function secondLook(list, lv, sub, models, ms, reserve) {
   const both = !!scriptOf(sub) || /sanskrit|language|grammar/i.test(sub);
   const text = 'Subject: ' + sub + '\nStudent: ' + lv + '\n\n' + list.map((q, i) => 'Question ' + (i + 1) + ': ' + q.q + '\n' + q.options.map((o, k) => (k + 1) + ') ' + o).join('\n')).join('\n\n');
-  const system = 'You check multiple-choice questions before students see them. For each question, work out the answer yourself, step by step. In a language subject, apply the grammar rule to the real letters. For sandhi: write the two words, then check that their sounds really change where they meet (vowel + vowel for swara sandhi). Two words simply placed side by side, such as రామ + లక్ష్మణులు, are a compound (samasa) and have NO sandhi, so a question that asks for the sandhi in such a word gets 0. Case endings such as -ణామ్ are not sandhi either: 0. For authors, books and titles, give 0 unless you are certain. Then give the number of the correct option. Give 0 if no option is correct, if more than one is correct, or if the question itself is wrong. Never guess. Return ONLY JSON: {"answers":[{"n":1,"work":"very short working","correct":1}]}, one entry for every question.';
+  const system = 'You check multiple-choice questions before students see them. For each question, work out the answer yourself, step by step. In a language subject, apply the grammar rule to the real letters. For sandhi: write the two words, then check that their sounds really change where they meet (vowel + vowel for swara sandhi). Two words simply placed side by side, such as రామ + లక్ష్మణులు, are a compound (samasa) and have NO sandhi, so a question that asks for the sandhi in such a word gets 0. Case endings such as -ణామ్ are not sandhi either: 0. For authors, books and titles, give 0 unless you are certain. A question about who is called by a nickname or honorary title gets 0. Then give the number of the correct option. Give 0 if no option is correct, if more than one is correct, or if the question itself is wrong. Never guess. Return ONLY JSON: {"answers":[{"n":1,"work":"very short working","correct":1}]}, one entry for every question.';
   const end = Date.now() + ms;
   const one = async m => {
     if (end - Date.now() < 4000) return null;
@@ -109,6 +112,7 @@ async function starter(req, res, body, ctx) {
   const read = async k => { try { const v = await S.cmd('GET', k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
   let hit = await read(me);
   if (hit && sc) { const k = cards ? 'cards' : 'questions', l = (hit[k] || []).filter(v => inScript(v, sc)); if (l.length < (hit[k] || []).length) hit = l.length >= 5 ? Object.assign({}, hit, { [k]: l }) : null; } // saved before the letters were checked this strictly
+  if (hit && hit.questions) for (const w of wrongFor(sub)) { const l = hit.questions.filter(v => !v.q.includes(w)); if (l.length < hit.questions.length) { hit.questions = l; await S.cmd('SET', me, JSON.stringify(hit), 'EX', 31536000).catch(() => {}); } }
   // a quiz saved before the second look existed (or when nobody was free) is looked at now, once, if there is room for it
   if (hit && !cards && (hit.v2 || 0) < WANT && !body.peek && await S.cmd('SET', me + ':c', '1', 'NX', 'EX', 300).catch(() => null)) {
     const good = await secondLook(hit.questions || [], lv, sub, [...new Set(models.map(m => m[0]))], 16000, 10);
@@ -155,7 +159,7 @@ async function starter(req, res, body, ctx) {
         const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
         const o = items(text, cards ? 'cards' : 'questions'), before = got.length, fresh = [];
         if (!got.length) { title = clip(o.head.title, 80); topic = clip(o.head.topic, 60); }
-        for (const x of o.list) { const v = cards ? card(x) : question(x), id = v && same(v.q || v.f); if (v && inScript(v, sc) && !seen.has(id) && got.length < need) { seen.add(id); fresh.push(v); } }
+        for (const x of o.list) { const v = cards ? card(x) : question(x), id = v && same(v.q || v.f); if (v && inScript(v, sc) && !(v.q && wrongFor(sub).some(w => v.q.includes(w))) && !seen.has(id) && got.length < need) { seen.add(id); fresh.push(v); } }
         if (!cards && fresh.length) { const good = left() > 9000 ? await secondLook(fresh, lv, sub, [...new Set(models.map(m => m[0]).filter(m => m !== model).concat(model))], Math.min(16000, left() - 4000), 3) : null; if (good) { if (good.length < fresh.length) why.push('second look dropped ' + (fresh.length - good.length)); fresh.splice(0, 99, ...good); } else checked = false; }
         got.push(...fresh.slice(0, need - got.length));
         if (got.length < ok) why.push(model + ' gave ' + (got.length - before) + ' of ' + o.list.length + ' usable ' + ((j.candidates && j.candidates[0] && j.candidates[0].finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || ''));
@@ -170,4 +174,4 @@ async function starter(req, res, body, ctx) {
     return done(200, out);
   } catch (e) { console.error('starter failed', e.message); return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' }); }
 }
-module.exports = { loose, chapterKey, foreign, fullName, inScript, scriptOf, starter, items, question, card };
+module.exports = { wrongFor, loose, chapterKey, foreign, fullName, inScript, scriptOf, starter, items, question, card };
