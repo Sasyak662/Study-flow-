@@ -1,8 +1,10 @@
-name: speed
+name: papers
 on: { push: { branches: [test-subjects] } }
 jobs:
   t:
+    strategy: { max-parallel: 1, matrix: { g: [0,1,2,3] } }
     runs-on: ubuntu-latest
+    env: { G: "${{ matrix.g }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: node t/speed.mjs
+      - run: node t/paper.mjs
