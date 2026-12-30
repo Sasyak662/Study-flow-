@@ -75,7 +75,7 @@
   function done(){var e=document.getElementById("sfSplash");e&&e.remove();o.classList.remove("sf-splash","sf-quick","sf-zx");o.classList.add("sf-revealed");var a=document.getElementById("sf-pre");a&&a.remove()}
   function wide(){try{return matchMedia("(min-width:701px)").matches&&!o.classList.contains("lap")}catch(x){return 0}}
   /* very slow internet: say so, and load once more by itself. The app is never shown half-made */
-  function late(){var n=Date.now()-y,e=document.getElementById("sfSplash");if(!e||n<6000)return;
+  function late(){var n=Date.now()-y,e=document.getElementById("sfSplash");if(!e)return;if(n>1500)o.classList.remove("sf-quick");if(n<6000)return;
     if(!late.b){late.b=document.createElement("div");late.b.style.cssText="position:absolute;left:0;right:0;bottom:12%;z-index:9;text-align:center;color:#fff;font:600 16px/1.5 Inter,system-ui,sans-serif";late.b.textContent="Opening StudyStarX… your internet looks slow.";e.appendChild(late.b)}
     if(n>25000&&!late.k){late.k=1;var c=document.createElement("button");c.type="button";c.textContent="Try again";c.style.cssText="display:block;margin:14px auto 0;border:0;border-radius:14px;background:#ffc83d;color:#2e2100;font:700 16px Inter,system-ui,sans-serif;padding:13px 26px;cursor:pointer";c.onclick=function(){location.reload()};late.b.appendChild(c)}}
   function reveal(){
