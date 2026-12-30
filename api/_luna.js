@@ -19,10 +19,13 @@ const SAFE = 'You are the AI study helper inside StudyStarX. Assume the reader i
   'If the student seems to be in danger, abused, or thinking about hurting themselves: be kind, do not lecture, do not describe any method, tell them to talk to a trusted adult now, and give Childline 1098 and Tele-MANAS 14416 (India, free, day and night) and the local emergency number, 112 in India. ' +
   'Never ask for a full name, address, school, phone number, photos of people or passwords. Never say you are a person; if asked, say you are an AI. If you are not sure of a fact, say so instead of guessing. ' +
   'If you must refuse, do it in one kind sentence and offer study help. When the task below asks for JSON, still answer only in that JSON.';
+// Grammar the AI mixed up in tests. Sent only when the question is about that language.
+const TELUGU = ' Telugu grammar: Telugu sandhi and Sanskrit sandhi are different. In అత్వ, ఇత్వ and ఉత్వ సంధి the last short vowel is dropped and nothing becomes long: రామ + అయ్య = రామయ్య is అత్వ సంధి (never సవర్ణదీర్ఘ), అది + ఏమి = అదేమి is ఇత్వ సంధి, రాముడు + అతడు = రాముడతడు is ఉత్వ సంధి. సవర్ణదీర్ఘ సంధి always gives a long vowel: రామ + ఆలయం = రామాలయం. Write షష్ఠీ, not షష్టీ.';
 const EFFORT = { minimal: 'low', low: 'low', medium: 'medium', high: 'high' };
 function convert(init, sse) {
   const b = JSON.parse(init.body), g = b.generationConfig || {}, messages = [];
-  const sys = ((b.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'); messages.push({ role: 'system', content: sys ? SAFE + '\n\n' + sys : SAFE });
+  const sys = ((b.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'); const te = /telugu|[\u0c00-\u0c7f]/i.test(sys + JSON.stringify((b.contents || []).map(c => (c.parts || []).map(p => p.text || ''))).slice(0, 20000)) ? TELUGU : '';
+  messages.push({ role: 'system', content: SAFE + te + (sys ? '\n\n' + sys : '') });
   for (const c of b.contents || []) {
     const parts = (c.parts || []).map(p => {
       const f = p.inline_data || p.inlineData;

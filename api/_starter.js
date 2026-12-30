@@ -94,14 +94,14 @@ const wrongFor = (sub, full) => WRONG.filter(x => x.sub.test(sub)).map(x => (ful
 // A second look before a quiz is kept: an AI answers every question again WITHOUT being told which option is marked.
 // Only questions where both answers are the same stay. Returns null when nobody was free to check.
 // In a language subject both AIs must agree with the marked answer, because one alone passes wrong grammar too often.
-async function secondLook(list, lv, sub, models, ms, reserve) {
+async function secondLook(list, lv, sub, models, ms, reserve, think) {
   const both = !!scriptOf(sub) || /sanskrit|language|grammar/i.test(sub) || RARE.test(sub);
   const text = 'Subject: ' + sub + '\nStudent: ' + lv + '\n\n' + list.map((q, i) => 'Question ' + (i + 1) + ': ' + q.q + '\n' + q.options.map((o, k) => (k + 1) + ') ' + o).join('\n')).join('\n\n');
   const system = 'You check multiple-choice questions before students see them. For each question, work out the answer yourself, step by step. In a language subject, apply the grammar rule to the real letters. For sandhi: write the two words, then check that their sounds really change where they meet (vowel + vowel for swara sandhi). Two words simply placed side by side, such as రామ + లక్ష్మణులు, are a compound (samasa) and have NO sandhi, so a question that asks for the sandhi in such a word gets 0. Case endings such as -ణామ్ are not sandhi either: 0. For authors, books and titles, give 0 unless you are certain. A question about who is called by a nickname or honorary title gets 0. Then give the number of the correct option. Give 0 if no option is correct, if more than one is correct, or if the question itself is wrong. Never guess. Return ONLY JSON: {"answers":[{"n":1,"work":"very short working","correct":1}]}, one entry for every question.';
   const end = Date.now() + ms;
   const one = async m => {
     if (end - Date.now() < 4000) return null;
-    const j = await ask(m, text, { system, ms: end - Date.now(), wait: 1, reserve, max: 6000, think: 'medium' }), a = j && Array.isArray(j.answers) ? j.answers : [];
+    const j = await ask(m, text, { system, ms: end - Date.now(), wait: 1, reserve, max: 6000, think: think || 'medium' }), a = j && Array.isArray(j.answers) ? j.answers : [];
     if (a.length < list.length) return null;
     const said = {}; a.forEach(x => { if (x) said[Number(x.n)] = Number(x.correct); });
     return list.map((q, i) => said[i + 1] === q.correct + 1);
@@ -160,7 +160,7 @@ async function starter(req, res, body, ctx) {
       if (got.length >= ok || left() < 9000) break;
       // the first tries go only if there is room now; the later ones wait for a free place
       const wait = i < 2 ? 0 : Math.max(0, Math.min(i === 2 ? 8000 : 45000, left() - 13000));
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(19000 + wait, left() - 2000));
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(28000 + wait, left() - 2000));
       try {
         const r = await gfetch(model, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' } } }) }, { wait, reserve: 3 });
@@ -186,4 +186,4 @@ async function starter(req, res, body, ctx) {
     return done(200, out);
   } catch (e) { console.error('starter failed', e.message); return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' }); }
 }
-module.exports = { langName, wrongFor, loose, chapterKey, foreign, fullName, inScript, scriptOf, starter, items, question, card };
+module.exports = { secondLook, langName, wrongFor, loose, chapterKey, foreign, fullName, inScript, scriptOf, starter, items, question, card };

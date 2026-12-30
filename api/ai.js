@@ -7,11 +7,13 @@
 // Error    (4xx/5xx, JSON):      { error }
 
 const S = require('./_store.js');
-const { starter, fullName, items, loose, scriptOf, foreign, langName } = require('./_starter.js');
+const { starter, secondLook, fullName, items, loose, scriptOf, foreign, langName } = require('./_starter.js');
 const ask = require('./_ask.js');
 const lessonOf0 = require('./_lesson.js');
 const { gfetch, readSse } = require('./_gemini.js');
-const Parent = require('./_parent.js');
+const Parent = require('./_parent.js'), luna = require('./_luna.js');
+// work that goes on after the student already has the answer
+const later = f => { const p = f().catch(() => {}); try { globalThis[Symbol.for('@vercel/request-context')].get().waitUntil(p); } catch (e) {} };
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 // Free users use Gemini 3.1 Flash-Lite (fast, about 30% cheaper); Plus members and credit users get the smarter Gemini 3.5 Flash-Lite.
 const MARK_PROMPT = "You are a senior school examiner. A student sends photos of an exam question and their handwritten answer. Mark it exactly as the exam board would.\nSteps: 1) Read the question and the student's answer from the photos (transcribe handwriting carefully). 2) Find the marks available (usually shown like [6] or (4 marks)); if none is shown and none is given, choose the most likely total for this question type. 3) Mark against the board's marking points and command word (State = brief, Describe = what, Explain = why/how with reasons, Evaluate/Discuss = balanced judgement with a conclusion). Positive marking, no half marks, credit any correct wording and correct working (error carried forward). Only expect content from this level's syllabus.\nBe honest: this is an AI estimate, not an official mark. If the photos are not an exam question with a student's answer, or are too blurry to read, set \"readable\" to false and explain in \"problem\".\nWrite in plain text (no LaTeX, no markdown). Write powers as x^2 and use symbols such as ×, ÷, √, ≤, °.\nReturn ONLY JSON: {\"readable\":true,\"problem\":\"\",\"subject\":\"subject\",\"topic\":\"short topic\",\"question\":\"the question in one or two short sentences\",\"answer\":\"the student's answer as text (short)\",\"total\":integer,\"awarded\":integer,\"low\":integer,\"high\":integer,\"earned\":[\"each marking point the student got, short\"],\"lost\":[\"each marking point the student missed or got wrong, short and specific\"],\"improve\":[\"2-4 specific things to do next time\"],\"modelAnswer\":\"a full-mark answer, as a strong student would write it in the exam time\",\"tip\":\"one examiner tip for this command word\"}\nRules: low ≤ awarded ≤ high ≤ total; awarded equals the number of earned marking points for point-based questions.";
@@ -546,8 +548,8 @@ async function handler(req, res) {
   const sse = !viz, IDLE = 10000;
   const firstMs = paper || predict || planNow === 'plus' && (mark || aiquiz) ? 20000 : files.length || payload.tools ? 15000 : 10000; // longest wait for the first piece
   let turnWait = 0; // how long a call may wait for its place in Google's per-minute limit
-  async function callModel(model, ms, useThinking, plain, noTools) {
-    const p = JSON.parse(JSON.stringify(payload));
+  async function callModel(model, ms, useThinking, plain, noTools, over) {
+    const p = JSON.parse(JSON.stringify(over || payload));
     if (noTools) delete p.tools;
     // the Gemini 3.x models stall or fail in strict JSON mode; they follow the JSON instructions in the prompt instead
     if (plain || /gemini-(3|4)/.test(model)) delete p.generationConfig.responseMimeType;
@@ -565,30 +567,59 @@ async function handler(req, res) {
         try { json = await readSse(r, () => { clearTimeout(first); first = setTimeout(() => ctrl.abort(), IDLE); }); }
         catch (e) { if (e.name === 'AbortError') throw e; return { r: { ok: false, status: e.status || 502 }, json: { error: { message: e.message } } }; }
       } else json = await r.json().catch(() => ({}));
-      if (!r.ok && r.status === 400 && tc && /think/i.test(json?.error?.message || '')) return callModel(model, ms, false, plain, noTools);
+      if (!r.ok && r.status === 400 && tc && /think/i.test(json?.error?.message || '')) return callModel(model, ms, false, plain, noTools, over);
       // Some models reject (or return nothing for) the strict JSON reply mode: ask again in normal mode;
       // the app already reads JSON out of a normal reply.
       const noText = r.ok && !((json?.candidates?.[0]?.content?.parts || []).some(x => typeof x.text === 'string' && x.text.trim()));
       if (!plain && p.generationConfig.responseMimeType && (!r.ok || noText)) {
         console.error('json mode failed on', model, r.status, (json?.error?.message || (noText ? 'empty reply' : '')).slice(0, 200));
-        return callModel(model, ms, useThinking, true, noTools);
+        return callModel(model, ms, useThinking, true, noTools, over);
       }
       // Web search / code tools can be refused by a model (or fail for a while): answer without them instead of failing.
       if (p.tools && (!r.ok && r.status !== 429 || noText)) {
         console.error('tools failed on', model, r.status, (json?.error?.message || 'empty reply').slice(0, 200));
-        return callModel(model, ms, useThinking, plain, true);
+        return callModel(model, ms, useThinking, plain, true, over);
       }
       return { r, json };
     } finally { clearTimeout(timer); clearTimeout(first); }
   }
   const FALLBACK = backupModel();
+  // A lesson and an AI quiz are long answers. Both halves are written at the same moment, so students wait about half as long for the same price.
+  async function halves(model) {
+    const ask2 = async (more, from, to) => {
+      const p = JSON.parse(JSON.stringify(payload)), last = p.contents[p.contents.length - 1].parts.find(x => typeof x.text === 'string');
+      if (from) last.text = last.text.replace(from, to); last.text += more;
+      const o = await callModel(model, 26000, true, false, false, p);
+      return { o, text: o.r.ok ? ((o.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' && !x.thought ? x.text : '').join('').trim() : '' };
+    };
+    const use = l => l.reduce((a, x) => { const u = x.o.json?.usageMetadata || {}; for (const k of ['promptTokenCount', 'candidatesTokenCount', 'thoughtsTokenCount']) a[k] = (a[k] || 0) + (Number(u[k]) || 0); return a; }, {});
+    const whole = (o, l) => ({ r: { ok: true, status: 200 }, json: { modelVersion: l[0].o.json?.modelVersion, usageMetadata: use(l), candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(o) }] } }] } });
+    if (lesson) {
+      const l = await Promise.all([ask2('\n\nWrite ONLY this part of the lesson now: {"title":...,"why":...,"big":...,"steps":[...]}. The key words and check questions are written separately.'),
+        ask2('\n\nWrite ONLY this part of the lesson now: {"words":[...],"check":[...],"next":...}. The steps are written separately. Ask only about the most basic ideas of this chapter, which every lesson on it explains.')]);
+      const a = loose(l[0].text), b = loose(l[1].text); if (!a || !b || !Array.isArray(a.steps) || !Array.isArray(b.check)) return null;
+      return whole({ title: a.title, why: a.why, big: a.big, steps: a.steps, words: b.words, check: b.check, next: b.next }, l);
+    }
+    const m = /Make exactly (\d+)/.exec(String(body.user || '')), n = m ? Number(m[1]) : 0; if (n < 4 || n > 30) return null;
+    const h = Math.ceil(n / 2), sub = LG || (/subject: ([^)]+)/.exec(body.user) || [])[1] || 'the topic', seen = new Set();
+    const l = await Promise.all([1, 2].map(async k => {
+      const x = await ask2('\n\nThis is half ' + k + ' of one quiz; the other half is written separately, so ' + (k === 1 ? 'ask about the first ideas, definitions, rules and simple uses of the topic.' : 'ask about later ideas, applications, comparisons and typical exam problems of the topic, never a plain definition.') + ' Work every answer out before you write it.', m[0], 'Make exactly ' + Math.min(h + 1, 16));
+      const qs = ((loose(x.text) || {}).questions || []).filter(q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && new Set(q.options.map(v => String(v).trim())).size === 4 && q.options[q.correctIndex] != null);
+      // the answers are worked out a second time without showing which one was marked; only questions with the same answer stay
+      const good = qs.length && left() > 14000 ? await secondLook(qs.map(q => ({ q: String(q.question), options: q.options.map(String), correct: Number(q.correctIndex), all: q })), String((/Student level: ([^.]+)/.exec(body.user) || [])[1] || ''), sub, [model], Math.min(14000, left() - 6000), 0, 'low').catch(() => null) : null;
+      x.qs = good ? good.map(g => g.all) : qs; if (good && good.length < qs.length) console.log('ai quiz: second look dropped', qs.length - good.length); return x;
+    }));
+    const pick = []; for (let i = 0; i < 17; i++) for (const x of l) { const q = x.qs[i], id = q && String(q.question).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ''); if (q && !seen.has(id)) { seen.add(id); pick.push(q); } }
+    return pick.length >= Math.min(n, 4) ? whole({ questions: pick.slice(0, n) }, l) : null;
+  }
   try {
     let out = null, firstErr = null;
+    if ((lesson || aiquiz) && await luna.ready()) { try { out = await halves(MODEL); } catch (e) { console.error('halves failed', e.message); } }
     const MAIN = planNow === 'plus' ? MODEL : FREE_MODEL;
     const primary = paper ? PAPER_MODEL : (lesson ? MODEL : MAIN);
     // the free model gets a short time limit: if it is busy, the main model answers straight away
     const note = m => S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' ' + (body.purpose || 'chat') + ' ' + m).then(() => S.cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
-    try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : (primary === FREE_MODEL && FREE_MODEL !== MODEL ? 12000 : !body.purpose && !lesson ? 18000 : 26000), true); } catch (e) { firstErr = e; note(primary + ' ' + (e.name === 'AbortError' ? 'took too long' : e.message).slice(0, 100)); }
+    if (!out) try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : (primary === FREE_MODEL && FREE_MODEL !== MODEL ? 12000 : !body.purpose && !lesson ? 18000 : 26000), true); } catch (e) { firstErr = e; note(primary + ' ' + (e.name === 'AbortError' ? 'took too long' : e.message).slice(0, 100)); }
     if (out && !out.r.ok && !out.r.gated) note(primary + ' HTTP ' + out.r.status + ' ' + String(out.json?.error?.message || '').slice(0, 120));
     // If the stronger exam-paper model fails, the normal model takes over before the backup.
     if (paper && primary !== MODEL && (!out || !out.r.ok)) { try { const o2 = await callModel(MODEL, 22000, true); if (o2.r.ok) { out = o2; firstErr = null; } else if (!out) out = o2; } catch (e) {} }
@@ -742,11 +773,14 @@ async function handler(req, res) {
       if (lessonKey) { try { await S.cmd('SET', lessonKey, JSON.stringify(lo).slice(0, 20000), 'EX', 31536000); } catch (e) { console.error('lesson save failed', e.message); } }
       return send(res, 200, { text: JSON.stringify(lo) });
     }
-    // StudyQuest: add the new questions to the shared pool for this course, so other students get them without another AI request
-    if (quest && body.pool && S.configured()) {
+    // StudyQuest: add the new questions to the shared pool for this course, so other students get them without another AI request.
+    // The student gets the answer straight away; the questions are checked after that, and only right ones are shared.
+    if (quest && body.pool && S.configured()) later(async () => {
       try {
         const lv = String(body.pool.lv || ''), subs = (Array.isArray(body.pool.subs) ? body.pool.subs : []).map(String).slice(0, 4);
-        const arr = items(text, 'questions').list; // one broken question no longer loses the whole set
+        let arr = items(text, 'questions').list; // one broken question no longer loses the whole set
+        const ask3 = arr.map(q => ({ q, it: poolItem(q) })).filter(x => x.it).map(x => ({ q: String(x.it.q || x.it.text), options: (x.it.options || x.it.o || []).map(String), correct: Number(x.it.correct != null ? x.it.correct : x.it.a), all: x.q }));
+        if (ask3.length && ask3.every(x => x.options.length > 1 && x.correct >= 0)) { const good = await secondLook(ask3, lv, subs.join(', '), [MODEL], 25000, 0, 'low').catch(() => null); if (!good) return; arr = good.map(g => g.all); }
         const low = {}; subs.forEach(x => { low[x.toLowerCase().trim()] = x });
         const by = {};
         arr.forEach((q, i) => { const it = poolItem(q); if (!it) return; const sb = subs.length === 1 ? subs[0] : (low[String(q.subject || '').toLowerCase().trim()] || subs[i % subs.length]); if (!sb) return; (by[sb] = by[sb] || []).push(JSON.stringify(it)) });
@@ -756,7 +790,7 @@ async function handler(req, res) {
           if (len < POOL_MAX) await S.cmd('RPUSH', k, ...by[sb].slice(0, POOL_MAX - len));
         }
       } catch (e) { console.error('pool add failed', e.message); }
-    }
+    });
     // An unreadable photo doesn't use up the student's marking.
     if (mark && /"readable"\s*:\s*false/.test(text)) refundUse(res);
     return send(res, 200, { text, sources: sources.slice(0, 6), usedSearch, codeRan });
