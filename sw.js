@@ -1,7 +1,7 @@
 // StudyStarX service worker: the app page is fetched fresh (up to 0.6s);
 // if the network is very slow the saved copy opens and the fresh one is saved for next time;
 // the last good copy is used only when the device is offline. API calls are never cached.
-const CACHE = 'studyflow-v222';
+const CACHE = 'studyflow-v224';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/focus.html', '/icon-192.png', '/icon-512.png', '/three-r128.min.js', '/gltf-loader-r128.js',
   '/fonts/inter-latin-400-normal.woff2', '/fonts/inter-latin-500-normal.woff2', '/fonts/inter-latin-600-normal.woff2', '/fonts/inter-latin-700-normal.woff2', '/fonts/inter-latin-800-normal.woff2',
   '/intro-chime2.mp3', '/intro-bg-p2.jpg', '/intro-p8.mp4', '/intro-l8.mp4', '/intro-bg-l2.jpg', '/fonts/nunito-latin-700-normal.woff2', '/fonts/nunito-latin-800-normal.woff2', '/fonts/nunito-latin-900-normal.woff2'];
@@ -67,7 +67,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(new Promise(resolve => {
       let done = false;
       const saved = () => caches.match('/').then(r => { if (!done) { done = true; resolve(r || new Response('Offline', { status: 504 })); } });
-      const t = setTimeout(() => caches.match('/').then(r => { if (r && !done) { done = true; old = r.clone(); resolve(r); } }), 600);
+      const t = setTimeout(() => caches.match('/').then(r => { if (r && !done) { done = true; old = r.clone(); resolve(r); } }), url.search || req.referrer.startsWith(location.origin) || /StudyFlowAndroid/.test(navigator.userAgent) ? 600 : 3000); // the website itself needs the internet: a new visit waits longer for the newest page
       net.then(r => { if (!done) { done = true; clearTimeout(t); resolve(r.clone()); } }).catch(() => { clearTimeout(t); saved(); });
     }));
     return;
@@ -97,6 +97,6 @@ self.addEventListener('notificationclick', e => {
   const go = String((e.notification.data || {}).go || '').replace(/[^a-z]/g, '');
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const c of list) { if ('focus' in c) { if (go) c.postMessage({ type: 'sf-go', go }); return c.focus(); } }
-    return self.clients.openWindow(go ? '/?go=' + go : '/');
+    return self.clients.openWindow(go ? '/?go=' + go : '/?open=1');
   }));
 });
