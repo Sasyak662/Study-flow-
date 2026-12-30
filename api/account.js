@@ -42,10 +42,10 @@ async function verifyGoogle(cred) {
 const TEST_DOMAIN = '@studystarx.test';
 const isTest = e => e.endsWith(TEST_DOMAIN);
 const mailOn = () => !!((String(process.env.RESEND_API_KEY || '').trim() && String(process.env.RESET_FROM || '').trim()) || (String(process.env.GMAIL_USER || '').trim() && String(process.env.GMAIL_APP_PASSWORD || '').trim()));
-async function sendMail(to, subject, html) {
+async function sendMail(to, subject, html, plain) {
   const KEY = String(process.env.RESEND_API_KEY || '').trim(), FROM = String(process.env.RESET_FROM || '').trim();
   if (KEY && FROM) {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: FROM, to: [to], subject, html }) });
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: FROM, to: [to], subject, html, ...(plain ? { text: plain } : {}) }) });
     if (!r.ok) throw new Error('mail ' + r.status);
     return;
   }
@@ -54,8 +54,9 @@ async function sendMail(to, subject, html) {
   const nodemailer = require('nodemailer');
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
   // A plain-text copy and a complete page: mail with only a scrap of HTML is more likely to be marked as spam.
-  const text = html.replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim() + '\n\nStudyStarX, the study app';
-  const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>StudyStarX</title></head><body style="margin:0;padding:24px;font:16px/1.5 Arial,sans-serif;color:#0d1b3d"><p style="font-weight:700;color:#1d4ed8">StudyStarX</p>' + html + '<p style="color:#5b6785;font-size:13px">StudyStarX, the study app. You got this email because this address was typed in StudyStarX.</p></body></html>';
+  const own = /^<!doctype/i.test(html); // a mail with its own full design brings its own plain-text copy
+  const text = plain || html.replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim() + '\n\nStudyStarX, the study app';
+  const page = own ? html : '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>StudyStarX</title></head><body style="margin:0;padding:24px;font:16px/1.5 Arial,sans-serif;color:#0d1b3d"><p style="font-weight:700;color:#1d4ed8">StudyStarX</p>' + html + '<p style="color:#5b6785;font-size:13px">StudyStarX, the study app. You got this email because this address was typed in StudyStarX.</p></body></html>';
   try { await t.sendMail({ from: 'StudyStarX <' + user + '>', replyTo: user, to, subject, text, html: page }); }
   catch (e) { // Gmail sends about 500 emails a day; after that it refuses until the next day
     if (/sending limit|5\.4\.5|4\.7\.0|too many/i.test(String(e && (e.response || e.message)))) e.full = true;

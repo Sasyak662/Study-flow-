@@ -18,6 +18,25 @@ function gate(email, u) {
   return { parent: true, error: c.parentNo ? 'Your parent or guardian has not allowed the AI. Everything else in StudyStarX still works.' : 'Your parent or guardian needs to say yes first. We sent them a short email, so you’re nearly there. Everything else in StudyStarX works now.' };
 }
 const count = async (k, max, ttl) => { const n = Number(await S.cmd('INCR', k)) || 0; if (n === 1) await S.cmd('EXPIRE', k, ttl); return n <= max; };
+// The email itself: the app's blue, its gold star and one button. Tables and inline styles, because Gmail and Outlook drop everything else.
+const F = "font-family:Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
+const step = (n, t, on) => '<td width="33%" align="center" valign="top" style="padding:0 4px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="34" height="34" align="center" valign="middle" bgcolor="' + (on === 2 ? '#15803d' : on ? '#ffc83d' : '#e4ebfb') + '" style="width:34px;height:34px;border-radius:17px;' + F + 'font-size:15px;font-weight:800;color:' + (on === 2 ? '#ffffff' : on ? '#2e2100' : '#42506f') + '">' + (on === 2 ? '&#10003;' : n) + '</td></tr></table><p style="margin:7px 0 0;' + F + 'font-size:13px;line-height:1.35;font-weight:600;color:#0d1b3d">' + t + '</p></td>';
+function letter({ link, kid, hi, star }) {
+  const p = (t, x) => '<p style="margin:0 0 14px;' + F + 'font-size:16px;line-height:1.55;color:#42506f;' + (x || '') + '">' + t + '</p>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>StudyStarX</title></head>' +
+    '<body style="margin:0;padding:0;background:#eef3ff"><div data-hide style="display:none;max-height:0;overflow:hidden;font-size:1px;color:#eef3ff">One quick answer. It takes about a minute.</div>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef3ff"><tr><td align="center" style="padding:24px 12px 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">' +
+    '<tr><td style="padding:0 8px 14px;' + F + 'font-size:20px;font-weight:800;color:#1d4ed8">StudyStarX</td></tr>' +
+    '<tr><td bgcolor="#1546d2" style="border-radius:22px 22px 0 0;background:#1546d2;background-image:linear-gradient(140deg,#2f6bff,#1546d2 60%,#0f3496);padding:26px 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle"><h1 style="margin:0 0 6px;' + F + 'font-size:25px;line-height:1.25;font-weight:800;color:#ffffff">' + kid + ' needs one quick answer from you</h1><p style="margin:0;' + F + 'font-size:15px;line-height:1.5;color:#dfe8ff">It takes about a minute.</p></td><td width="96" align="right" valign="middle" style="padding-left:14px"><img src="' + star + '" width="88" height="88" alt="" style="display:block;border:0"></td></tr></table></td></tr>' +
+    '<tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:0 0 22px 22px;padding:26px 22px 14px">' +
+    p('Hello' + (hi ? ' ' + hi : '') + ',', 'color:#0d1b3d;font-weight:700') +
+    p('<b style="color:#0d1b3d">' + kid + '</b> is using StudyStarX, a study app for school, and would like to use its AI helper. Because they are under 18, you decide.') +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 22px"><tr>' + step(1, 'Your email', 2) + step(2, 'Your answer', 1) + step(3, 'All done', 0) + '</tr></table>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px"><tr><td align="center" bgcolor="#1d4ed8" style="border-radius:14px"><a href="' + link + '" style="display:block;padding:16px 20px;' + F + 'font-size:17px;font-weight:800;color:#ffffff;text-decoration:none">Read and choose</a></td></tr></table>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px"><tr><td bgcolor="#f5f8ff" style="border-radius:16px;padding:16px 18px"><p style="margin:0 0 6px;' + F + 'font-size:16px;font-weight:800;color:#0d1b3d">What the AI helper does</p><p style="margin:0;' + F + 'font-size:15px;line-height:1.55;color:#42506f">It marks answers from photos, and makes quizzes, lessons and flashcards. It is a computer program, not a person.</p></td></tr></table>' +
+    p('It stays off until you press Allow on that page. You can change your mind later with the same link, so please keep this email.') + p('Thank you,<br><b style="color:#0d1b3d">StudyStarX</b>') + '</td></tr>' +
+    '<tr><td style="padding:16px 14px 0"><p style="margin:0;' + F + 'font-size:13px;line-height:1.55;color:#5b6785">You got this because ' + kid + ' typed your email in StudyStarX. Do not know this child? Press &ldquo;Do not allow&rdquo; on that page, or ignore this email. We never ask for passwords, codes or payments by email.</p></td></tr></table></td></tr></table></body></html>';
+}
 // Sends (or sends again) the email. Returns { ok } or { error }.
 async function send(email, u, host, mail) {
   const c = u.consent, day = S.today();
@@ -27,12 +46,10 @@ async function send(email, u, host, mail) {
   if (!c.k) c.k = crypto.randomBytes(24).toString('hex');
   await S.cmd('SET', KEY(c.k), email, 'EX', YEAR * 2);
   const link = 'https://' + host + '/parent.html?k=' + c.k, kid = esc(c.childName || 'Your child'), hi = esc(c.parentName || '');
-  const html = '<p>Hello' + (hi ? ' ' + hi : '') + ',</p><p><b>' + kid + '</b> is using StudyStarX, a study app for school, and would like to use its AI helper. Because they are under 18, we need one quick answer from you.</p>' +
-    '<p><a href="' + link + '" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:12px">Read and choose</a></p>' +
-    '<p>It takes about a minute. The AI helper marks answers from photos, and makes quizzes, lessons and flashcards. It is a computer program, not a person.</p>' +
-    '<p>It stays off until you press Allow. You can change your mind later with the same link, so please keep this email.</p><p>Do not know this child? Press “Do not allow” on that page, or ignore this email.</p><p>Thank you,<br>StudyStarX</p>';
+  const html = letter({ link, kid, hi, star: 'https://' + host + '/email-star.png' });
   if (mail.isTest(c.parentEmail) && mail.isTest(email)) return { ok: true, testLink: link };
-  try { await mail.sendMail(c.parentEmail, (c.childName || 'Your child') + ' needs one quick answer from you on StudyStarX', html); return { ok: true }; }
+  try { await mail.sendMail(c.parentEmail, (c.childName || 'Your child') + ' needs one quick answer from you on StudyStarX', html,
+    'Hello' + (c.parentName ? ' ' + c.parentName : '') + ',\n\n' + (c.childName || 'Your child') + ' is using StudyStarX, a study app for school, and would like to use its AI helper. Because they are under 18, you decide. It takes about a minute.\n\nRead and choose: ' + link + '\n\nThe AI helper marks answers from photos, and makes quizzes, lessons and flashcards. It is a computer program, not a person. It stays off until you press Allow. You can change your mind later with the same link, so please keep this email.\n\nDo not know this child? Press "Do not allow" on that page, or ignore this email.\n\nThank you,\nStudyStarX'); return { ok: true }; }
   catch (e) { console.error('parent mail', e && e.message); return { error: e && e.full ? 'We have sent all the emails we can today. Press “Send again” tomorrow.' : 'We could not send that email. Check the address and try again.' }; }
 }
 // The student's (or grown-up's) answer to "How old are you?"
@@ -74,4 +91,4 @@ async function page(body) {
   }
   return { child: c.childName || '', account: mask(email), ok: c.parentOk || null, no: c.parentNo || null };
 }
-module.exports = { VERSION, gate, view, agree, again, page, KEY };
+module.exports = { letter, VERSION, gate, view, agree, again, page, KEY };
