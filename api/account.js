@@ -70,7 +70,9 @@ async function sendMail(to, subject, html, plain) {
 const MAILFULL = 'We have sent all the email codes we can today. Use “Continue with Google”, or try again tomorrow.';
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
-const Parent = require('./_parent.js'), Letters = require('./_letters.js'), mailCheck = require('./_mailcheck.js'), MAIL = { sendMail, validEmail, isTest, isName, mailCheck };
+const Parent = require('./_parent.js'), Letters = require('./_letters.js'), mailShape = require('./_mailcheck.js'), Bounce = require('./_bounce.js');
+const GONE = 'This email doesn’t exist. Check it and type it again.', gone = async e => !isTest(e) && await Bounce.gone(e);
+const mailCheck = async e => await mailShape(e) || (await Bounce.dead(e) ? GONE : ''), MAIL = { sendMail, validEmail, isTest, isName, mailCheck, gone, GONE };
 const IMG = 'https://studystarx.app/', esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function me(email, u) {
   if (u.pend && u.pend.length) { try { await require('./plus.js').settlePending(email, u); } catch (e) { console.error('pending', e && e.message); } }
@@ -377,8 +379,9 @@ module.exports = async function handler(req, res) {
       const sk = 'sf:signup:' + ip, sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600);
       if (sn > NET.signup) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' });
       const salt = crypto.randomBytes(16).toString('hex'), u = { salt, hash: await scrypt(pw, salt), created: Date.now(), plusUntil: null };
-      if (!(await S.cmd('SET', S.userKey(id), JSON.stringify(u), 'NX'))) return S.send(res, 409, TAKEN);
+      if (!(await S.cmd('SET', S.userKey(id), JSON.stringify(u), 'NX', 'EX', 90))) return S.send(res, 409, TAKEN); // kept for good only when the parent’s email turns out to be real
       const r = await Parent.agree(id, u, { adult: false, version: Parent.VERSION, at: Date.now(), parentEmail: pe }, siteHost(req), MAIL);
+      if (r.error) { await S.cmd('DEL', S.userKey(id)); return S.send(res, 400, { error: r.error, field: 'mum' }); }
       return S.send(res, 200, { token: S.signSession(id), ...(await me(id, u)), ...(r.mailError ? { mailError: r.mailError } : {}), ...(r.testLink ? { testLink: r.testLink } : {}) });
     }
     if (action === 'signup' || action === 'login' || action === 'recover') {
@@ -407,6 +410,7 @@ module.exports = async function handler(req, res) {
           if (isTest(email)) return S.send(res, 200, { needCode: true, testCode: code });
           try { await sendMail(email, 'Your StudyStarX code: ' + code, '<p>Your StudyStarX sign-up code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not try to make a StudyStarX account, you can ignore this email.</p>'); }
           catch (e) { console.error('code mail', e && e.message); await S.cmd('DEL', vk); return S.send(res, 502, { error: e && e.full ? MAILFULL : 'We could not send an email to that address. Check it and try again.' }); }
+          if (await gone(email)) { await S.cmd('DEL', vk); return S.send(res, 400, { error: GONE }); }
           return S.send(res, 200, { needCode: true });
         }
         let v = null; try { v = JSON.parse(await S.cmd('GET', vk) || 'null'); } catch (e) {}
@@ -496,6 +500,7 @@ module.exports = async function handler(req, res) {
       const L = Letters.recovery({ user: esc(shown(email)), code, host: 'studystarx.app', img: IMG });
       try { await sendMail(rec, L.subject, L.html, 'Your code to add this recovery email to the StudyStarX account ' + shown(email) + ': ' + code + '\n\nType it in StudyStarX. It works for 10 minutes. Do not share it with anyone else: we will never ask you for it.\n\nDo not know this account? Ignore this email and nothing is added.'); }
       catch (e) { console.error('recovery mail', e && e.message); return S.send(res, 502, { error: e && e.full ? MAILFULL : 'We could not send an email to that address. Check it and try again.' }); }
+      if (await gone(rec)) { delete u.recEmail; delete u.recOk; await S.setJSON(S.userKey(email), u); await S.cmd('DEL', 'sf:rcode:' + email); return S.send(res, 400, { error: GONE }); }
       return S.send(res, 200, { needCode: true });
     }
     if (action === 'recovery_confirm') {
@@ -549,7 +554,7 @@ module.exports = async function handler(req, res) {
       } while (cur !== '0' && n < 400);
       return S.send(res, 200, { app: 'studystarx', at: Date.now(), keys: Object.keys(out).length, data: out });
     }
-    if (action === 'me') { S.sessCookie(res, S.signSession(email)); return S.send(res, 200, await me(email, u)); }
+    if (action === 'me') { await Parent.recheck(email, u, Bounce.late); S.sessCookie(res, S.signSession(email)); return S.send(res, 200, await me(email, u)); }
     if (action === 'pull') {
       const d = unpacked(await S.getJSON('sf:data:' + email));
       return S.send(res, 200, d || { v: 0, updated: null, blob: null });

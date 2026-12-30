@@ -64,7 +64,7 @@
     }
     if (K === 'pass') { P = val(0); if (P.length < 8) return err('Make it 8 or more.'); return show('mum'); }
     if (K === 'mum') {
-      if (!mailOk(a)) return err('That email doesn’t look right.'); PM = a.toLowerCase(); wait(true);
+      if (!mailOk(a)) return err('That email doesn’t look right.'); PM = a.toLowerCase(); wait(true, 'Checking this email is real…');
       if (signed) {
         var c = { adult: false, version: V, at: Date.now(), parentEmail: PM };
         return post({ action: 'consent', consent: c }).then(function (j) { keep(c); MERR = j.mailError || ''; if (window.sfParent && j.consent) sfParent.set(j.consent); show('done'); }, fail);
@@ -85,7 +85,7 @@
     }
   }
   function ask(again) {
-    wait(true, 'Sending…');
+    wait(true, MODE === 'signup' && !again ? 'Checking this email is real…' : 'Sending…');
     return post(MODE === 'signup' ? { action: 'signup', email: EM, password: EP } : MODE === 'reset' ? { action: 'reset_request', email: EM } : { action: 'code_request', email: EM }).then(function (j) { TEST = j.testCode || ''; if (again) { wait(false); err('A new code is on its way.', 1); } else show('code'); }, fail);
   }
   function take(j) { return window.sfAccount && sfAccount.take ? sfAccount.take(j) : Promise.resolve(j); }

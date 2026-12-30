@@ -33,9 +33,9 @@
   function card() {
     var c = document.getElementById('sfPar'), top = document.documentElement.classList.contains('lap') && document.querySelector('#lapLobby .lb-top'), pg = top ? top.parentNode : document.getElementById('sxHome'), at = top ? top.nextElementSibling : pg && pg.firstElementChild; if (at === c && c) at = c.nextElementSibling; if (!pg) return;
     if (!waiting()) { if (c) c.remove(); return; }
-    var key = (st.parentNo ? 'n' : st.sent ? 'w' : 'u') + st.parent; if (c && c.dataset.k === key && c.parentNode === pg && (top ? top.nextElementSibling : pg.firstElementChild) === c) return;
+    var key = (st.parentNo ? 'n' : st.gone ? 'g' : st.sent ? 'w' : 'u') + st.parent; if (c && c.dataset.k === key && c.parentNode === pg && (top ? top.nextElementSibling : pg.firstElementChild) === c) return;
     if (!c) { c = document.createElement('section'); c.id = 'sfPar'; } c.dataset.k = key;
-    c.innerHTML = '<span class="sfp-s">' + STAR + '</span><h3>' + (st.parentNo ? 'Your AI helper is off' : 'Nearly there! Just one yes left') + '</h3><p>' + (st.parentNo ? 'Your parent said no for now. Everything else is still here for you.' : (st.sent ? 'We sent a short email to <b>' + E(st.parent) + '</b>. When they say yes, your AI helper starts.' : 'Our email to <b>' + E(st.parent) + '</b> has not gone out yet. Open this and press “Send it again”.')) + '</p><button type="button">' + (st.parentNo ? 'What can I use?' : 'See how it’s going') + '</button>';
+    c.innerHTML = '<span class="sfp-s">' + STAR + '</span><h3>' + (st.parentNo ? 'Your AI helper is off' : st.gone ? 'That email doesn’t exist' : 'Nearly there! Just one yes left') + '</h3><p>' + (st.parentNo ? 'Your parent said no for now. Everything else is still here for you.' : st.gone ? 'We could not reach <b>' + E(st.parent) + '</b>. Type your parent’s real email to turn on your AI helper.' : (st.sent ? 'We sent a short email to <b>' + E(st.parent) + '</b>. When they say yes, your AI helper starts.' : 'Our email to <b>' + E(st.parent) + '</b> has not gone out yet. Open this and press “Send it again”.')) + '</p><button type="button">' + (st.parentNo ? 'What can I use?' : st.gone ? 'Type the right email' : 'See how it’s going') + '</button>';
     c.querySelector('button').onclick = function () { win(); };
     pg.insertBefore(c, at);
   }
@@ -43,10 +43,10 @@
   function win() {
     if (open_ || !st) return; var no = !!st.parentNo, o = open_ = document.createElement('div'); o.className = 'lg-ov sfp par-ov';
     var nm = E(first());
-    o.innerHTML = '<div class="lg-sh" role="dialog" aria-modal="true" aria-label="Parent’s permission">' + (no ? hero('Your AI helper is off', 'Your parent said no for now.') : hero('Nearly there' + (nm ? ', ' + nm : '') + '!', 'This is the last step. Thanks for waiting with us.')) + '<div class="sfp-b">' +
-      (no ? '<p>That’s okay. If they change their mind, they can open the link in our email again and say yes.</p>' : path(2) + (st.sent ? '<p>We sent a short email to <b>' + E(st.parent) + '</b>. Ask them to open it and press one button. If they can’t find it, check spam.</p>' : '<p>Our email to <b>' + E(st.parent) + '</b> has not gone out yet. Check the address, then press “Send it again”.</p>')) +
+    o.innerHTML = '<div class="lg-sh" role="dialog" aria-modal="true" aria-label="Parent’s permission">' + (no ? hero('Your AI helper is off', 'Your parent said no for now.') : st.gone ? hero('That email doesn’t exist', 'Type your parent’s real email.') : hero('Nearly there' + (nm ? ', ' + nm : '') + '!', 'This is the last step. Thanks for waiting with us.')) + '<div class="sfp-b">' +
+      (no ? '<p>That’s okay. If they change their mind, they can open the link in our email again and say yes.</p>' : path(st.gone ? 1 : 2) + (st.gone ? '<p>We could not reach <b>' + E(st.parent) + '</b>. Check the spelling with your parent, then type it again.</p>' : st.sent ? '<p>We sent a short email to <b>' + E(st.parent) + '</b>. Ask them to open it and press one button. If they can’t find it, check spam.</p>' : '<p>Our email to <b>' + E(st.parent) + '</b> has not gone out yet. Check the address, then press “Send it again”.</p>')) +
       '<p><b>You can use these now:</b> lessons, ready-made quizzes, flashcards, notes and StudyQuest.</p>' +
-      (no ? '' : '<div class="lg-two"><button type="button" class="lg-btn alt" data-p="ag">Send it again</button><button type="button" class="lg-btn alt" data-p="ch">Change email</button></div><div data-p="box" hidden><label class="lg-f"><span>Your parent or guardian’s name</span><input data-p="pn" maxlength="60" autocomplete="off"></label><label class="lg-f"><span>Their email</span><input data-p="pe" type="email" maxlength="254" autocomplete="off"></label><button type="button" class="lg-btn" data-p="sv">Send to this email</button></div>') +
+      (no ? '' : '<div class="lg-two"><button type="button" class="lg-btn alt" data-p="ag"' + (st.gone ? ' hidden' : '') + '>Send it again</button><button type="button" class="lg-btn alt" data-p="ch">Change email</button></div><div data-p="box" hidden><label class="lg-f"><span>Your parent or guardian’s name</span><input data-p="pn" maxlength="60" autocomplete="off"></label><label class="lg-f"><span>Their email</span><input data-p="pe" type="email" maxlength="254" autocomplete="off"></label><button type="button" class="lg-btn" data-p="sv">Send to this email</button></div>') +
       '<p class="lg-err" role="alert" data-p="m"></p><button type="button" class="lg-btn" data-p="x">Keep studying</button></div></div>';
     var q = function (x) { return o.querySelector('[data-p=' + x + ']'); }, say = function (t, good) { var m = q('m'); m.className = good ? 'lg-err par-ok' : 'lg-err'; m.textContent = t; };
     o.onclick = function (e) { if (e.target === o) shut(); }; o.onkeydown = function (e) { if (e.key === 'Escape') shut(); };
@@ -56,11 +56,12 @@
       q('ag').onclick = function () { var b = this; b.disabled = true; say('Sending…', 1); post({ action: 'parent_again' }).then(function (j) { if (j.consent) set(j.consent); say(j.ok ? 'Sent. Ask them to check their email now.' : j.error || 'Could not send right now.', j.ok); }).catch(function () { say('No internet connection. Please try again.'); }).then(function () { setTimeout(function () { b.disabled = false; }, 15000); }); };
       q('sv').onclick = function () {
         var b = this, n = q('pn').value.trim(), m = q('pe').value.trim(); if (n.length < 2) return say('Type their name.'); if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(m)) return say('Type a valid email.');
-        b.disabled = true; say('Sending…', 1); var kid = ''; try { kid = data.profile.name || ''; } catch (e) {}
+        b.disabled = true; say('Checking this email is real…', 1); var kid = ''; try { kid = data.profile.name || ''; } catch (e) {}
         var c = { adult: false, version: V, at: Date.now(), parentName: n, parentEmail: m, childName: String(kid).trim().split(' ')[0] };
         post({ action: 'consent', consent: c }).then(function (j) { b.disabled = false; if (!j.ok) return say(j.error || 'Could not save that.'); try { localStorage.setItem('sf-consent-v1', JSON.stringify(c)); localStorage.setItem('sf-consent-sent', String(c.at)); } catch (e) {} set(j.consent); if (j.mailError) return say(j.mailError); shut(); try { (window.sfNotify || window.toast)('Email sent to ' + m + '.'); } catch (e) {} }).catch(function () { b.disabled = false; say('No internet connection. Please try again.'); });
       };
     }
+    if (st.gone && !no) q('box').hidden = false;
     document.body.appendChild(o); requestAnimationFrame(function () { o.classList.add('in'); }); q('x').focus();
     look(true);
   }
