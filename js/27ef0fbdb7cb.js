@@ -73,10 +73,15 @@
   function ready(){if(!whole())return!1;var e=document.querySelector(".page.active");if(!e||(e.id==="page-dashboard"&&!document.getElementById("sxHome"))||!lapOK(e))return!1;try{var P=(JSON.parse(localStorage.getItem("studyflow-data")||"{}").profile)||{};if(!P.onboarded&&!document.getElementById("sfOb2"))return!1}catch(x){}return!0}
   function SFI(){var n=document.querySelector(".page.active");if(n&&!n.hasAttribute("data-sfi")){n.setAttribute("data-sfi","");try{var c=new MutationObserver(function(){n.classList.contains("active")||setTimeout(function(){n.classList.contains("active")||(n.removeAttribute("data-sfi"),c.disconnect())},400)});c.observe(n,{attributes:!0,attributeFilter:["class"]})}catch(x){}}}
   function done(){var e=document.getElementById("sfSplash");e&&e.remove();o.classList.remove("sf-splash","sf-quick","sf-zx");o.classList.add("sf-revealed");var a=document.getElementById("sf-pre");a&&a.remove()}
+  function wide(){try{return matchMedia("(min-width:701px)").matches&&!o.classList.contains("lap")}catch(x){return 0}}
+  /* very slow internet: say so, and load once more by itself. The app is never shown half-made */
+  function late(){var n=Date.now()-y,e=document.getElementById("sfSplash");if(!e)return;if(n>1500)o.classList.remove("sf-quick");if(n<6000)return;
+    if(!late.b){late.b=document.createElement("div");late.b.style.cssText="position:absolute;left:0;right:0;bottom:12%;z-index:9;text-align:center;color:#fff;font:600 16px/1.5 Inter,system-ui,sans-serif";late.b.textContent="Opening StudyStarX… your internet looks slow.";e.appendChild(late.b)}
+    if(n>25000&&!late.k){late.k=1;var c=document.createElement("button");c.type="button";c.textContent="Try again";c.style.cssText="display:block;margin:14px auto 0;border:0;border-radius:14px;background:#ffc83d;color:#2e2100;font:700 16px Inter,system-ui,sans-serif;padding:13px 26px;cursor:pointer";c.onclick=function(){location.reload()};late.b.appendChild(c)}}
   function reveal(){
     if(d)return;
     /* never uncover a half-loaded app (slow first visit): keep the start screen until the app is ready, up to 20 s */
-    if(!ready()&&Date.now()-y<20000){clearTimeout(reveal.w);reveal.w=setTimeout(reveal,120);return}
+    if(!ready()&&(Date.now()-y<20000||wide())){clearTimeout(reveal.w);reveal.w=setTimeout(reveal,120);late();return}
     d=1;SFI();
     if(NI){done();requestAnimationFrame(function(){requestAnimationFrame(function(){try{SFNative.introReady()}catch(x){}})});return}
     var e=document.getElementById("sfSplash");if(!e||QK){done();return}
@@ -87,7 +92,7 @@
   }
   var dcl=document.readyState!=="loading";dcl||document.addEventListener("DOMContentLoaded",function(){dcl=1});
   (function t(){if(d)return;var n=Date.now()-y;
-    if(ZX){if(vGo)return;/* the blue screen stays as short as possible: play as soon as the video is ready, giving the app at most 0.7 s more to finish loading */if(vOK===1&&dcl&&(ready()||(vR=vR||Date.now())&&Date.now()-vR>700)){play();return}if(vOK===-1&&dcl&&ready()||n>3000){if(vOK===1){play();return}star()}setTimeout(t,30);return}
+    if(ZX){if(vGo)return;/* the blue screen stays as short as possible: play as soon as the video is ready, giving the app at most 0.7 s more to finish loading */if(vOK===1&&dcl&&ready()){play();return}late();if(ready()&&(vOK===-1||n>3000)||n>20000&&!wide()){star()}setTimeout(t,30);return}
     if(NI?(ready()||n>3500):(ready()&&goAt&&Date.now()-goAt>=SHOW||Date.now()-(goAt||y)>3600)){reveal();return}setTimeout(t,30)})();
   window.sfReveal=reveal;
 })();
