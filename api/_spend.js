@@ -1,7 +1,7 @@
 // What the app has used of the Google AI credit, counted by the app itself (Google gives no way to ask for the balance).
 // The owner types the credit Google shows; from then on it is counted down, and an email goes out at 30% and 10% left.
 const S = require('./_store.js');
-const priceOf = mv => /tts/.test(mv) ? [0.50, 10.00] : /3\.1-flash-lite/.test(mv) ? [0.25, 1.50] : /2\.5-flash-lite/.test(mv) ? [0.10, 0.40] : /flash-lite/.test(mv) ? [0.30, 2.50] : /3\.5-flash|3\.6-flash/.test(mv) ? [1.50, 9.00] : [0.30, 2.50];
+const priceOf = mv => /luna/.test(mv) ? [0.10, 0.50] : /tts/.test(mv) ? [0.50, 10.00] : /3\.1-flash-lite/.test(mv) ? [0.25, 1.50] : /2\.5-flash-lite/.test(mv) ? [0.10, 0.40] : /flash-lite/.test(mv) ? [0.30, 2.50] : /3\.5-flash|3\.6-flash/.test(mv) ? [1.50, 9.00] : [0.30, 2.50];
 const TOTAL = 'sf:gspend', CREDIT = 'sf:gcredit';
 let cached = null, cachedAt = 0;
 async function credit() { if (Date.now() - cachedAt > 60000) { cached = await S.getJSON(CREDIT).catch(() => null); cachedAt = Date.now(); } return cached; }

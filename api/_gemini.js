@@ -4,6 +4,7 @@
 //  - 503 (Google is busy) several times in a row: that model is left alone for a few seconds.
 //  - 404 (model retired): that model is not asked again for some hours.
 const S = require('./_store.js');
+const luna = require('./_luna.js');
 const V = 'sf:g2:'; // change this name to forget the learned limits (for example after moving to a bigger Google plan)
 const URL_ = m => 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent';
 const SSE = m => URL_(m).replace(':generateContent', ':streamGenerateContent?alt=sse');
@@ -62,6 +63,11 @@ async function learn(model, status, j) {
 const noSearch = init => { const b = JSON.parse(init.body); b.tools = (b.tools || []).filter(t => !t.google_search); if (!b.tools.length) delete b.tools; return Object.assign({}, init, { body: JSON.stringify(b) }); };
 // Same as fetch() for one model. opt.wait: longest wait for a turn. opt.reserve: 0 for Plus; any other number leaves at least a third of each minute's places to Plus.
 async function gfetch(model, init, opt) {
+  // Luna answers everything. Google's AI is only the backup until Luna is paid for and tested, then it is removed.
+  if (!/tts/.test(model) && await luna.ready()) {
+    if (opt && opt.go) opt.go();
+    const a = await luna.ask(init, !!(opt && opt.sse)); if (a) return a;
+  }
   const w = await turn(model, opt && opt.wait, opt && opt.reserve);
   if (w) { const j = { error: { status: 'WAIT_TURN', waitMs: w, message: 'waiting for a free place (' + Math.ceil(w / 1000) + 's)' } }; return { ok: false, status: 429, gated: true, json: async () => j }; }
   if (opt && opt.go) opt.go(); // the wait is over, the question is sent now

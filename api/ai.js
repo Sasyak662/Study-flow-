@@ -194,7 +194,7 @@ async function handler(req, res) {
     const FB = backupModel();
     const [a1, a2, a3, a4] = await Promise.all([one(MODEL, key), one(FREE_MODEL, key), plusKey ? one(MODEL, plusKey) : Promise.resolve('not set'), one(FB, key)]);
     let recent = []; try { recent = await S.cmd('LRANGE', 'sf:aierr', 0, 9) || []; } catch (e) {}
-    return send(res, 200, { main: MODEL + ': ' + a1, free: FREE_MODEL + ': ' + a2, plus: a3, backup: FB + ': ' + a4, recentErrors: recent });
+    return send(res, 200, { luna: await require('./_luna.js').ping(), main: MODEL + ': ' + a1, free: FREE_MODEL + ': ' + a2, plus: a3, backup: FB + ': ' + a4, recentErrors: recent });
   }
   if (req.method === 'GET') return send(res, 200, { ok: true, configured: Boolean(key), model: MODEL });
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'Method not allowed.' }); }
@@ -534,10 +534,10 @@ async function handler(req, res) {
   // Try the main model with light "thinking" (fast), then a fast fallback model if it is slow, busy or unavailable.
   // exam-paper questions are written in many small parallel pieces: the lightest thinking keeps each piece fast
   const quick = (paper && body.stage && body.stage !== 'plan') || lesson || viz || predict;
-  const thinkFor = m => /gemini-(3|4)/.test(m) ? { thinkingLevel: quick ? 'minimal' : 'low' } : /2\.5/.test(m) ? { thinkingBudget: /pro/.test(m) ? 512 : 0 } : null;
+  const thinkFor = m => /gemini-(3|4)/.test(m) ? { thinkingLevel: planNow === 'plus' && (mark || aiquiz) ? 'medium' : quick ? 'minimal' : 'low' } : /2\.5/.test(m) ? { thinkingBudget: /pro/.test(m) ? 512 : 0 } : null;
   // Google sends every answer in pieces. A stuck model is noticed when no first piece comes (not half a minute later), and an answer that is still being written is never cut off.
   const sse = !viz, IDLE = 10000;
-  const firstMs = paper || predict ? 20000 : files.length || payload.tools ? 15000 : 8000; // longest wait for the first piece
+  const firstMs = paper || predict || planNow === 'plus' && (mark || aiquiz) ? 20000 : files.length || payload.tools ? 15000 : 10000; // longest wait for the first piece
   let turnWait = 0; // how long a call may wait for its place in Google's per-minute limit
   async function callModel(model, ms, useThinking, plain, noTools) {
     const p = JSON.parse(JSON.stringify(payload));

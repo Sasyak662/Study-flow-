@@ -1,0 +1,82 @@
+// GPT-6 Luna (OpenAI) through Vercel's AI Gateway: the AI for every student, Free and Plus.
+// Questions arrive in the shape the rest of the app already uses, are sent to Luna, and the answers go back in that same shape.
+// Every question is sent with "zero data retention": the AI company may not keep what a student sends or train on it.
+// No key is stored: Vercel gives this project its own short-lived pass with each request.
+const S = require('./_store.js');
+const MODEL = (process.env.LUNA_MODEL || 'openai/gpt-6-luna').trim();
+const BASE = (process.env.AI_GATEWAY_URL || 'https://ai-gateway.vercel.sh/v1').trim();
+const OFF = 'sf:luna:off';
+function pass() {
+  if (process.env.AI_GATEWAY_API_KEY) return process.env.AI_GATEWAY_API_KEY.trim();
+  try { const c = globalThis[Symbol.for('@vercel/request-context')]; const h = c && c.get && c.get(); const t = h && h.headers && h.headers['x-vercel-oidc-token']; if (t) return t; } catch (e) {}
+  return process.env.VERCEL_OIDC_TOKEN || '';
+}
+const EFFORT = { minimal: 'low', low: 'low', medium: 'medium', high: 'high' };
+function convert(init, sse) {
+  const b = JSON.parse(init.body), g = b.generationConfig || {}, messages = [];
+  const sys = ((b.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'); if (sys) messages.push({ role: 'system', content: sys });
+  for (const c of b.contents || []) {
+    const parts = (c.parts || []).map(p => {
+      const f = p.inline_data || p.inlineData;
+      if (!f) return typeof p.text === 'string' ? { type: 'text', text: p.text } : null;
+      const mt = f.mime_type || f.mimeType || '';
+      return /^image\//.test(mt) ? { type: 'image_url', image_url: { url: 'data:' + mt + ';base64,' + f.data } } : { type: 'file', file: { data: f.data, media_type: mt, filename: 'file.' + (mt.split('/')[1] || 'pdf') } };
+    }).filter(Boolean);
+    const role = c.role === 'model' ? 'assistant' : 'user';
+    messages.push({ role, content: parts.every(p => p.type === 'text') ? parts.map(p => p.text).join('\n') : parts });
+  }
+  const effort = EFFORT[(g.thinkingConfig || {}).thinkingLevel] || 'low';
+  // its thinking counts towards the length limit, so the answer gets extra room
+  const out = { model: MODEL, messages, max_tokens: (Number(g.maxOutputTokens) || 4000) + (effort === 'low' ? 3000 : 8000), reasoning: { effort }, providerOptions: { gateway: { zeroDataRetention: true } } };
+  if (sse) { out.stream = true; out.stream_options = { include_usage: true }; }
+  return out;
+}
+const WHY = { stop: 'STOP', length: 'MAX_TOKENS', content_filter: 'SAFETY' };
+const usage = u => (u ? { promptTokenCount: u.prompt_tokens || 0, candidatesTokenCount: u.completion_tokens || 0, thoughtsTokenCount: 0 } : undefined);
+const shape = (text, why, u) => { const o = { modelVersion: MODEL }; const c = { content: { parts: text ? [{ text }] : [] } }; if (why) c.finishReason = WHY[why] || 'STOP'; o.candidates = [c]; const m = usage(u); if (m) o.usageMetadata = m; return o; };
+// turns the pieces Luna sends into the pieces the app reads
+async function* pieces(body) {
+  const dec = new TextDecoder(), enc = new TextEncoder(); let buf = '';
+  const one = l => {
+    if (!l.startsWith('data:')) return null; const d = l.slice(5).trim(); if (!d || d === '[DONE]') return null;
+    let j; try { j = JSON.parse(d); } catch (e) { return null; }
+    if (j.error) return { error: { message: String(j.error.message || 'stream error'), code: Number(j.error.code) || 502 } };
+    const c = (j.choices || [])[0]; const t = c && c.delta && c.delta.content; if (!t && !(c && c.finish_reason) && !j.usage) return null;
+    return shape(t || '', c && c.finish_reason, j.usage);
+  };
+  for await (const ch of body) { buf += dec.decode(ch, { stream: true }); let i; while ((i = buf.indexOf('\n')) >= 0) { const o = one(buf.slice(0, i).trim()); buf = buf.slice(i + 1); if (o) yield enc.encode('data: ' + JSON.stringify(o) + '\n'); } }
+  const o = one(buf.trim()); if (o) yield enc.encode('data: ' + JSON.stringify(o) + '\n');
+}
+let offUntil = 0;
+async function ready() {
+  if (String(process.env.LUNA || '').toLowerCase() === 'off' || !pass()) return false;
+  if (Date.now() < offUntil) return false;
+  try { if (S.configured() && await S.cmd('GET', OFF)) { offUntil = Date.now() + 60000; return false; } } catch (e) {}
+  return true;
+}
+// Same answer shape as fetch(). null = Luna cannot be used right now (no credit, no access, busy): the caller uses the backup.
+async function ask(init, sse) {
+  let r;
+  try { r = await fetch(BASE + '/chat/completions', { method: 'POST', signal: init.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass() }, body: JSON.stringify(convert(init, sse)) }); }
+  catch (e) { if (e.name === 'AbortError') throw e; return null; }
+  if (r.ok) {
+    if (sse) return { ok: true, status: 200, luna: true, body: pieces(r.body) };
+    const j = await r.json().catch(() => ({})), c = (j.choices || [])[0] || {};
+    const o = shape(String((c.message || {}).content || ''), c.finish_reason || 'stop', j.usage); return { ok: true, status: 200, luna: true, json: async () => o };
+  }
+  const t = (await r.text().catch(() => '')).slice(0, 300); console.error('luna failed', r.status, t);
+  try { await S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' luna HTTP ' + r.status + ' ' + t.slice(0, 140)); await S.cmd('LTRIM', 'sf:aierr', 0, 19); } catch (e) {}
+  // out of credit or no access: do not try again for 10 minutes, so nobody waits for nothing
+  if ([401, 402, 403].includes(r.status)) { offUntil = Date.now() + 60000; try { await S.cmd('SET', OFF, r.status, 'EX', 600); } catch (e) {} }
+  return null;
+}
+// for /api/ai?ping=1: one tiny question, status only
+async function ping() {
+  if (!pass()) return 'no pass'; const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000), t0 = Date.now();
+  try {
+    const r = await fetch(BASE + '/chat/completions', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass() }, body: JSON.stringify(convert({ body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }], generationConfig: { maxOutputTokens: 20 } }) }, false)) });
+    const x = await r.text(); if (r.ok) { try { await S.cmd('DEL', OFF); offUntil = 0; } catch (e) {} }
+    return r.status + ' in ' + (Date.now() - t0) + 'ms' + (r.ok ? '' : ' ' + x.replace(/[A-Za-z0-9_-]{40,}/g, '…').slice(0, 220));
+  } catch (e) { return 'error ' + (e.name === 'AbortError' ? 'timeout' : e.message).slice(0, 80); } finally { clearTimeout(t); }
+}
+module.exports = { MODEL, ready, ask, ping, convert };
