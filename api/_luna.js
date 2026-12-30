@@ -39,6 +39,9 @@ function convert(init, sse) {
   const effort = EFFORT[(g.thinkingConfig || {}).thinkingLevel] || 'low';
   // its thinking counts towards the length limit, so the answer gets extra room
   const out = { model: MODEL, messages, max_tokens: (Number(g.maxOutputTokens) || 4000) + (effort === 'low' ? 3000 : 8000), reasoning: { effort }, providerOptions: { gateway: { zeroDataRetention: true, order: ['openai', 'azure'], only: ['openai', 'azure'] } } };
+  // Chapter lists must match this year's books, so those questions (and only those) look on the web first.
+  // "fast" searches are free until 31 January 2027, then about half a rupee each; a list is made once and shared by everyone.
+  if ((b.tools || []).some(t => t.google_search)) { out.tools = [{ type: 'vercel:parallel_search', config: { mode: 'fast' } }]; out.tool_choice = 'required'; }
   if (sse) { out.stream = true; out.stream_options = { include_usage: true }; }
   return out;
 }
