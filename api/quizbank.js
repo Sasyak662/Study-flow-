@@ -398,6 +398,7 @@ async function handler(req, res) {
     const b = await readBody(req, 4200000);
     // ---------- Quiz party: play a quiz live with friends (room code, no AI used) ----------
     if (String(b.action || '').startsWith('party_')) return party(req, res, b);
+    if (b.action === 'audit') { const o = await require('./_audit.js')(b); return send(res, o.s || 200, o); } // TEMPORARY, test version only
     if (b.action === 'chapters') return chapters(req, res, b);
     if (b.action === 'chapters_photo') return chaptersPhoto(req, res, b);
     if (b.action === 'topic_chapters') return topicChapters(req, res, b);
