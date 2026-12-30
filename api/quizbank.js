@@ -140,6 +140,7 @@ async function chaptersPhoto(req, res, b) {
   if (!imgs.length) return send(res, 400, { error: 'Add a photo of your syllabus.' });
   if (imgs.reduce((n, f) => n + f.data.length, 0) > 3600000) return send(res, 413, { error: 'The photos are too big. Try fewer pages.' });
   const email = readSession(req);
+  { const stop = require('./_parent.js').gate(email, email ? await getJSON(userKey(email)) : null); if (stop) return send(res, stop.signin ? 401 : 403, stop); } // a photo goes to the AI: under 18 needs a parent's yes
   const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
   const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const rk = 'chp:rate:' + (email || 'ip:' + ip) + ':' + day;

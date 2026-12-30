@@ -65,6 +65,7 @@ async function sendMail(to, subject, html) {
 const MAILFULL = 'We have sent all the email codes we can today. Use “Continue with Google”, or try again tomorrow.';
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
+const Parent = require('./_parent.js'), MAIL = { sendMail, validEmail, isTest };
 async function me(email, u) {
   if (u.pend && u.pend.length) { try { await require('./plus.js').settlePending(email, u); } catch (e) { console.error('pending', e && e.message); } }
   try { await S.grantYear(u, email); } catch (e) {}
@@ -72,7 +73,7 @@ async function me(email, u) {
   const usage = Number(await S.cmd('GET', 'sf:usage:' + email + ':' + S.today())) || 0;
   const meta = await S.getJSON('sf:datameta:' + email);
   const plan = S.isPlus(u) ? 'plus' : 'free';
-  return { email, plan, ...(S.isLifetime(email) ? { owner: true } : {}), plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, cloud: meta || null, consent: u.consent && u.consent.agreed ? { adult: !!u.consent.adult, version: u.consent.version, at: u.consent.at } : null, hasPw: !!u.hash, recovery: u.recEmail ? { email: u.recEmail, ok: !!u.recOk } : null, mail: mailOn() };
+  return { email, plan, ...(S.isLifetime(email) ? { owner: true } : {}), plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, cloud: meta || null, consent: Parent.view(u), hasPw: !!u.hash, recovery: u.recEmail ? { email: u.recEmail, ok: !!u.recOk } : null, mail: mailOn() };
 }
 async function tooManyFails(email, ip) {
   const k = 'sf:fail:' + email + ':' + ip;
@@ -227,6 +228,12 @@ module.exports = async function handler(req, res) {
       return S.send(res, 200, { ok: true });
     }
     // A student marks a coach answer as wrong (no email, no name): kept for the owner to check
+    // The parent opened the private link from our email
+    if (action === 'parent') {
+      const pk = 'sf:parentip:' + ip, pn = Number(await S.cmd('INCR', pk)) || 0; if (pn === 1) await S.cmd('EXPIRE', pk, 900);
+      if (pn > NET.codes) return S.send(res, 429, { error: 'Too many tries from this network. Wait 15 minutes and try again.' });
+      const r = await Parent.page(body); return S.send(res, r.error ? 404 : 200, r);
+    }
     if (action === 'aireport') {
       const rk = 'sf:airrate:' + ip; const rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
       if (rn > 20) return S.send(res, 429, { error: 'Too many reports, try later.' });
@@ -415,14 +422,13 @@ module.exports = async function handler(req, res) {
     if (!u) { console.error('account missing for a valid session', action); return S.send(res, 401, { error: 'This account no longer exists.', signedOut: true }); }
     if (u.pwAt && S.sessionAt(req) < u.pwAt) return S.send(res, 401, { error: 'Your password was changed. Please log in again.', signedOut: true });
 
-    // Record the student's (or parent's) agreement to the Privacy Policy and Terms
+    // Record the student's (or parent's) agreement to the Privacy Policy and Terms. Under 18: the parent gets an email to say yes.
+    const host = /^[a-z0-9.-]+(:\d+)?$/i.test(String(req.headers.host || '')) && /(^|\.)studystarx\.app$|\.vercel\.app$|^(localhost|127\.0\.0\.1)/.test(String(req.headers.host).replace(/:\d+$/, '')) ? req.headers.host : 'studystarx.app';
     if (action === 'consent') {
-      const c = body.consent || {};
-      const t = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
-      u.consent = { adult: !!c.adult, parentName: c.adult ? '' : t(c.parentName, 80), parentEmail: c.adult ? '' : cleanEmail(c.parentEmail).slice(0, 254), agreed: true, version: t(c.version, 20) || '2026-11', at: Number(c.at) || Date.now(), savedAt: Date.now() };
-      await S.setJSON(S.userKey(email), u);
-      return S.send(res, 200, { ok: true });
+      const r = await Parent.agree(email, u, body.consent, host, MAIL);
+      return S.send(res, r.error ? 400 : 200, r);
     }
+    if (action === 'parent_again') { const r = await Parent.again(email, u, host, MAIL); return S.send(res, r.error ? 400 : 200, r); }
     // Change the password, or set the recovery email. Both need the current password.
     if (action === 'change_password' || action === 'recovery_set' || action === 'recovery_remove') {
       if (!u.hash) return S.send(res, 400, { error: 'You sign in with Google, so this account has no StudyStarX password.' });
@@ -476,7 +482,7 @@ module.exports = async function handler(req, res) {
       else if (String(body.confirm || '') !== 'DELETE') return S.send(res, 400, { error: 'Type DELETE to confirm.' });
       if (S.isLifetime(email)) return S.send(res, 403, { error: 'The owner account cannot be deleted here.' });
       await forgetEverywhere(email);
-      const keys = [S.userKey(email), 'sf:data:' + email, 'sf:datameta:' + email];
+      const keys = [S.userKey(email), 'sf:data:' + email, 'sf:datameta:' + email]; if (u.consent && u.consent.k) keys.push(Parent.KEY(u.consent.k));
       // Only keys where this exact email stands between two colons. "ram@x.com" must never match "sitaram@x.com".
       const own = k => (':' + k + ':').includes(':' + email + ':'), glob = email.replace(/[*?\[\]\\^]/g, '\\$&');
       let cur = '0', n = 0;
@@ -497,7 +503,7 @@ module.exports = async function handler(req, res) {
       do {
         const r = await S.cmd('SCAN', cur, 'COUNT', 500); cur = String(r && r[0] || '0');
         for (const k of (r && r[1] || [])) {
-          if (/^sf:(fail|ipfail|signup|errrate|resetrate|vcode|vrate|rcode|rrate|reset|appcode|fbrate):/.test(k)) continue;
+          if (/^sf:(fail|ipfail|signup|errrate|resetrate|vcode|vrate|rcode|rrate|reset|appcode|fbrate|parentn|parentto|parentip):/.test(k)) continue;
           const ty = String(await S.cmd('TYPE', k));
           if (ty === 'string') out[k] = await S.cmd('GET', k);
           else if (ty === 'hash') out[k] = { hash: await S.cmd('HGETALL', k) };

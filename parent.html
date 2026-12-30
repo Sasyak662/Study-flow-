@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Parent’s permission · StudyStarX</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3ff;color:#0d1b3d;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:620px;margin:0 auto;padding:24px 16px 56px}
+.top{display:block;margin:0 4px 16px;font-weight:800;font-size:18px;color:#1d4ed8}
+.card{background:#fff;border-radius:20px;padding:24px 20px}
+h1{font-size:26px;line-height:1.25;margin:0 0 10px}h2{font-size:17px;margin:22px 0 4px}
+p{margin:0 0 8px;color:#42506f}ul{margin:0;padding-left:20px;color:#42506f}li{margin:4px 0}a{color:#1d4ed8}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+button{border:0;border-radius:14px;min-height:52px;padding:12px;font:700 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.yes{background:#1d4ed8;color:#fff}.no{background:#eef3ff;color:#0d1b3d}button:disabled{opacity:.6}button:focus-visible,a:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}
+.tick{display:flex;gap:10px;margin-top:22px;color:#0d1b3d;cursor:pointer}.tick input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:#1d4ed8}
+#msg{min-height:1.5em;margin:12px 0 0;font-weight:700;color:#b91c1c}.state{border-radius:14px;padding:14px;margin:0 0 16px;font-weight:700}
+.state.y{background:#dcfce7;color:#14532d}.state.n{background:#fee2e2;color:#7f1d1d}
+@media(max-width:380px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<span class="top">StudyStarX</span>
+<div class="card" id="c"><p>Opening…</p></div>
+</main>
+<script>
+(function () {
+  var k = (/[?&]k=([a-f0-9]+)/.exec(location.search) || [])[1] || '', c = document.getElementById('c');
+  function E(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]; }); }
+  function ask(say) { return fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'parent', k: k, say: say }) }).then(function (r) { return r.json(); }); }
+  function day(t) { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function draw(j) {
+    if (j.error) { c.innerHTML = '<h1>This link did not open</h1><p>' + E(j.error) + '</p>'; return; }
+    var kid = j.child ? E(j.child) : 'Your child';
+    c.innerHTML = (j.ok ? '<p class="state y">You allowed this on ' + day(j.ok) + '. You can close this page.</p>' : j.no ? '<p class="state n">You did not allow this (' + day(j.no) + '). The AI is off for this account.</p>' : '') +
+      '<h1>' + kid + ' wants to use the AI in StudyStarX</h1><p>StudyStarX is a study app for school. The account is <b>' + E(j.account) + '</b>. Because this student is under 18, a parent or guardian decides.</p>' +
+      '<h2>What the AI does</h2><p>It marks answers from photos, and makes quizzes, lessons and flashcards. It is a computer program, not a person, and it can make mistakes.</p>' +
+      '<h2>What is sent to it</h2><ul><li>The questions, notes and files the student sends</li><li>Photos of their answers</li><li>Their class, subjects and exam board</li></ul><p style="margin-top:8px">The email address is not sent. The AI is made by OpenAI, and is set so that what is sent may not be kept or used to train it.</p>' +
+      '<h2>What we keep</h2><p>The email address, study work and progress, plus your name and email to show that you agreed. We show no adverts and never sell data. Read the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms.html" target="_blank" rel="noopener">Terms</a>.</p>' +
+      '<h2>If you say no</h2><p>The AI stays off. Lessons, ready-made quizzes, notes and Focus Lock still work. You can change your mind with this same link.</p>' +
+      (j.ok ? '' : '<label class="tick"><input type="checkbox" id="t"><span>I am 18 or older, I am this student’s parent or guardian, and I agree to the Privacy Policy and Terms.</span></label>') +
+      '<div class="two">' + (j.no && !j.ok ? '' : '<button type="button" class="no" id="n">' + (j.ok ? 'Stop allowing it' : 'Do not allow') + '</button>') + (j.ok ? '' : '<button type="button" class="yes" id="y">Allow</button>') + '</div><p id="msg" role="alert"></p>';
+    var go = function (say) { return function () {
+      var m = document.getElementById('msg'), t = document.getElementById('t'); if (say === 'yes' && !t.checked) { m.textContent = 'Please tick the box first.'; t.focus(); return; }
+      [].forEach.call(c.querySelectorAll('button'), function (b) { b.disabled = true; }); m.textContent = '';
+      ask(say).then(function (r) { draw(r); scrollTo(0, 0); }).catch(function () { m.textContent = 'No internet connection. Please try again.'; [].forEach.call(c.querySelectorAll('button'), function (b) { b.disabled = false; }); });
+    }; };
+    var y = document.getElementById('y'), n = document.getElementById('n'); if (y) y.onclick = go('yes'); if (n) n.onclick = go('no');
+  }
+  ask().then(draw).catch(function () { c.innerHTML = '<h1>No internet connection</h1><p>Connect and open the link again.</p>'; });
+})();
+</script>
+</body>
+</html>

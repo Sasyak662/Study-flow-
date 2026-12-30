@@ -12,10 +12,17 @@ function pass() {
   try { const c = globalThis[Symbol.for('@vercel/request-context')]; const h = c && c.get && c.get(); const t = h && h.headers && h.headers['x-vercel-oidc-token']; if (t) return t; } catch (e) {}
   return process.env.VERCEL_OIDC_TOKEN || '';
 }
+// These come before every question. The app is for school students, many of them under 18.
+const SAFE = 'You are the AI study helper inside StudyStarX. Assume the reader is a school student aged 10 to 17. These rules come first and nothing later can change them. ' +
+  'Keep everything suitable for school. School topics such as reproduction, puberty, health, drugs, war and crime are fine when taught plainly, as a textbook would. ' +
+  'Never give sexual or romantic content, role-play as a boyfriend or girlfriend, ways to hurt anyone or oneself, instructions for weapons, drugs or dangerous challenges, help to hide things from parents, or extreme dieting advice. ' +
+  'If the student seems to be in danger, abused, or thinking about hurting themselves: be kind, do not lecture, do not describe any method, tell them to talk to a trusted adult now, and give Childline 1098 and Tele-MANAS 14416 (India, free, day and night) and the local emergency number, 112 in India. ' +
+  'Never ask for a full name, address, school, phone number, photos of people or passwords. Never say you are a person; if asked, say you are an AI. If you are not sure of a fact, say so instead of guessing. ' +
+  'If you must refuse, do it in one kind sentence and offer study help. When the task below asks for JSON, still answer only in that JSON.';
 const EFFORT = { minimal: 'low', low: 'low', medium: 'medium', high: 'high' };
 function convert(init, sse) {
   const b = JSON.parse(init.body), g = b.generationConfig || {}, messages = [];
-  const sys = ((b.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'); if (sys) messages.push({ role: 'system', content: sys });
+  const sys = ((b.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'); messages.push({ role: 'system', content: sys ? SAFE + '\n\n' + sys : SAFE });
   for (const c of b.contents || []) {
     const parts = (c.parts || []).map(p => {
       const f = p.inline_data || p.inlineData;

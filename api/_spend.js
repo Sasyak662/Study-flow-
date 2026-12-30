@@ -14,8 +14,8 @@ async function spent(paise) {
     const v = view(c, total), step = v.pct <= 10 ? 10 : v.pct <= 30 ? 30 : 0; if (!step) return;
     if (!(await S.cmd('SET', 'sf:gcredit:sent:' + c.at + ':' + step, '1', 'NX', 'EX', 34560000))) return;
     try {
-      await require('./account.js').sendMail(c.email, 'StudyStarX: about ' + v.pct + '% of your Google AI credit is left',
-        '<p><b>About ₹' + Math.round(v.left) + ' of ₹' + Math.round(v.start) + ' is left.</b></p><p>When it reaches ₹0, the AI stops for every student, also Plus.</p><p>Add credit at aistudio.google.com, on the Billing page. Then open StudyStarX, Settings, and type the new amount Google shows.</p><p>This is counted by the app, so Google can show a slightly different number.</p>');
+      await require('./account.js').sendMail(c.email, 'StudyStarX: about ' + v.pct + '% of your AI credit is left',
+        '<p><b>About ₹' + Math.round(v.left) + ' of ₹' + Math.round(v.start) + ' is left.</b></p><p>When it reaches ₹0, the AI stops for every student, also Plus.</p><p>Add credit at vercel.com, on the AI Gateway page. Then open StudyStarX, Settings, and type the new amount in rupees.</p><p>This is counted by the app, so Vercel can show a slightly different number.</p>');
     } catch (e) { console.error('credit mail failed', e.message); await S.cmd('DEL', 'sf:gcredit:sent:' + c.at + ':' + step); }
   } catch (e) {}
 }

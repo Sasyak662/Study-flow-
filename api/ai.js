@@ -11,6 +11,7 @@ const { starter, fullName, items, loose, scriptOf, foreign, langName } = require
 const ask = require('./_ask.js');
 const lessonOf0 = require('./_lesson.js');
 const { gfetch, readSse } = require('./_gemini.js');
+const Parent = require('./_parent.js');
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 // Free users use Gemini 3.1 Flash-Lite (fast, about 30% cheaper); Plus members and credit users get the smarter Gemini 3.5 Flash-Lite.
 const MARK_PROMPT = "You are a senior school examiner. A student sends photos of an exam question and their handwritten answer. Mark it exactly as the exam board would.\nSteps: 1) Read the question and the student's answer from the photos (transcribe handwriting carefully). 2) Find the marks available (usually shown like [6] or (4 marks)); if none is shown and none is given, choose the most likely total for this question type. 3) Mark against the board's marking points and command word (State = brief, Describe = what, Explain = why/how with reasons, Evaluate/Discuss = balanced judgement with a conclusion). Positive marking, no half marks, credit any correct wording and correct working (error carried forward). Only expect content from this level's syllabus.\nBe honest: this is an AI estimate, not an official mark. If the photos are not an exam question with a student's answer, or are too blurry to read, set \"readable\" to false and explain in \"problem\".\nWrite in plain text (no LaTeX, no markdown). Write powers as x^2 and use symbols such as ×, ÷, √, ≤, °.\nReturn ONLY JSON: {\"readable\":true,\"problem\":\"\",\"subject\":\"subject\",\"topic\":\"short topic\",\"question\":\"the question in one or two short sentences\",\"answer\":\"the student's answer as text (short)\",\"total\":integer,\"awarded\":integer,\"low\":integer,\"high\":integer,\"earned\":[\"each marking point the student got, short\"],\"lost\":[\"each marking point the student missed or got wrong, short and specific\"],\"improve\":[\"2-4 specific things to do next time\"],\"modelAnswer\":\"a full-mark answer, as a strong student would write it in the exam time\",\"tip\":\"one examiner tip for this command word\"}\nRules: low ≤ awarded ≤ high ≤ total; awarded equals the number of earned marking points for point-based questions.";
@@ -218,6 +219,12 @@ async function handler(req, res) {
   if (fastHit && !(body && body.first === true && (body.purpose === 'quest' || body.purpose === 'setup'))) return send(res, 429, { error: 'You are asking questions very fast. Please wait a minute and try again.' });
   // The starter pack made right after the survey (10 quizzes + flashcards) also has its own allowance.
   const setup = body && body.purpose === 'setup';
+  // Under 18: a parent must say yes before the student's own words, photos or files go to the AI. Shared lessons, chapter lists and the
+  // ready-made first quizzes only use the course (board, class, subject), so they work straight away.
+  if (S.configured() && !(body && ['syllabus', 'lesson', 'lessonviz', 'concepts', 'quest', 'setup'].includes(body.purpose))) {
+    let stop = null; try { stop = Parent.gate(me1, me1 ? await S.getJSON(S.userKey(me1)) : null); } catch (e) { stop = { error: 'The AI is busy right now. Please try again.' }; }
+    if (stop) return send(res, stop.signin ? 401 : 403, stop);
+  }
   // Exam Paper Maker (Plus only): a fixed kind of system prompt, no files, search or code.
   const paper = body && body.purpose === 'paper';
   // "Mark my answer": photos of a question + handwritten answer. The server writes the prompt itself, so this can't be used as a free chat.

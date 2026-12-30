@@ -27,7 +27,7 @@
   var css = document.createElement('style');
   css.textContent =
     '#sfSv{position:fixed;inset:0;z-index:2147482600;overflow:auto;font-family:Inter,system-ui,sans-serif;color:#0E1733;background:' + STAR + ',radial-gradient(60% 45% at 15% 0%,#2a5bf0 0,transparent 70%),radial-gradient(50% 45% at 100% 100%,#1d7fd6 0,transparent 70%),#06123a;-webkit-tap-highlight-color:transparent}' +
-    '#sfSv *{box-sizing:border-box}' +
+    '#sfSv *{box-sizing:border-box}#sfSv .sv-pnote{margin:8px 2px 0;font-size:13px;line-height:1.5;color:#42506f}' +
     '#sfSv .sv-col{width:100%;max-width:600px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:18px 16px 0}' +
     '#sfSv .sv-top{display:flex;align-items:center;justify-content:space-between;color:#fff;gap:12px}' +
     '#sfSv .sv-brand{display:flex;align-items:center;gap:9px;font:800 18px "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.2px}#sfSv .sv-brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(180deg,#FFE07A,#F6B93B);color:#3B2A00;display:grid;place-items:center;font-style:normal;font-size:16px;box-shadow:0 6px 16px -6px #F6B93B}' +
@@ -90,11 +90,12 @@
   }
   function close(){ if (root) root.remove(); root = null; document.body.classList.remove('sf-noscroll'); if (window.__sfReloadLater) { window.__sfReloadLater = 0; setTimeout(function(){ location.reload(); }, 300); } }
   var N = STEPS.length;
+  function ownMail(v){ try { return String(v || '').trim().toLowerCase() === String(sfAccount.email() || '').toLowerCase(); } catch (e) { return false; } }
   function emailOk(v){ return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(v || '').trim()); }
   function today(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function ok(){
     var s = A.step;
-    if (s === 0) return A.name.trim().length >= 2 && A.adult != null && A.agree && (A.adult || (A.pn.trim().length >= 2 && emailOk(A.pe)));
+    if (s === 0) return A.name.trim().length >= 2 && A.adult != null && A.agree && (A.adult || (A.pn.trim().length >= 2 && emailOk(A.pe) && !ownMail(A.pe)));
     if (s === 1) return !!(A.board && A.cls);
     if (s === 2) { var t = $('#svAdd', root); return A.subs.length > 0 || !!(t && t.value.trim()); }
     return true;
@@ -117,8 +118,8 @@
     if (s === 0) return why('Your name lets your lessons talk to you. Your age tells us if a parent needs to agree, which the law asks for anyone under 18.') + '<div class="sv-fld"><label class="sv-lb" for="svName">Your first name</label><input type="text" id="svName" maxlength="40" autocomplete="given-name" placeholder="e.g. Sam" value="' + esc(A.name) + '"></div>' +
       '<div class="sv-fld"><span class="sv-lb">I am a</span><div class="sv-tiles">' + [['student', '🎒', 'Student'], ['parent', '👪', 'Parent'], ['teacher', '🧑‍🏫', 'Teacher']].map(function(x){ return '<button type="button" class="sv-tile' + (A.role === x[0] ? ' sv-on' : '') + '" data-k="role" data-v="' + x[0] + '"><span>' + x[1] + '</span>' + x[2] + '</button>'; }).join('') + '</div></div>' +
       '<div class="sv-fld"><span class="sv-lb">How old are you?</span><div class="sv-tiles sv-two">' + [['adult', '🧑', '18 or older'], ['child', '🧒', 'Under 18']].map(function(x){ var on = (A.adult === true && x[0] === 'adult') || (A.adult === false && x[0] === 'child'); return '<button type="button" class="sv-tile sv-flat' + (on ? ' sv-on' : '') + '" data-k="age" data-v="' + x[0] + '"><span>' + x[1] + '</span>' + x[2] + '</button>'; }).join('') + '</div>' +
-      (A.adult === false ? '<div class="sv-two-in"><input type="text" id="svPn" maxlength="80" placeholder="Parent’s name" value="' + esc(A.pn) + '"><input type="email" id="svPe" maxlength="254" placeholder="Parent’s email" value="' + esc(A.pe) + '"></div>' : '') +
-      (A.adult != null ? '<label class="sv-tick"><input type="checkbox" id="svOk"' + (A.agree ? ' checked' : '') + '><span>' + (A.adult ? 'I agree to the <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>.' : 'My parent or guardian agrees to the <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>.') + '</span></label>' : '') + '</div>';
+      (A.adult === false ? '<div class="sv-two-in"><input type="text" id="svPn" maxlength="80" placeholder="Parent’s name" value="' + esc(A.pn) + '"><input type="email" id="svPe" maxlength="254" placeholder="Parent’s email" value="' + esc(A.pe) + '"></div><p class="sv-pnote">We email them a link. The AI can read your questions and photos after they press Allow. Use their email, not yours.</p>' : '') +
+      (A.adult != null ? '<label class="sv-tick"><input type="checkbox" id="svOk"' + (A.agree ? ' checked' : '') + '><span>' + (A.adult ? 'I agree to the <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>.' : 'My parent or guardian knows I am joining and agrees to the <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>.') + '</span></label>' : '') + '</div>';
     if (s === 1) return why('Every board and class teaches different topics. This lets lessons, quizzes and practice papers match the ones you’ll sit.') + '<div class="sv-fld"><span class="sv-lb">Board</span><div class="sv-tiles">' + BOARDS.map(function(x){ return '<button type="button" class="sv-tile' + (A.board === x[0] ? ' sv-on' : '') + '" data-k="board" data-v="' + esc(x[0]) + '"><span>' + x[1] + '</span>' + esc(x[0]) + '</button>'; }).join('') + '</div></div>' +
       (A.board ? '<div class="sv-fld"><span class="sv-lb">Class</span><div class="sv-chips">' + classes(A.board).map(function(x){ return '<button type="button" data-k="cls" data-v="' + esc(x) + '" class="' + (A.cls === x ? 'sv-on' : '') + '">' + esc(x) + '</button>'; }).join('') + '</div></div>' : '');
     if (s === 2) { var sug = subjectsFor(A.board), all = sug.concat(A.subs.filter(function(x){ return sug.indexOf(x) < 0; }));
@@ -232,9 +233,18 @@
   function next(){
     if (A.step === 2) takeSub(); // a subject that was typed but not added with the button still counts
     if (!ok()) return;
+    if (A.step === 0 && !A.preview) sendConsent(); // the parent's email goes out straight away
     if (A.step < N - 1) { A.step++; draw(); return; }
     if (A.preview) { dropState(); close(); try { (window.sfNotify || window.toast)('Preview finished. Nothing was saved.'); } catch (e) {} return; }
     save(); dropState(); close();
+  }
+  var sentC = null;
+  function sendConsent(){
+    var c = { adult: A.adult, version: '2027-01', childName: A.name.trim().split(' ')[0] }; if (!A.adult) { c.parentName = A.pn.trim(); c.parentEmail = A.pe.trim(); }
+    var k = JSON.stringify(c); if (sentC && sentC.k === k) return sentC.c; c.at = Date.now(); sentC = { k: k, c: c };
+    try { localStorage.setItem('sf-consent-v1', JSON.stringify(c)); } catch (e) {}
+    try { if (window.sfAccount && sfAccount.signedIn && sfAccount.signedIn()) { var h = { 'Content-Type': 'application/json' }, t = tok(); if (t) h.Authorization = 'Bearer ' + t; fetch('/api/account', { method: 'POST', headers: h, credentials: 'include', body: JSON.stringify({ action: 'consent', consent: c }) }).then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok) { try { localStorage.setItem('sf-consent-sent', String(c.at)); } catch (e) {} if (window.sfParent) sfParent.set(j.consent); } }).catch(function(){}); } } catch (e) {}
+    return c;
   }
   function save(){
     var d = window.data; if (!d) return;
@@ -244,10 +254,8 @@
     subs.forEach(function(s){ var L = A.topics[s] || []; if (!L.length) return; var c = d.exCh[s] = d.exCh[s] || { list: [], done: {} }; c.list = L.slice(); c.src = 'survey'; c.done = c.done || {}; });
     d.exams = d.exams || [];
     subs.forEach(function(s){ var dt = A.exams[s]; if (!dt) return; if (d.exams.some(function(e){ return e.subject === s && e.date === dt; })) return; d.exams.push({ id: (window.uid ? uid() : 'ex' + Date.now() + Math.random().toString(36).slice(2, 6)), subject: s, date: dt, name: s + ' exam', weak: 3 }); });
-    var consent = { adult: A.adult, version: '2026-11', at: Date.now() }; if (!A.adult) { consent.parentName = A.pn.trim(); consent.parentEmail = A.pe.trim(); }
-    try { localStorage.setItem('sf-consent-v1', JSON.stringify(consent)); } catch (e) {}
-    d.profile.consent = { adult: A.adult, version: '2026-11', at: consent.at };
-    try { if (window.sfAccount && sfAccount.signedIn && sfAccount.signedIn()) { var h = { 'Content-Type': 'application/json' }, t = tok(); if (t) h.Authorization = 'Bearer ' + t; fetch('/api/account', { method: 'POST', headers: h, credentials: 'include', body: JSON.stringify({ action: 'consent', consent: consent }) }).catch(function(){}); } } catch (e) {}
+    var consent = sendConsent();
+    d.profile.consent = { adult: A.adult, version: '2027-01', at: consent.at };
     try { persist(); } catch (e) {}
     try { renderAll(); } catch (e) {}
     try { window.sfTrack && sfTrack('survey_done'); } catch (e) {}
