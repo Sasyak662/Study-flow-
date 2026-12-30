@@ -11,7 +11,7 @@ const clean = t => String(t == null ? '' : t)
   .replace(/\\(?:d|t)?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (m, a, b) => (/^[\w.]+$/.test(a) ? a : '(' + a + ')') + '/' + (/^[\w.]+$/.test(b) ? b : '(' + b + ')'))
   .replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)').replace(/\\(?:text|mathrm|mathbf)\s*\{([^{}]*)\}/g, '$1')
   .replace(/\\times/g, '×').replace(/\\div/g, '÷').replace(/\\cdot/g, '·').replace(/\\pi/g, 'π').replace(/\\theta/g, 'θ').replace(/\\leq?/g, '≤').replace(/\\geq?/g, '≥').replace(/\\neq/g, '≠').replace(/\\(?:rightarrow|to)\b/g, '→').replace(/\\circ/g, '°')
-  .replace(/\\[()[\]]/g, '').replace(/\$([^$]*[\\^_=][^$]*)\$/g, '$1').replace(/\^\{?2\}?(?!\d)/g, '²').replace(/\^\{?3\}?(?!\d)/g, '³').replace(/\*\*/g, '');
+  .replace(/\\[()[\]]/g, '').replace(/\$([^$]*[\\^_=][^$]*)\$/g, '$1').replace(/\^\{?2\}?(?!\d)/g, '²').replace(/\^\{?3\}?(?!\d)/g, '³').replace(/(^|[\s("'“:])\*\*(?=\S)([^*\n]+?)\*\*(?![\w(])/g, '$1$2'); // bold signs only: 2**3 in a Python question must stay
 
 // Reads the AI's reply even when it was cut off or has a stray backslash: every complete {...} item is kept.
 function items(text, name) {
@@ -40,6 +40,8 @@ function loose(text) {
   return null;
 }
 const same = x => String(x || '').toLowerCase().replace(/[\s.,;:!?'"“”‘’।]+/g, '');
+// the AI arguing with itself in the explanation ("wait, let me check"): the marked answer is usually wrong
+const DOUBT = /\bwait\b[,: ]+(let|that|3|no|i)\b|\blet(?:'|’)?s? (?:me |us )?(?:re-?)(?:calculate|check|evaluate)|\blet me (?:re)?check|is incorrect wait|\boption index\b/i;
 function question(q) {
   if (!q || typeof q !== 'object') return null;
   const text = clip(clean(q.q || q.question || q.text), 300);
@@ -56,7 +58,9 @@ function question(q) {
   if (!Number.isInteger(c) || c < 0 || c > 3) return null;
   const right = opts[c], fixed = opts.some(o => /\b(all|none|both|neither) of\b|\b[A-D] and [A-D]\b/i.test(o));
   if (!fixed) for (let i = 3; i > 0; i--) { const j = crypto.randomInt(i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; }
-  return { q: text, options: opts, correct: opts.indexOf(right), why: clip(clean(q.why || q.explanation), 300) };
+  const why = clip(clean(q.why || q.explanation), 300);
+  if (DOUBT.test(why)) return null;
+  return { q: text, options: opts, correct: opts.indexOf(right), why: twoAlpha(why) ? '' : why };
 }
 const card = c => { const f = clip(clean(c && (c.front || c.q)), 200), b = clip(clean(c && (c.back || c.a)), 400); return f && b && f !== b ? { f, b } : null; };
 
@@ -186,4 +190,4 @@ async function starter(req, res, body, ctx) {
     return done(200, out);
   } catch (e) { console.error('starter failed', e.message); return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' }); }
 }
-module.exports = { secondLook, langName, wrongFor, loose, chapterKey, foreign, fullName, inScript, scriptOf, starter, items, question, card };
+module.exports = { DOUBT, secondLook, langName, wrongFor, loose, chapterKey, foreign, fullName, inScript, scriptOf, starter, items, question, card };

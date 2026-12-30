@@ -46,6 +46,7 @@ module.exports = async b => {
       out.push(ok ? 'ok' : 'not found');
     } return { out };
   }
+  if (b.op === 'judge') { const j = await ask(MODEL, 'Lesson: ' + b.t2 + '\n\n' + b.list.map((m, i) => i + ') Lesson says: "' + m.says + '"\nSuggested: "' + m.right + '"\nReason: ' + m.why).join('\n\n'), Object.assign({ think: 'medium', system: 'A very strict checker listed sentences in a simple school lesson. The lesson is for complete beginners (about class 5 to 12, mostly India), so simple words, "usually" left out, and normal school-book simplifications are FINE and must stay. Pick ONLY the ones where the lesson sentence teaches something false that would make a student give a WRONG answer in a school exam, uses the wrong technical word, has a wrong calculation, a spelling mistake, or a wrong rule AND the suggested words are true, equally simple and fit in the same place. If the school book itself teaches the lesson sentence, do not pick it. Return ONLY JSON: {"real":[numbers]}' }, O)); return { real: j && j.real }; }
   if (b.op === 'plus') { const e = String(b.email || ''); if (!/^lunacheck\d+@studystarx\.test$/.test(e)) return { s: 400 }; const u = await S.getJSON(S.userKey(e)); if (!u) return { s: 404 }; u.plusUntil = Date.now() + 1800000; await S.setJSON(S.userKey(e), u); return { ok: 1 }; }
   return { s: 400 };
 };

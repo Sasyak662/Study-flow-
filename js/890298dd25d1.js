@@ -33,9 +33,9 @@
   function card() {
     var c = document.getElementById('sfPar'), top = document.documentElement.classList.contains('lap') && document.querySelector('#lapLobby .lb-top'), pg = top ? top.parentNode : document.getElementById('sxHome'), at = top ? top.nextElementSibling : pg && pg.firstElementChild; if (at === c && c) at = c.nextElementSibling; if (!pg) return;
     if (!waiting()) { if (c) c.remove(); return; }
-    var key = (st.parentNo ? 'n' : 'w') + st.parent; if (c && c.dataset.k === key && c.parentNode === pg && (top ? top.nextElementSibling : pg.firstElementChild) === c) return;
+    var key = (st.parentNo ? 'n' : st.sent ? 'w' : 'u') + st.parent; if (c && c.dataset.k === key && c.parentNode === pg && (top ? top.nextElementSibling : pg.firstElementChild) === c) return;
     if (!c) { c = document.createElement('section'); c.id = 'sfPar'; } c.dataset.k = key;
-    c.innerHTML = '<span class="sfp-s">' + STAR + '</span><h3>' + (st.parentNo ? 'Your AI helper is off' : 'Nearly there! Just one yes left') + '</h3><p>' + (st.parentNo ? 'Your parent chose “Do not allow”. Everything else is still here for you.' : 'We sent a short email to <b>' + E(st.parent) + '</b>. When they press Allow, your AI helper starts.') + '</p><button type="button">' + (st.parentNo ? 'What can I use?' : 'See how it’s going') + '</button>';
+    c.innerHTML = '<span class="sfp-s">' + STAR + '</span><h3>' + (st.parentNo ? 'Your AI helper is off' : 'Nearly there! Just one yes left') + '</h3><p>' + (st.parentNo ? 'Your parent chose “Do not allow”. Everything else is still here for you.' : (st.sent ? 'We sent a short email to <b>' + E(st.parent) + '</b>. When they press Allow, your AI helper starts.' : 'Our email to <b>' + E(st.parent) + '</b> has not gone out yet. Open this and press “Send it again”.')) + '</p><button type="button">' + (st.parentNo ? 'What can I use?' : 'See how it’s going') + '</button>';
     c.querySelector('button').onclick = function () { win(); };
     pg.insertBefore(c, at);
   }
@@ -44,7 +44,7 @@
     if (open_ || !st) return; var no = !!st.parentNo, o = open_ = document.createElement('div'); o.className = 'lg-ov sfp par-ov';
     var nm = E(first());
     o.innerHTML = '<div class="lg-sh" role="dialog" aria-modal="true" aria-label="Parent’s permission">' + (no ? hero('Your AI helper is off', 'Your parent chose “Do not allow”.') : hero('Nearly there' + (nm ? ', ' + nm : '') + '!', 'This is the last step. Thanks for waiting with us.')) + '<div class="sfp-b">' +
-      (no ? '<p>That’s okay. If they change their mind, they can open the link in our email again and press Allow.</p>' : path(2) + '<p>We sent a short email to <b>' + E(st.parent) + '</b>. Ask them to open it and press one button. If they can’t find it, check spam.</p>') +
+      (no ? '<p>That’s okay. If they change their mind, they can open the link in our email again and press Allow.</p>' : path(2) + (st.sent ? '<p>We sent a short email to <b>' + E(st.parent) + '</b>. Ask them to open it and press one button. If they can’t find it, check spam.</p>' : '<p>Our email to <b>' + E(st.parent) + '</b> has not gone out yet. Check the address, then press “Send it again”.</p>')) +
       '<p><b>You can use these now:</b> lessons, ready-made quizzes, flashcards, notes and StudyQuest.</p>' +
       (no ? '' : '<div class="lg-two"><button type="button" class="lg-btn alt" data-p="ag">Send it again</button><button type="button" class="lg-btn alt" data-p="ch">Change email</button></div><div data-p="box" hidden><label class="lg-f"><span>Your parent or guardian’s name</span><input data-p="pn" maxlength="60" autocomplete="off"></label><label class="lg-f"><span>Their email</span><input data-p="pe" type="email" maxlength="254" autocomplete="off"></label><button type="button" class="lg-btn" data-p="sv">Send to this email</button></div>') +
       '<p class="lg-err" role="alert" data-p="m"></p><button type="button" class="lg-btn" data-p="x">Keep studying</button></div></div>';

@@ -7,7 +7,7 @@
 // Error    (4xx/5xx, JSON):      { error }
 
 const S = require('./_store.js');
-const { starter, secondLook, fullName, items, loose, scriptOf, foreign, langName } = require('./_starter.js');
+const { DOUBT, starter, secondLook, fullName, items, loose, scriptOf, foreign, langName } = require('./_starter.js');
 const ask = require('./_ask.js');
 const lessonOf0 = require('./_lesson.js');
 const { gfetch, readSse } = require('./_gemini.js');
@@ -160,7 +160,7 @@ function poolItem(q) {
   const opts = Array.isArray(q.options) ? q.options.map(o => String(o || '').trim()) : [];
   const c = Number(q.correct != null ? q.correct : q.correctIndex);
   if (!text || opts.length !== 4 || opts.some(o => !o) || !(c >= 0 && c < 4)) return null;
-  if (badQ(text, opts)) return null;
+  if (badQ(text, opts) || DOUBT.test(String(q.why || q.explanation || ''))) return null;
   return { q: text.slice(0, 300), options: opts.map(o => o.slice(0, 160)), correct: c, why: String(q.why || q.explanation || '').slice(0, 300), topic: String(q.topic || '').slice(0, 60), pic: String(q.pic || '').slice(0, 80) };
 }
 async function poolGet(req, res) {

@@ -15,7 +15,7 @@ function gate(email, u) {
   const c = u.consent;
   if (!c || !c.agreed || c.version !== VERSION) return { agree: true, error: 'Please answer the short “Before you continue” question first. Then the AI works.' };
   if (c.adult || c.parentOk) return null;
-  return { parent: true, error: c.parentNo ? 'Your parent or guardian has not allowed the AI. Everything else in StudyStarX still works.' : 'Your parent or guardian needs to say yes first. We sent them a short email, so you’re nearly there. Everything else in StudyStarX works now.' };
+  return { parent: true, error: c.parentNo ? 'Your parent or guardian has not allowed the AI. Everything else in StudyStarX still works.' : c.sentAt ? 'Your parent or guardian needs to say yes first. We sent them a short email, so you’re nearly there. Everything else in StudyStarX works now.' : 'Our email to your parent or guardian has not been sent yet. Check their email address and press “Send it again”. Everything else in StudyStarX works now.' };
 }
 const count = async (k, max, ttl) => { const n = Number(await S.cmd('INCR', k)) || 0; if (n === 1) await S.cmd('EXPIRE', k, ttl); return n <= max; };
 // The email itself: the app's blue, its gold star and one button. Tables and inline styles, because Gmail and Outlook drop everything else.
