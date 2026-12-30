@@ -1,6 +1,7 @@
 // GPT-6 Luna (OpenAI) through Vercel's AI Gateway: the AI for every student, Free and Plus.
 // Questions arrive in the shape the rest of the app already uses, are sent to Luna, and the answers go back in that same shape.
 // Every question is sent with "zero data retention": the AI company may not keep what a student sends or train on it.
+// OpenAI itself answers first (about twice as fast as the others, same price); Microsoft only when OpenAI cannot.
 // No key is stored: Vercel gives this project its own short-lived pass with each request.
 const S = require('./_store.js');
 const MODEL = (process.env.LUNA_MODEL || 'openai/gpt-6-luna').trim();
@@ -27,7 +28,7 @@ function convert(init, sse) {
   }
   const effort = EFFORT[(g.thinkingConfig || {}).thinkingLevel] || 'low';
   // its thinking counts towards the length limit, so the answer gets extra room
-  const out = { model: MODEL, messages, max_tokens: (Number(g.maxOutputTokens) || 4000) + (effort === 'low' ? 3000 : 8000), reasoning: { effort }, providerOptions: { gateway: { zeroDataRetention: true } } };
+  const out = { model: MODEL, messages, max_tokens: (Number(g.maxOutputTokens) || 4000) + (effort === 'low' ? 3000 : 8000), reasoning: { effort }, providerOptions: { gateway: { zeroDataRetention: true, order: ['openai', 'azure'], only: ['openai', 'azure'] } } };
   if (sse) { out.stream = true; out.stream_options = { include_usage: true }; }
   return out;
 }
