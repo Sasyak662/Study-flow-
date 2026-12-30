@@ -213,6 +213,31 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .wbPlay .eq i{width:3px;height:5px;border-radius:2px;background:var(--gold)}
 .wbPlay.on .eq i{animation:eq .9s ease-in-out infinite}.wbPlay.on .eq i:nth-child(2){animation-delay:.15s}.wbPlay.on .eq i:nth-child(3){animation-delay:.3s}
 @keyframes eq{0%,100%{height:4px}50%{height:14px}}
+
+/* the same starry look as the sign-up and the first questions */
+body{background:#0b2c86}
+.phone,.dk,#s1,#game,#res,#home{background:linear-gradient(#081c63,#1746c9 55%,#3a83ff)}
+.phone::before,.dk::before,#s1::before,#res::before,#home::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 210' preserveAspectRatio='none'%3E%3Cpath fill='%231a52d8' d='M0 70C160 10 300 40 480 66S800 10 1000 50V210H0z'/%3E%3Cpath fill='%230b2c86' d='M0 130C200 80 380 120 560 112S860 90 1000 116V210H0z'/%3E%3C/svg%3E") bottom/100% 190px no-repeat,radial-gradient(1.4px 1.4px at 6% 14%,#fffc,transparent),radial-gradient(1.2px 1.2px at 94% 9%,#fffc,transparent),radial-gradient(1.2px 1.2px at 3% 44%,#fff9,transparent),radial-gradient(1.4px 1.4px at 97% 38%,#fff9,transparent),radial-gradient(1.3px 1.3px at 18% 62%,#fff9,transparent),radial-gradient(1.3px 1.3px at 80% 66%,#fff9,transparent)}
+.dk::after{content:"";position:absolute;left:50%;bottom:24px;width:min(170px,24vh);aspect-ratio:1;translate:-50% 0;pointer-events:none;background:url(/email-books.png) center/contain no-repeat}
+.scr>*{position:relative;z-index:1}#plan::after,#build::after{display:none}
+.scr{padding-left:max(16px,calc((100% - 470px)/2));padding-right:max(16px,calc((100% - 470px)/2))}
+.btn{background:#ffc83d;color:#2e2100;border-radius:20px;border-bottom:6px solid #d18f00;box-shadow:none;font-size:19px}
+.btn:active{transform:translateY(3px);border-bottom-width:3px;margin-bottom:3px}
+.btn.alt{background:#fff;color:#0d1b3d;border-color:#b7c9f5;font-size:17px}
+.svtop{padding-right:74px;min-height:46px}.svtop .x{width:46px;height:46px;border-radius:15px;background:#ffffff26}
+.bar{height:15px;background:#ffffff33}.bar i{background:linear-gradient(#ffdf7a 45%,#ffc83d 46%)}.svn{display:none}
+.svb{padding-top:22px}.svb h2{font-size:clamp(27px,7.4vw,33px);line-height:1.13;text-align:center;font-weight:800;text-wrap:balance}.svb .sub{text-align:center;color:#dfe8ff;font-size:16px;max-width:23em;margin-inline:auto;text-wrap:balance}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.op,.opts.grid .op{flex-direction:column;justify-content:center;gap:5px;min-height:104px;padding:10px 6px;text-align:center;font-size:16px;line-height:1.2;font-weight:800;background:#fff;color:#0d1b3d;border:0;border-bottom:6px solid #b7c9f5;border-radius:18px}
+.op .em{font-size:32px;width:auto;line-height:1.1}.op.on,.opts.grid .op.on{background:#ffc83d;border-color:#d18f00;color:#2e2100}
+.svb .btn{margin-top:18px}.ring .tr{stroke:#ffffff33}.ring .fg{stroke:#ffc83d}.steps li{color:#ffffffc0}.steps li i{border-color:#ffffff70}
+.ph{text-align:center;font-size:clamp(27px,7.4vw,33px)}.psub{text-align:center;color:#dfe8ff;font-size:16px}
+.pc,.pc.hi{background:#fff;color:#0d1b3d;border:0;border-bottom:6px solid #b7c9f5}.pc span{color:#5b6785;font-size:13.5px}.pc.hi{background:#fff3cc;border-color:#e8a90c}.pc.hi b{color:#4a3500}
+.done p,.res p,.ghead p,.insight p{color:#dfe8ff}.gc .bk{background:radial-gradient(circle at 50% 30%,#ffffff59,transparent 55%),linear-gradient(160deg,#5b93ff,#1d4ed8 70%,#12348f)}
+.odds span{background:#ffffff26;color:#fff}
+#skipX{min-height:46px;border-radius:15px!important;background:#ffffff26!important;color:#fff!important;font-weight:700!important;font-size:15px!important}
+@media(max-height:700px){.dk::after{width:110px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#ffcf4d"/><stop offset="1" stop-color="#e09a1a"/></linearGradient></defs>
 <symbol id="st" viewBox="0 0 24 24"><path d="M12 1.5c.7 5.3 2.8 8 9.5 10.5-6.7 2.5-8.8 5.2-9.5 10.5-.7-5.3-2.8-8-9.5-10.5C9.2 9.5 11.3 6.8 12 1.5z"/></symbol></svg>

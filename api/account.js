@@ -23,7 +23,11 @@ const unpacked = d => { if (!d || !d.gz) return d; const { gz, ...o } = d; retur
 const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? no(e) : ok(k.toString('hex')))));
 const safeEq = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const newCode = () => crypto.randomBytes(8).toString('hex').toUpperCase().replace(/(.{4})(?=.)/g, '$1-');
-const cleanEmail = e => String(e || '').trim().toLowerCase();
+// Children without an email sign up with a username. Inside StudyStarX their account is kept under username@user.studystarx.app, an address that nobody can receive mail on.
+const NAMES = '@user.studystarx.app', isName = e => e.endsWith(NAMES), shown = e => isName(e) ? e.slice(0, -NAMES.length) : e;
+const cleanName = n => { const v = String(n || '').trim().toLowerCase(); return /^[a-z0-9_]{4,20}$/.test(v) && /[a-z]/.test(v) ? v : ''; };
+const KEPT = /^(admin|owner|support|help|staff|official|parent|teacher|system|root|moderator)\d*$|studystar/;
+const cleanEmail = e => { const v = String(e || '').trim().toLowerCase(); return v.includes('@') ? v : cleanName(v) ? v + NAMES : v; };
 const GOOGLE_ID = () => String(process.env.GOOGLE_CLIENT_ID || '').trim();
 // Checks a Google sign-in token with Google itself, so nobody can pretend to own an email address.
 async function verifyGoogle(cred) {
@@ -39,7 +43,7 @@ async function verifyGoogle(cred) {
 // Email sign-up codes. A 6-digit code is emailed before an account is made, so made-up emails can't sign up.
 // Sending uses Resend (RESEND_API_KEY + RESET_FROM) or a Gmail account (GMAIL_USER + GMAIL_APP_PASSWORD), set in Vercel.
 // Test addresses ending in @studystarx.test receive no email: their code is shown on screen, for testing new accounts.
-const TEST_DOMAIN = '@studystarx.test';
+const TEST_DOMAIN = '@studystarx.test', TESTING = process.env.VERCEL_ENV !== 'production';
 const isTest = e => e.endsWith(TEST_DOMAIN);
 const mailOn = () => !!((String(process.env.RESEND_API_KEY || '').trim() && String(process.env.RESET_FROM || '').trim()) || (String(process.env.GMAIL_USER || '').trim() && String(process.env.GMAIL_APP_PASSWORD || '').trim()));
 async function sendMail(to, subject, html, plain) {
@@ -66,7 +70,8 @@ async function sendMail(to, subject, html, plain) {
 const MAILFULL = 'We have sent all the email codes we can today. Use “Continue with Google”, or try again tomorrow.';
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
-const Parent = require('./_parent.js'), MAIL = { sendMail, validEmail, isTest };
+const Parent = require('./_parent.js'), Letters = require('./_letters.js'), mailCheck = require('./_mailcheck.js'), MAIL = { sendMail, validEmail, isTest, isName, mailCheck };
+const IMG = 'https://studystarx.app/', esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function me(email, u) {
   if (u.pend && u.pend.length) { try { await require('./plus.js').settlePending(email, u); } catch (e) { console.error('pending', e && e.message); } }
   try { await S.grantYear(u, email); } catch (e) {}
@@ -74,7 +79,7 @@ async function me(email, u) {
   const usage = Number(await S.cmd('GET', 'sf:usage:' + email + ':' + S.today())) || 0;
   const meta = await S.getJSON('sf:datameta:' + email);
   const plan = S.isPlus(u) ? 'plus' : 'free';
-  return { email, plan, ...(S.isLifetime(email) ? { owner: true } : {}), plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, cloud: meta || null, consent: Parent.view(u), hasPw: !!u.hash, recovery: u.recEmail ? { email: u.recEmail, ok: !!u.recOk } : null, mail: mailOn() };
+  return { email, ...(isName(email) ? { user: shown(email) } : {}), plan, ...(S.isLifetime(email) ? { owner: true } : {}), plusUntil: u.plusUntil || null, usage, limit: S.planLimit(u, email), yearly: S.isYearly(u, email), credits, cloud: meta || null, consent: Parent.view(u), hasPw: !!u.hash, recovery: u.recEmail ? { email: u.recEmail, ok: !!u.recOk } : null, mail: mailOn() };
 }
 async function tooManyFails(email, ip) {
   const k = 'sf:fail:' + email + ':' + ip;
@@ -172,6 +177,7 @@ async function ownerStats() {
   return out;
 }
 
+const siteHost = req => /^[a-z0-9.-]+(:\d+)?$/i.test(String(req.headers.host || '')) && /(^|\.)studystarx\.app$|\.vercel\.app$|^(localhost|127\.0\.0\.1)/.test(String(req.headers.host).replace(/:\d+$/, '')) ? req.headers.host : 'studystarx.app';
 module.exports = async function handler(req, res) {
   if (req.method === 'GET') return S.send(res, 200, { configured: S.configured(), google: S.configured() ? GOOGLE_ID() : '', emailReset: mailOn(), support: String(process.env.SUPPORT_EMAIL || process.env.GMAIL_USER || '').trim().slice(0, 120) });
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return S.send(res, 405, { error: 'Method not allowed.' }); }
@@ -233,7 +239,7 @@ module.exports = async function handler(req, res) {
     if (action === 'parent') {
       const pk = 'sf:parentip:' + ip, pn = Number(await S.cmd('INCR', pk)) || 0; if (pn === 1) await S.cmd('EXPIRE', pk, 900);
       if (pn > NET.codes) return S.send(res, 429, { error: 'Too many tries from this network. Wait 15 minutes and try again.' });
-      const r = await Parent.page(body); return S.send(res, r.error ? 404 : 200, r);
+      const r = await Parent.page(body, MAIL); return S.send(res, r.error ? 404 : 200, r);
     }
     if (action === 'aireport') {
       const rk = 'sf:airrate:' + ip; const rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
@@ -288,8 +294,11 @@ module.exports = async function handler(req, res) {
       if (u) {
         const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
         await S.cmd('SET', 'sf:rcode:' + email, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0 }), 'EX', 600);
-        const html = '<p>Your StudyStarX recovery code is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>Type it in StudyStarX to choose a new password. It works once, for 10 minutes. Never share it: StudyStarX will not ask you for it. If you did not ask for this, you can ignore this email.</p>';
-        for (const to of [email].concat(u.recEmail && u.recOk ? [u.recEmail] : [])) { if (isTest(to)) continue; try { await sendMail(to, 'Your StudyStarX code: ' + code, html); } catch (e) { console.error('reset mail', e && e.message); } }
+        const L = Letters.reset({ user: esc(shown(email)), code, host: 'studystarx.app', img: IMG }), first = isName(email) ? (u.consent && u.consent.parentEmail ? [u.consent.parentEmail] : []) : [email]; // no email of their own: the parent gets the code
+        const text = 'Someone asked for a new password for ' + shown(email) + ' in StudyStarX.\n\nYour code: ' + code + '\n\nType it in StudyStarX to choose a new password. It works for 10 minutes. Do not share it with anyone else: we will never ask you for it.\n\nDid not ask for this? Ignore this email and the password stays the same.';
+        const to = [...new Set(first.concat(u.recEmail && u.recOk ? [u.recEmail] : []))]; let test = null;
+        for (const x of to) { if (isTest(x)) { if (TESTING) test = code; continue; } try { await sendMail(x, L.subject, L.html, text); } catch (e) { console.error('reset mail', e && e.message); } }
+        if (test) return S.send(res, 200, { ok: true, sent: true, testCode: test });
       }
       return S.send(res, 200, { ok: true, sent: true }); // the same answer whether or not the account exists
     }
@@ -314,6 +323,7 @@ module.exports = async function handler(req, res) {
     // also ones made with Google (both prove the same thing: this person owns the email address).
     if (action === 'code_request' || action === 'code_login') {
       const email = cleanEmail(body.email);
+      if (isName(email)) return S.send(res, 400, { error: 'That is a username. Log in with your password, or press “I forgot my password”.' });
       if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
       if (!isTest(email) && !mailOn()) return S.send(res, 503, { error: 'Codes by email are not switched on yet.' });
       if (Number(await S.cmd('GET', 'sf:ipfail:' + ip)) >= NET.wrong) return S.send(res, 429, { error: 'Too many attempts from this network. Wait 15 minutes and try again.' });
@@ -351,9 +361,30 @@ module.exports = async function handler(req, res) {
       }
       return S.send(res, 200, { token: S.signSession(email), google: !!u.google, ...(await me(email, u)) });
     }
+    // Under 18, no email of their own: a username, a password and one parent's email. The parent gets one email and says yes or no.
+    if (action === 'name_check' || action === 'name_signup') {
+      const n = cleanName(body.username), id = n + NAMES;
+      if (!n) return S.send(res, 400, { error: 'Use 4 to 20 letters or numbers.', field: 'name' });
+      const nk = 'sf:namerate:' + ip, nn = Number(await S.cmd('INCR', nk)) || 0; if (nn === 1) await S.cmd('EXPIRE', nk, 3600);
+      if (nn > NET.codes * 4) return S.send(res, 429, { error: 'Too many tries from this network. Try again in an hour.' });
+      const TAKEN = { error: 'That username is taken. Try another one.', field: 'name' };
+      if (KEPT.test(n) || await S.cmd('EXISTS', S.userKey(id))) return S.send(res, 409, TAKEN);
+      if (action === 'name_check') return S.send(res, 200, { free: true });
+      const pw = String(body.password || ''), pe = String(body.parentEmail || '').trim().toLowerCase();
+      if (pw.length < 8 || pw.length > 200) return S.send(res, 400, { error: 'Use a password of at least 8 characters.', field: 'pass' });
+      if (!validEmail(pe) || isName(pe)) return S.send(res, 400, { error: 'That email doesn’t look right.', field: 'mum' });
+      const bad = await mailCheck(pe); if (bad) return S.send(res, 400, { error: bad, field: 'mum' });
+      const sk = 'sf:signup:' + ip, sn = Number(await S.cmd('INCR', sk)) || 0; if (sn === 1) await S.cmd('EXPIRE', sk, 3600);
+      if (sn > NET.signup) return S.send(res, 429, { error: 'Too many new accounts from this network. Try again in an hour.' });
+      const salt = crypto.randomBytes(16).toString('hex'), u = { salt, hash: await scrypt(pw, salt), created: Date.now(), plusUntil: null };
+      if (!(await S.cmd('SET', S.userKey(id), JSON.stringify(u), 'NX'))) return S.send(res, 409, TAKEN);
+      const r = await Parent.agree(id, u, { adult: false, version: Parent.VERSION, at: Date.now(), parentEmail: pe }, siteHost(req), MAIL);
+      return S.send(res, 200, { token: S.signSession(id), ...(await me(id, u)), ...(r.mailError ? { mailError: r.mailError } : {}), ...(r.testLink ? { testLink: r.testLink } : {}) });
+    }
     if (action === 'signup' || action === 'login' || action === 'recover') {
       const email = cleanEmail(body.email), pw = String(body.password || '');
-      if (!validEmail(email)) return S.send(res, 400, { error: 'Enter a valid email address.' });
+      if (!validEmail(email)) return S.send(res, 400, { error: action === 'login' ? 'Type your username or your email.' : 'Enter a valid email address.' });
+      if (action === 'signup' && isName(email)) return S.send(res, 400, { error: 'Type your own email address.' });
       if (pw.length < 8 || pw.length > 200) return S.send(res, 400, { error: 'Use a password of at least 8 characters.' });
       if (await tooManyFails(email, ip)) return S.send(res, 429, { error: 'Too many attempts. Wait 15 minutes and try again.' });
       // Extra protection: limit failed logins from one internet address across all emails, and limit sign-ups.
@@ -366,6 +397,7 @@ module.exports = async function handler(req, res) {
         if (!isTest(email) && !mailOn()) return S.send(res, 503, { error: 'Creating an account with email is not switched on yet. Use “Continue with Google”.' });
         if (await S.cmd('EXISTS', key)) return S.send(res, 409, { error: 'An account with this email already exists. Log in instead.' });
         if (!given) {
+          const bad = await mailCheck(email); if (bad) return S.send(res, 400, { error: bad });
           const rk = 'sf:vrate:' + email, rn = Number(await S.cmd('INCR', rk)) || 0; if (rn === 1) await S.cmd('EXPIRE', rk, 3600);
           if (rn > 5) return S.send(res, 429, { error: 'Too many codes for this email. Try again in an hour.' });
           const nk = 'sf:lrateip:' + ip, nn = Number(await S.cmd('INCR', nk)) || 0; if (nn === 1) await S.cmd('EXPIRE', nk, 3600);
@@ -395,7 +427,7 @@ module.exports = async function handler(req, res) {
       const u = await S.getJSON(key);
       if (action === 'login') {
         if (u && !u.hash) return S.send(res, 401, { error: 'This account has no password. Press “Email me a code”, or “Continue with Google”.' });
-        if (!u || !safeEq(await scrypt(pw, u.salt), u.hash)) { await noteFail(email, ip); return S.send(res, 401, { error: 'Email or password is incorrect.' }); }
+        if (!u || !safeEq(await scrypt(pw, u.salt), u.hash)) { await noteFail(email, ip); return S.send(res, 401, { error: 'That username, email or password is not right.' }); }
         return S.send(res, 200, { token: S.signSession(email), ...(await me(email, u)) });
       }
       // recover: the one-time recovery code shown at sign-up resets the password
@@ -424,7 +456,7 @@ module.exports = async function handler(req, res) {
     if (u.pwAt && S.sessionAt(req) < u.pwAt) return S.send(res, 401, { error: 'Your password was changed. Please log in again.', signedOut: true });
 
     // Record the student's (or parent's) agreement to the Privacy Policy and Terms. Under 18: the parent gets an email to say yes.
-    const host = /^[a-z0-9.-]+(:\d+)?$/i.test(String(req.headers.host || '')) && /(^|\.)studystarx\.app$|\.vercel\.app$|^(localhost|127\.0\.0\.1)/.test(String(req.headers.host).replace(/:\d+$/, '')) ? req.headers.host : 'studystarx.app';
+    const host = siteHost(req);
     if (action === 'consent') {
       const r = await Parent.agree(email, u, body.consent, host, MAIL);
       return S.send(res, r.error ? 400 : 200, r);
@@ -451,6 +483,7 @@ module.exports = async function handler(req, res) {
       const rec = cleanEmail(body.email);
       if (!validEmail(rec)) return S.send(res, 400, { error: 'Enter a valid email address.' });
       if (rec === email) return S.send(res, 400, { error: 'Use a different email from the one you sign in with.' });
+      const bad = await mailCheck(rec); if (bad) return S.send(res, 400, { error: bad });
       u.recEmail = rec; u.recOk = false;
       await S.setJSON(S.userKey(email), u); await S.cmd('DEL', 'sf:rcode:' + email);
       // Saved but not used for resets until the code sent to it is typed in.
@@ -460,7 +493,8 @@ module.exports = async function handler(req, res) {
       const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), vs = crypto.randomBytes(8).toString('hex');
       await S.cmd('SET', 'sf:rcode:' + email, JSON.stringify({ s: vs, h: await scrypt(code, vs), n: 0, to: rec }), 'EX', 600);
       if (isTest(rec)) return S.send(res, 200, { needCode: true, testCode: code });
-      try { await sendMail(rec, 'Your StudyStarX code: ' + code, '<p>Your code to confirm this recovery email is</p><p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p><p>It works for 10 minutes. If you did not ask for this, you can ignore this email.</p>'); }
+      const L = Letters.recovery({ user: esc(shown(email)), code, host: 'studystarx.app', img: IMG });
+      try { await sendMail(rec, L.subject, L.html, 'Your code to add this recovery email to the StudyStarX account ' + shown(email) + ': ' + code + '\n\nType it in StudyStarX. It works for 10 minutes. Do not share it with anyone else: we will never ask you for it.\n\nDo not know this account? Ignore this email and nothing is added.'); }
       catch (e) { console.error('recovery mail', e && e.message); return S.send(res, 502, { error: e && e.full ? MAILFULL : 'We could not send an email to that address. Check it and try again.' }); }
       return S.send(res, 200, { needCode: true });
     }
@@ -504,7 +538,7 @@ module.exports = async function handler(req, res) {
       do {
         const r = await S.cmd('SCAN', cur, 'COUNT', 500); cur = String(r && r[0] || '0');
         for (const k of (r && r[1] || [])) {
-          if (/^sf:(fail|ipfail|signup|errrate|resetrate|vcode|vrate|rcode|rrate|reset|appcode|fbrate|parentn|parentto|parentip):/.test(k)) continue;
+          if (/^sf:(fail|ipfail|signup|namerate|parentcp|errrate|resetrate|vcode|vrate|rcode|rrate|reset|appcode|fbrate|parentn|parentto|parentip):/.test(k)) continue;
           const ty = String(await S.cmd('TYPE', k));
           if (ty === 'string') out[k] = await S.cmd('GET', k);
           else if (ty === 'hash') out[k] = { hash: await S.cmd('HGETALL', k) };

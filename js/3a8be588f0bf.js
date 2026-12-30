@@ -22,8 +22,7 @@
     '.sfs .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.sfs .chips span{display:inline-flex;align-items:center;gap:6px;background:#EEF3FF;color:#17265C;border-radius:999px;padding:7px 8px 7px 14px;font:700 14px Inter,sans-serif}.sfs .chips span button{border:0;background:#fff;color:#46527A;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:13px}.sfcl{border-top:1px solid #E8ECF5;margin:16px 0 0;padding:16px 0 0}.sfcl b{display:block;font:700 15px Inter,sans-serif;color:#0E1733}.sfcl p{margin:4px 0 12px;font-size:14px;line-height:1.5;color:#5B6688}.sfcl button{border:0;border-radius:13px;min-height:46px;padding:0 18px;background:#EEF3FF;color:#1546D2;font:700 15px Inter,sans-serif;cursor:pointer}' +
     '.sfmv{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:#fff;border:1.5px solid #CFDBFA;border-radius:18px;padding:15px 16px;margin:0 0 14px;font-family:Inter,sans-serif}.sfmv div{flex:1 1 200px}.sfmv b{display:block;font-size:15.5px;color:#0E1733}.sfmv small{display:block;margin-top:2px;font-size:13.5px;color:#5B6688;line-height:1.4}.sfmv button{border:0;border-radius:13px;min-height:44px;padding:0 16px;font:700 14.5px Inter,sans-serif;background:#EEF3FF;color:#1546D2;cursor:pointer}.sfmv button.p{background:#1546D2;color:#fff}' +
     '#page-lost [data-lo=practise]{line-height:1.25;min-height:60px;height:auto!important;padding-top:10px;padding-bottom:11px}#page-lost [data-lo=practise] small{display:block;margin-top:3px;font:600 13px Inter,sans-serif;color:#DCE6FF}#page-lost [data-lo=practise]:disabled{opacity:.85}.cq-sp{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-3px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:sfsR .8s linear infinite}' +
-    '#sfGc{background:#fff;border-radius:20px;padding:18px;margin:14px 0 14px;color:#0E1733;font-family:Inter,sans-serif}#sfGc h3{margin:0 0 10px;font:800 18px "Plus Jakarta Sans",Inter,sans-serif;color:#0E1733}#sfGc p{margin:10px 0 0;font-size:14px;line-height:1.5;color:#46527A}#sfGc label{display:block;margin:16px 0 7px;font:700 13.5px Inter,sans-serif;color:#26324F}#sfGc .gc-n b{font-size:22px;color:#0B5D3B}#sfGc .gc-n.low b{color:#B42318}#sfGc .gc-n span{margin-left:8px;font-size:14px;color:#5B6688}#sfGc .gc-b{height:10px;border-radius:9px;background:#E8ECF5;margin-top:10px;overflow:hidden}#sfGc .gc-b i{display:block;height:100%;border-radius:9px;background:#16A34A}#sfGc .gc-b i.low{background:#DC2626}#sfGc .gc-r{display:flex;gap:10px}#sfGc input{flex:1;min-width:0;border:1.5px solid #DCE2EE;border-radius:13px;padding:12px 14px;font:600 16px Inter,sans-serif;color:#0E1733;background:#fff}#sfGc button{border:0;border-radius:13px;min-height:48px;padding:0 22px;background:#1546D2;color:#fff;font:700 15px Inter,sans-serif;cursor:pointer}#sfGc .gc-m{min-height:20px;margin-top:6px}' +
-    '#sfOb2 .ob2-ph:has(+.none){display:none}';
+    '#sfGc{background:#fff;border-radius:20px;padding:18px;margin:14px 0 14px;color:#0E1733;font-family:Inter,sans-serif}#sfGc h3{margin:0 0 10px;font:800 18px "Plus Jakarta Sans",Inter,sans-serif;color:#0E1733}#sfGc p{margin:10px 0 0;font-size:14px;line-height:1.5;color:#46527A}#sfGc label{display:block;margin:16px 0 7px;font:700 13.5px Inter,sans-serif;color:#26324F}#sfGc .gc-n b{font-size:22px;color:#0B5D3B}#sfGc .gc-n.low b{color:#B42318}#sfGc .gc-n span{margin-left:8px;font-size:14px;color:#5B6688}#sfGc .gc-b{height:10px;border-radius:9px;background:#E8ECF5;margin-top:10px;overflow:hidden}#sfGc .gc-b i{display:block;height:100%;border-radius:9px;background:#16A34A}#sfGc .gc-b i.low{background:#DC2626}#sfGc .gc-r{display:flex;gap:10px}#sfGc input{flex:1;min-width:0;border:1.5px solid #DCE2EE;border-radius:13px;padding:12px 14px;font:600 16px Inter,sans-serif;color:#0E1733;background:#fff}#sfGc button{border:0;border-radius:13px;min-height:48px;padding:0 22px;background:#1546D2;color:#fff;font:700 15px Inter,sans-serif;cursor:pointer}#sfGc .gc-m{min-height:20px;margin-top:6px}';
   document.head.appendChild(css);
   function sheet(html, cls) {
     var o = document.createElement('div'); o.className = 'sfs ' + (cls || ''); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.innerHTML = '<div class="sfs-c">' + html + '</div>';
@@ -166,27 +165,7 @@
     return function () { if (!needState(input.value)) return true; b.hidden = false; b.classList.add('need'); b.scrollIntoView({ block: 'nearest' }); b.querySelector('select').focus(); return false; };
   }
 
-  /* the first survey uses both */
-  var okState = null, sg = null;
-  function hook() {
-    var s = document.getElementById('ob2Syll'); if (s && !s.dataset.sf) { s.dataset.sf = 1; okState = stateBox(s); var gi = document.getElementById('ob2Grade'); if (gi) gi.addEventListener('change', function () { OB.g = gi.value; }); }
-    if (s) { OB.b = s.value; OB.g = (document.getElementById('ob2Grade') || {}).value; }
-    var i = document.getElementById('ob2Sub'); if (i && !i.dataset.sf) {
-      i.dataset.sf = 1; var box = document.createElement('div'); i.closest('.ob2-subin').insertAdjacentElement('afterend', box);
-      sg = suggest(box, i, OB.g || prof().grade || '', OB.b || prof().board || '', function () { return [].map.call(document.querySelectorAll('#ob2Subs .ob2-sub [data-rm]'), function (x) { return (x.getAttribute('aria-label') || '').replace(/^Remove /, ''); }); }, function (n) { i.value = n; force = true; document.getElementById('ob2SubAdd').click(); force = false; i.value = ''; });
-      new MutationObserver(function () { if (sg && !sg.busy()) sg.draw(); }).observe(document.getElementById('ob2Subs'), { childList: true });
-    }
-  }
-  var OB = { g: '', b: '' }, force = false;
-  function guard(e) {
-    if (force || !e.target.closest) return; var next = e.type === 'click' ? e.target.closest('#ob2Next') : e.key === 'Enter' && e.target.closest('#sfOb2') && e.target.id !== 'ob2Sub';
-    var add = e.type === 'click' ? e.target.closest('#ob2SubAdd') : e.key === 'Enter' && e.target.id === 'ob2Sub';
-    var sy = document.getElementById('ob2Syll'), su = document.getElementById('ob2Sub');
-    if (next && sy) { OB.b = sy.value; OB.g = document.getElementById('ob2Grade').value; if (OB.g.trim() && okState && !okState()) { e.preventDefault(); e.stopImmediatePropagation(); } }
-    else if ((next || add) && su && sg && !sg.check()) { e.preventDefault(); e.stopImmediatePropagation(); }
-  }
-  document.addEventListener('click', guard, true); document.addEventListener('keydown', guard, true);
-  new MutationObserver(function () { if (document.getElementById('sfOb2')) hook(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.sfSubs = { usual: usual, near: near, states: STATES };
 
   /* ---------- 4. Moved to a new class ---------- */
   function classSheet() {

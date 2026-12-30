@@ -5,7 +5,7 @@
      and a "Play Find the Star" button for accounts that have not played yet.
    The head marker script sets sf-inst to "new" (no saved data on this device) or "old" (existing install). */
 (function(){
-var W='/js/141b4084edc9.html';
+var W='/js/9b50d3fbd112.html';
 function L(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function tok(){return L('sf-session')||''}
 function api(b){return fetch('/api/plus',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok()},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw j;return j})})}
@@ -13,19 +13,24 @@ function signed(){try{return !!(window.sfAccount&&sfAccount.signedIn()&&tok())}c
 function plus(){try{return !!(window.sfAccount&&sfAccount.isPlus())}catch(e){return false}}
 var isOpen=false,busy=false,info=null,infoAt=0;
 function show(mode){if(isOpen)return;isOpen=true;try{sessionStorage.setItem('sf-wel-seen','1')}catch(e){}var f=document.createElement('iframe');f.id='sfWelF';f.src=W+'#'+mode;f.title='Welcome to StudyStarX';f.setAttribute('allow','autoplay');
- f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#07091a;opacity:0;transition:opacity .35s ease';document.body.appendChild(f);ok=false;clearTimeout(failT);failT=setTimeout(function(){if(!ok)shut()},9000);try{history.pushState({sfWel:1},'')}catch(e){}document.documentElement.classList.add('sf-wel-on')}
+ f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b2c86;opacity:0;transition:opacity .35s ease';document.body.appendChild(f);ok=false;clearTimeout(failT);failT=setTimeout(function(){if(!ok)shut()},9000);try{history.pushState({sfWel:1},'')}catch(e){}document.documentElement.classList.add('sf-wel-on')}
 window.sfWelcome=show;
 var ok=false,failT=0;
-function cover(on){var c=document.getElementById('sfWelCover');if(on){if(c)return;c=document.createElement('div');c.id='sfWelCover';c.style.cssText='position:fixed;inset:0;z-index:2147482999;background:#07091a;opacity:0;transition:opacity .25s ease';document.body.appendChild(c);requestAnimationFrame(function(){c.style.opacity='1'})}else if(c){c.style.opacity='0';setTimeout(function(){c.remove()},300)}}
+function cover(on){var c=document.getElementById('sfWelCover');if(on){if(c)return;c=document.createElement('div');c.id='sfWelCover';c.style.cssText='position:fixed;inset:0;z-index:2147482999;background:#0b2c86;opacity:0;transition:opacity .25s ease';document.body.appendChild(c);requestAnimationFrame(function(){c.style.opacity='1'})}else if(c){c.style.opacity='0';setTimeout(function(){c.remove()},300)}}
 function fadeOut(){var f=document.getElementById('sfWelF');isOpen=false;document.documentElement.classList.remove('sf-wel-on');cover(false);if(!f)return;f.style.opacity='0';f.style.pointerEvents='none';setTimeout(function(){f.remove()},360)}
 function shut(){fadeOut()}
 window.addEventListener('popstate',function(){if(isOpen)shut()});
 window.sfWelCtx={data:function(){try{return data}catch(e){return window.data||{}}},save:function(){try{persist()}catch(e){}},streak:function(){try{return +window.sfStreak()||0}catch(e){return 0}}};
-window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||!e.data.sfWel)return;if(e.data.sfWel==='ready'){ok=true;var g=document.getElementById('sfWelF');if(g)g.style.opacity='1';setTimeout(function(){cover(false)},380);return}if(e.data.sfWel==='gamein'){L('sf-game-tok',tok());return}fadeOut();infoAt=0;
+window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||!e.data.sfWel)return;if(e.data.sfWel==='ready'){ok=true;var g=document.getElementById('sfWelF');if(g)g.style.opacity='1';if(onUp)onUp();setTimeout(function(){cover(false)},380);return}if(e.data.sfWel==='gamein'){L('sf-game-tok',tok());return}fadeOut();infoAt=0;
  if(e.data.sfWel==='premium'){try{go('premium')}catch(x){}}prem(true)});
 function ready(){try{var p=data.profile||{};return !!(p.onboarded&&!document.getElementById('sfOb2')&&!document.getElementById('sfOnb')&&signed()&&document.visibilityState==='visible')}catch(e){return false}}
 function loginGame(){if(busy||isOpen)return;var t=tok();if(!t||!ready())return;var seen=L('sf-game-tok');if(seen===t)return;L('sf-game-tok',t);if(plus())return;if(L('sf-inst')==='new')return;
  busy=true;api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();if(j.canPlay&&!plus())show('game')}).catch(function(){}).then(function(){busy=false})}
+/* the setup hands over to the welcome directly: resolves once the welcome covers the screen (or there is none), so the app never shows for a moment in between */
+var onUp=null;
+window.sfWelNow=function(){return new Promise(function(ok1){var t=setTimeout(function(){onUp=null;ok1(false)},7000);function end(v){clearTimeout(t);onUp=null;ok1(v)}
+ if(isOpen||L('sf-inst')!=='new'||!signed()||plus())return end(false);busy=true;onUp=function(){setTimeout(function(){end(true)},400)};
+ api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();L('sf-inst','done');if(j.canPlay&&j.fresh&&!plus())show('new');else{L('sf-game-tok',tok());show('back')}}).catch(function(){end(false)}).then(function(){busy=false})})};
 function check(){if(busy||isOpen)return;var st=L('sf-inst');if(st!=='new'||!ready())return;busy=true;cover(true);
  api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();L('sf-inst','done');if(j.canPlay&&j.fresh&&!plus())show('new');else{L('sf-game-tok',tok());show('back')}}).catch(function(){cover(false)}).then(function(){busy=false})}
 /* Plus page: real prices for this account */
