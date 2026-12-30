@@ -1,10 +1,9 @@
 // Lessons made at night, before anyone asks, for the subjects students use most. So they open straight away in the morning.
-// Limits: at most WARM_LESSONS (40) a night, only while less than half of the month's free AI money is used, and only in
-// free places of Google's minute, so a student who is studying late always goes first. WARM_LESSONS=0 switches it off.
+// Limits: at most WARM_LESSONS (40) a night, only while less than half of the month's free AI money is used. WARM_LESSONS=0 switches it off.
 const S = require('./_store.js');
 const lessonOf = require('./_lesson.js');
 const ask = require('./_ask.js');
-const { MODEL, FREE_MODEL, freeMonthlyInr } = require('./ai.js');
+const { MODEL, freeMonthlyInr } = require('./ai.js');
 const MAX = Number(process.env.WARM_LESSONS || 40);
 // used until enough students have shown which subjects are popular
 const START = [['CBSE', 'Grade 10', 'Science'], ['CBSE', 'Grade 10', 'Mathematics'], ['CBSE', 'Grade 10', 'Social Science'], ['CBSE', 'Grade 9', 'Science'], ['CBSE', 'Grade 9', 'Mathematics'], ['CBSE', 'Grade 12', 'Physics'], ['CBSE', 'Grade 12', 'Chemistry'], ['CBSE', 'Grade 11', 'Physics'], ['Cambridge IGCSE', 'Grade 10', 'Physics'], ['Cambridge IGCSE', 'Grade 10', 'Biology']];
@@ -29,14 +28,14 @@ async function step() {
       L.forEach((x, k) => { if (!have[k] && !have[k + L.length] && todo.length < 6) todo.push(x); });
     }
   }
-  // A try that was not sent (no free place in this minute) or that Google refused is NOT a failed lesson: it is simply next in line.
+  // A try that the AI refused is NOT a failed lesson: it is simply next in line.
   // Only an answer that is unusable twice is left alone for three days.
   const work = todo.slice(0, MAX - made), why = {}, no = k => { why[k] = (why[k] || 0) + 1; };
   while (work.length && left() > 16000) {
     const P = work.shift(); let o = null;
-    for (const m of [MODEL, FREE_MODEL]) {
+    for (const m of [MODEL, MODEL]) {
       if (left() < 14000) break;
-      const q = { system: P.system, raw: true, max: 12000, think: 'minimal', wait: Math.min(30000, left() - 13000), reserve: 6, ms: left() - 1500 }, t = await ask(m, P.user, q); if (t != null) ran++;
+      const q = { system: P.system, raw: true, max: 12000, think: 'minimal', ms: left() - 1500 }, t = await ask(m, P.user, q); if (t != null) ran++;
       o = t && P.fix(t); if (o) break;
       no(t != null ? 'unusable' : q.fail || 'empty');
       if (t != null) { const bk = 'sf:warm:bad:' + P.key, b = Number(await S.cmd('INCR', bk)) || 1; await S.cmd('EXPIRE', bk, 259200); if (b >= 2) await S.cmd('SET', 'sf:warm:no2:' + P.key, '1', 'EX', 259200); }

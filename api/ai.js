@@ -1,5 +1,4 @@
-// StudyStarX — secure Gemini proxy (Vercel Serverless Function, Node 18+)
-// The API key lives ONLY in the GEMINI_API_KEY environment variable and is never sent to the browser.
+// StudyStarX: every AI question of the app comes here (Vercel function). The AI is GPT-6 Luna, see _luna.js.
 //
 // Request  (POST /api/ai, JSON): { system, messages:[{role,content}], user, temperature, search, codeExecution,
 //                                  json (ask for a JSON reply), maxTokens, files:[{mimeType,data(base64)}] }
@@ -10,24 +9,21 @@ const S = require('./_store.js');
 const { DOUBT, starter, secondLook, fullName, items, loose, scriptOf, foreign, langName } = require('./_starter.js');
 const ask = require('./_ask.js');
 const lessonOf0 = require('./_lesson.js');
-const { gfetch, readSse } = require('./_gemini.js');
+const { callAI, readSse, MODEL } = require('./_aicall.js');
 const Parent = require('./_parent.js'), luna = require('./_luna.js');
 // work that goes on after the student already has the answer
 const later = f => { const p = f().catch(() => {}); try { globalThis[Symbol.for('@vercel/request-context')].get().waitUntil(p); } catch (e) {} };
-const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
-// Free users use Gemini 3.1 Flash-Lite (fast, about 30% cheaper); Plus members and credit users get the smarter Gemini 3.5 Flash-Lite.
 const MARK_PROMPT = "You are a senior school examiner. A student sends photos of an exam question and their handwritten answer. Mark it exactly as the exam board would.\nSteps: 1) Read the question and the student's answer from the photos (transcribe handwriting carefully). 2) Find the marks available (usually shown like [6] or (4 marks)); if none is shown and none is given, choose the most likely total for this question type. 3) Mark against the board's marking points and command word (State = brief, Describe = what, Explain = why/how with reasons, Evaluate/Discuss = balanced judgement with a conclusion). Positive marking, no half marks, credit any correct wording and correct working (error carried forward). Only expect content from this level's syllabus.\nBe honest: this is an AI estimate, not an official mark. If the photos are not an exam question with a student's answer, or are too blurry to read, set \"readable\" to false and explain in \"problem\".\nWrite in plain text (no LaTeX, no markdown). Write powers as x^2 and use symbols such as ×, ÷, √, ≤, °.\nReturn ONLY JSON: {\"readable\":true,\"problem\":\"\",\"subject\":\"subject\",\"topic\":\"short topic\",\"question\":\"the question in one or two short sentences\",\"answer\":\"the student's answer as text (short)\",\"total\":integer,\"awarded\":integer,\"low\":integer,\"high\":integer,\"earned\":[\"each marking point the student got, short\"],\"lost\":[\"each marking point the student missed or got wrong, short and specific\"],\"improve\":[\"2-4 specific things to do next time\"],\"modelAnswer\":\"a full-mark answer, as a strong student would write it in the exam time\",\"tip\":\"one examiner tip for this command word\"}\nRules: low ≤ awarded ≤ high ≤ total; awarded equals the number of earned marking points for point-based questions.";
 const PREDICT_PROMPT = "You are a senior examiner for the exam board named by the student. Make a PREDICTED PRACTICE PAPER: realistic practice based on patterns, never a claim to know the real questions.\nStep 1 - read the attachments: if past papers or school tests are attached, read every question in every attachment. For each topic, count in how many of the attached papers it really appears, and note the usual command words and mark sizes. Count only what you actually see. Never invent counts. If an attachment is not an exam paper or test, ignore it and say so in \"warning\". If nothing usable is attached, set basedOn to \"syllabus\" and use the syllabus chapters and this board's usual paper style instead.\nStep 2 - write the paper: exactly the number of questions asked for, in this board's real style, wording and mark sizes, for this year/class only. Give most questions to the topics that repeat most often, include one or two important syllabus topics that have NOT appeared in the attached papers (examiners rotate topics), and include the student's weak topics where they fit. Mix short and longer questions. Each question must stand alone: no diagrams, graphs or images (describe any data in words or a small text table). For each question give a short mark scheme of marking points that add up to its marks.\nEASY TO READ (very important, students complained that maths questions were hard to understand):\n- Short, clear sentences. First what is given, then what to find. Never hide the question inside a long story, and never use harder words than the textbook of that class.\n- Use parts (a), (b), (c) only when a real exam question of this board has parts. NEVER split a question into the steps of its own solution, because that gives the answer away. Put each part on its own new line with its marks at the end like [2].\n- Put a long equation, or a list of given values, on its own line.\n- Plain text only (no LaTeX, no markdown, no $ signs). Write powers as x² or x³ (use ^ only when there is no small letter for it), roots as √(x + 1), fractions as 3/4 or (x + 1)/(x - 2), mixed numbers as 2 1/3, and use ×, ÷, ≤, ≥, °, π, θ, α, β. Never write maths in words: write A ∪ B, A ∩ B, a limit as lim[x→0] (sin x)/(x), ∫ (x³ - 1)/(x²) dx, a definite integral as ∫[0 to π/2] sin x dx, a matrix as [2, 1; 7, 4] with ; between rows, and 2A + B, not \"2 times the matrix\".\n- Give data as a table, one row on each line with | between the cells, for example: Class | 0-10 | 10-20 and on the next line Frequency | 5 | 8.\n- Say the unit for every number that has one, and the unit or accuracy wanted in the answer.\nSOLVE EVERY QUESTION YOURSELF before you write it. The numbers must work out, every value needed must be given, and the last mark-scheme point must state the final answer.\nLANGUAGE SUBJECTS (Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Urdu, Sanskrit and so on): write the questions, the mark scheme, the topic and the reason fully in that language and in its own letters, never in English letters. Test reading (write the short passage inside the question), grammar and writing. Do not quote lines from a textbook poem or story unless you are certain of them.\nReturn ONLY JSON: {\"basedOn\":\"papers\" or \"syllabus\",\"papersRead\":integer,\"warning\":\"\",\"topics\":[{\"name\":\"topic\",\"seen\":integer,\"of\":integer,\"style\":\"how it is usually asked, short\"}],\"minutes\":integer,\"questions\":[{\"topic\":\"topic\",\"marks\":integer,\"q\":\"the question\",\"ms\":[\"marking point\"],\"why\":\"one short reason it is likely, e.g. In 3 of 3 papers, or Not asked yet in your papers\"}],\"advice\":\"one or two sentences on what to revise first\"}\nRules: topics only lists topics found in the attached papers (empty when basedOn is syllabus), sorted by seen, highest first; seen ≤ of = papersRead.";
 // Predicted papers: a question with a letter from another alphabet is left out, then a second AI solves every question,
 // repairs the ones that are wrong or hard to understand, and drops the ones it cannot repair.
-async function checkPaper(po, body, want, used, left) {
+async function checkPaper(po, body, want, left) {
   const sc = scriptOf(String(body.subject || '')), txt = q => [q.q].concat(q.ms || []).join(' ');
   const NOTE = /\b(note:|teacher|this question|original question|corrected|should be changed)|గమనిక|మార్చాలి|குறிப்பு:|மாற்ற வேண்டும்|नोट:|टिप्पणी:/i, mixed = /[\u0900-\u0d7f][a-z\u0250-\u02af]|[a-z\u0250-\u02af][\u0900-\u0d7f]/i;
   let qs = po.questions.filter(q => q && q.q && Array.isArray(q.ms) && q.ms.length);
   const clean = sc ? qs.filter(q => !foreign(txt(q), sc) && !mixed.test(txt(q))) : qs; if (clean.length >= 5) qs = clean;
   if (left() > 13000 && qs.length) {
-    const model = used.startsWith(MODEL) ? FREE_MODEL : MODEL;
-    const j = await ask(model, 'Subject: ' + body.subject + '\nClass: ' + (body.grade || '') + ' ' + (body.syllabus || '') + '\n\n' + qs.map((q, i) => 'QUESTION ' + (i + 1) + ' [' + q.marks + ' marks]\n' + q.q + '\nMark scheme: ' + q.ms.join(' ; ')).join('\n\n'), {
+    const j = await ask(MODEL, 'Subject: ' + body.subject + '\nClass: ' + (body.grade || '') + ' ' + (body.syllabus || '') + '\n\n' + qs.map((q, i) => 'QUESTION ' + (i + 1) + ' [' + q.marks + ' marks]\n' + q.q + '\nMark scheme: ' + q.ms.join(' ; ')).join('\n\n'), {
       system: 'You check a practice exam paper before a student sees it. Solve every question yourself. A question is BAD if: its mark scheme has a wrong answer, a needed value is missing, the numbers do not work out, it needs a picture that is not there, it is not for this class, or a student of this class would not understand what to do. In a language subject also check spelling, letters and grammar rules, and keep that language and its own letters. For each bad question write it again correctly and simply (plain text, x², √(x), (a)/(b), ∫, matrices as [2, 1; 7, 4], tables with |), with a mark scheme that adds up to the same marks; if you cannot repair it with certainty, use "drop":true. The student reads your text, so never write a note, a comment or an explanation of what was wrong. Do not list a question that is already right. Return ONLY JSON: {"bad":[{"n":1,"drop":false,"q":"corrected question","ms":["corrected marking point"]}]}. Return {"bad":[]} when all are right.',
       ms: Math.min(24000, left() - 4000), wait: 1500, max: 8000, think: 'medium', plus: true });
     const bad = j && Array.isArray(j.bad) ? j.bad : null;
@@ -41,9 +37,6 @@ async function checkPaper(po, body, want, used, left) {
   return Object.assign(po, { questions: qs.slice(0, want) });
 }
 const FREE_MARKS = Number(process.env.FREE_MARKS_DAILY || 1);
-const FREE_MODEL = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
-// Exam papers (a Plus feature) use the stronger Flash model for better questions.
-const PAPER_MODEL = (process.env.GEMINI_PAPER_MODEL || 'gemini-3.6-flash').trim();
 // Most money the free students' AI may cost in one month: Rs 10,000 until one month after the app opens in the stores, then Rs 20,000.
 // LAUNCH_DAY is the day the app went live in the App Store and Play Store (like '2027-03-05'). Empty = not in the stores yet. Plus has no money cap.
 const LAUNCH_DAY = '';
@@ -54,7 +47,6 @@ function freeMonthlyInr(now, day = LAUNCH_DAY) {
   return (now || Date.now()) < +end ? 10000 : 20000;
 }
 const PAPER_DAILY = Number(process.env.PAPER_DAILY || 20); // full papers a Plus member can make per day
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 const MAX_TOTAL_CHARS = 60000;   // total characters accepted per request
 const MAX_MESSAGES = 20;         // history turns kept
@@ -121,7 +113,7 @@ function buildContents(messages, user) {
   const last = String(user || '').trim();
   if (last) turns.push({ role: 'user', text: last });
 
-  // Gemini wants the conversation to start with a user turn; merge consecutive same-role turns.
+  // The conversation has to start with a user turn; merge consecutive same-role turns.
   while (turns.length && turns[0].role !== 'user') turns.shift();
   const merged = [];
   for (const t of turns) {
@@ -176,33 +168,21 @@ async function poolGet(req, res) {
   } catch (e) { return send(res, 200, { qs: [], total: 0 }); }
 }
 
-// Backup model when the main one fails. Google retired Gemini 2.5 Flash for new projects (it now answers 404),
-// so an old setting is replaced by the current Flash model (3.5 Flash was replaced by 3.6 Flash).
-function backupModel() { const m = (process.env.GEMINI_FALLBACK_MODEL || '').trim(); return !m || /gemini-(1|2)\./.test(m) ? 'gemini-3.6-flash' : m; }
 async function handler(req, res) {
   const T0 = Date.now(), left = () => 57000 - (Date.now() - T0);
   // the owner account (StudyStarX's own) has unlimited AI use: no daily caps anywhere
   let OWNER = false; try { const oe = S.readSession(req); OWNER = !!(oe && S.isLifetime(oe)); } catch (e) {}
-  let key = process.env.GEMINI_API_KEY;
 
-  // Handy health check: open /api/ai in a browser to see if the key is configured (never reveals it).
+  // Handy health check: open /api/ai in a browser to see if the AI is on.
   if (req.method === 'GET' && /[?&]pool=1/.test(req.url || '')) return poolGet(req, res);
-  // /api/ai?ping=1 : checks that Google's AI actually answers (status codes only, never the key). Max 6 checks an hour.
+  // /api/ai?ping=1 : checks that the AI really answers (status only). Max 6 checks an hour.
   if (req.method === 'GET' && /[?&]ping=1/.test(req.url || '')) {
     try { const n = Number(await S.cmd('INCR', 'sf:aiping')) || 0; if (n === 1) await S.cmd('EXPIRE', 'sf:aiping', 3600); if (n > 6) return send(res, 429, { error: 'Too many checks. Try in an hour.' }); } catch (e) {}
-    const one = async (m, k) => { if (!k) return 'no key'; const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 9000);
-      try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }], generationConfig: { maxOutputTokens: 5 } }) });
-        const j = await r.json().catch(() => ({})); return r.status + (r.ok ? '' : ' ' + String(j?.error?.status || '') + ' ' + String(j?.error?.message || '').slice(0, 120)); } catch (e) { return 'error ' + (e.name === 'AbortError' ? 'timeout' : e.message).slice(0, 80); } finally { clearTimeout(t); } };
-    const plusKey = (process.env.GEMINI_API_KEY_PLUS || '').trim();
-    const FB = backupModel();
-    const [a1, a2, a3, a4] = await Promise.all([one(MODEL, key), one(FREE_MODEL, key), plusKey ? one(MODEL, plusKey) : Promise.resolve('not set'), one(FB, key)]);
     let recent = []; try { recent = await S.cmd('LRANGE', 'sf:aierr', 0, 9) || []; } catch (e) {}
-    return send(res, 200, { luna: await require('./_luna.js').ping(), main: MODEL + ': ' + a1, free: FREE_MODEL + ': ' + a2, plus: a3, backup: FB + ': ' + a4, recentErrors: recent });
+    return send(res, 200, { luna: await luna.ping(), recentErrors: recent });
   }
-  if (req.method === 'GET') return send(res, 200, { ok: true, configured: Boolean(key), model: MODEL });
+  if (req.method === 'GET') return send(res, 200, { ok: true, configured: await luna.ready(), model: 'GPT-6 Luna' });
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'Method not allowed.' }); }
-
-  if (!key) return send(res, 500, { error: 'The AI service is not set up on the server yet.' });
 
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
 
@@ -211,7 +191,7 @@ async function handler(req, res) {
   // StudyQuest question-bank top-ups have their own small daily allowance, so they never use up AI Coach questions.
   const quest = body && body.purpose === 'quest';
   // First quizzes and flashcards for any subject: made once per course, saved for everyone (see _starter.js).
-  if (body && body.purpose === 'starter') return starter(req, res, body, { send, ip, poolKey, models: [[MODEL, key], [FREE_MODEL, key]].concat((process.env.GEMINI_API_KEY_PLUS || '').trim() ? [[MODEL, process.env.GEMINI_API_KEY_PLUS.trim()]] : [], [[FREE_MODEL, key]]), prices: priceOf, budget: freeMonthlyInr() * 100 });
+  if (body && body.purpose === 'starter') return starter(req, res, body, { send, ip, poolKey, models: [MODEL, MODEL, MODEL], prices: priceOf, budget: freeMonthlyInr() * 100 });
   // The first-day starter pack (quizzes, flashcards, StudyQuest questions) sends many small requests at once;
   // those have their own daily cap below, so the per-minute limit does not block a new student's setup.
   // Counted per student. Not signed in: per connection, much higher, because a whole class or phone network shares one.
@@ -497,8 +477,7 @@ async function handler(req, res) {
     contents[contents.length - 1].parts.push({ inline_data: { mime_type: mimeType, data } });
   }
 
-  // Earlier chat is sent as plain context inside one user message. Newer Gemini models reject
-  // replayed "model" turns that were not created in the same session, which broke every follow-up question.
+  // Earlier messages are sent as plain context inside one user message.
   if (contents.some(c => c.role === 'model')) {
     const textOf = c => c.parts.filter(p => typeof p.text === 'string').map(p => p.text).join('\n');
     let last = contents[contents.length - 1];
@@ -519,13 +498,9 @@ async function handler(req, res) {
   if (system.trim() && !syl) payload.systemInstruction = { parts: [{ text: system + MATH_RULE }] };
   else if (system.trim()) payload.systemInstruction = { parts: [{ text: system }] };
 
-  // Search wins if both are requested (the two tools are not reliably combinable on one call).
-  if (body.search) payload.tools = [{ google_search: {} }];
-  else if (body.codeExecution) payload.tools = [{ code_execution: {} }];
-
-  // The Google-search double-check is a Plus extra (it is the most expensive add-on); the one-off syllabus look-up may search
-  // Google-search double-check is switched off for everyone (it is the most expensive add-on); only the one-off syllabus look-up may search
-  if (!syl) { body.search = false; if (payload.tools && payload.tools[0] && payload.tools[0].google_search) { if (body.codeExecution) payload.tools = [{ code_execution: {} }]; else delete payload.tools; } }
+  // Only the one-off syllabus look-up searches the web
+  body.search = !!syl;
+  if (syl) payload.tools = [{ web_search: {} }];
   // Monthly money cap for FREE users (Plus users pay, so they are not stopped). Spend is tracked in paise.
   const BUDGET_PAISE = freeMonthlyInr() * 100;
   const monthKey = 'sf:spend:' + (planNow === 'plus' ? 'plus' : 'free') + ':' + new Date(Date.now() + 19800000).toISOString().slice(0, 7);
@@ -536,60 +511,42 @@ async function handler(req, res) {
       if (spent >= BUDGET_PAISE * 0.9) return send(res, 429, { limit: true, budget: true, plan: 'free', error: 'Free AI has been used up for this month by everyone using StudyStarX. It comes back on the 1st. Get StudyStarX Plus to keep using the AI now. (Coins-without-quizzes games still work!)' });
     } catch (e) { console.error('budget check failed', e.message); }
   }
-  // Plus members use their own Gemini key (GEMINI_API_KEY_PLUS, ideally from a separate Google Cloud project),
-  // so free users can never use up the quota Plus members rely on. Without it, everyone shares the main key.
-  const plusKey = (process.env.GEMINI_API_KEY_PLUS || '').trim();
-  if (planNow === 'plus' && plusKey) key = plusKey;
-  // Try the main model with light "thinking" (fast), then a fast fallback model if it is slow, busy or unavailable.
   // exam-paper questions are written in many small parallel pieces: the lightest thinking keeps each piece fast
   const quick = (paper && body.stage && body.stage !== 'plan') || lesson || viz || predict;
-  const thinkFor = m => /gemini-(3|4)/.test(m) ? { thinkingLevel: planNow === 'plus' && (mark || aiquiz) ? 'medium' : quick ? 'minimal' : 'low' } : /2\.5/.test(m) ? { thinkingBudget: /pro/.test(m) ? 512 : 0 } : null;
-  // Google sends every answer in pieces. A stuck model is noticed when no first piece comes (not half a minute later), and an answer that is still being written is never cut off.
+  // how hard the AI thinks before it answers: Plus markings and quizzes get more
+  const think = { thinkingLevel: planNow === 'plus' && (mark || aiquiz) ? 'medium' : quick ? 'minimal' : 'low' };
+  // Every answer comes in pieces. A stuck model is noticed when no first piece comes (not half a minute later), and an answer that is still being written is never cut off.
   const sse = !viz, IDLE = 10000;
-  const firstMs = paper || predict || planNow === 'plus' && (mark || aiquiz) ? 20000 : files.length || payload.tools ? 15000 : 10000; // longest wait for the first piece
-  let turnWait = 0; // how long a call may wait for its place in Google's per-minute limit
-  async function callModel(model, ms, useThinking, plain, noTools, over) {
+  const firstMs = paper || predict || planNow === 'plus' && (mark || aiquiz) ? 30000 : files.length || payload.tools ? 15000 : 10000; // longest wait for the first piece
+  async function callModel(ms, over, noTools) {
     const p = JSON.parse(JSON.stringify(over || payload));
     if (noTools) delete p.tools;
-    // the Gemini 3.x models stall or fail in strict JSON mode; they follow the JSON instructions in the prompt instead
-    if (plain || /gemini-(3|4)/.test(model)) delete p.generationConfig.responseMimeType;
-    const tc = useThinking ? thinkFor(model) : null;
-    if (tc) p.generationConfig.thinkingConfig = tc;
+    p.generationConfig.thinkingConfig = think;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), (sse ? Math.max(ms, Math.min(40000, left() - 3000)) : ms) + turnWait);
+    const timer = setTimeout(() => ctrl.abort(), sse ? Math.max(ms, Math.min(40000, left() - 3000)) : ms);
     let first = null;
     try {
-      const r = await gfetch(model, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(p), signal: ctrl.signal
-      }, { wait: turnWait, reserve: planNow === 'plus' ? 0 : 2, sse, go: () => { if (sse) first = setTimeout(() => ctrl.abort(), firstMs); } });
+      const r = await callAI({ method: 'POST', body: JSON.stringify(p), signal: ctrl.signal }, { sse, go: () => { if (sse) first = setTimeout(() => ctrl.abort(), firstMs); } });
       let json;
       if (sse && r.ok) {
         try { json = await readSse(r, () => { clearTimeout(first); first = setTimeout(() => ctrl.abort(), IDLE); }); }
         catch (e) { if (e.name === 'AbortError') throw e; return { r: { ok: false, status: e.status || 502 }, json: { error: { message: e.message } } }; }
       } else json = await r.json().catch(() => ({}));
-      if (!r.ok && r.status === 400 && tc && /think/i.test(json?.error?.message || '')) return callModel(model, ms, false, plain, noTools, over);
-      // Some models reject (or return nothing for) the strict JSON reply mode: ask again in normal mode;
-      // the app already reads JSON out of a normal reply.
       const noText = r.ok && !((json?.candidates?.[0]?.content?.parts || []).some(x => typeof x.text === 'string' && x.text.trim()));
-      if (!plain && p.generationConfig.responseMimeType && (!r.ok || noText)) {
-        console.error('json mode failed on', model, r.status, (json?.error?.message || (noText ? 'empty reply' : '')).slice(0, 200));
-        return callModel(model, ms, useThinking, true, noTools, over);
-      }
-      // Web search / code tools can be refused by a model (or fail for a while): answer without them instead of failing.
+      // Web search can fail for a while: answer without it instead of failing.
       if (p.tools && (!r.ok && r.status !== 429 || noText)) {
-        console.error('tools failed on', model, r.status, (json?.error?.message || 'empty reply').slice(0, 200));
-        return callModel(model, ms, useThinking, plain, true, over);
+        console.error('web search failed', r.status, (json?.error?.message || 'empty reply').slice(0, 200));
+        return callModel(ms, over, true);
       }
       return { r, json };
     } finally { clearTimeout(timer); clearTimeout(first); }
   }
-  const FALLBACK = backupModel();
   // A lesson and an AI quiz are long answers. Both halves are written at the same moment, so students wait about half as long for the same price.
-  async function halves(model) {
+  async function halves() {
     const ask2 = async (more, from, to) => {
       const p = JSON.parse(JSON.stringify(payload)), last = p.contents[p.contents.length - 1].parts.find(x => typeof x.text === 'string');
       if (from) last.text = last.text.replace(from, to); last.text += more;
-      const o = await callModel(model, 26000, true, false, false, p);
+      const o = await callModel(26000, p);
       return { o, text: o.r.ok ? ((o.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' && !x.thought ? x.text : '').join('').trim() : '' };
     };
     const use = l => l.reduce((a, x) => { const u = x.o.json?.usageMetadata || {}; for (const k of ['promptTokenCount', 'candidatesTokenCount', 'thoughtsTokenCount']) a[k] = (a[k] || 0) + (Number(u[k]) || 0); return a; }, {});
@@ -607,7 +564,7 @@ async function handler(req, res) {
       const x = await ask2('\n\nThis is one part of a quiz; the other parts are written separately. In this part, ask ONLY questions of this kind: ' + kind + '. Each question must be about a different part of the topic, with different numbers, and must have a new idea, not the same question in other words. Work every answer out before you write it.', m[0], 'Make exactly ' + Math.min(h + 1, 16));
       const qs = ((loose(x.text) || {}).questions || []).filter(q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && new Set(q.options.map(v => String(v).trim())).size === 4 && q.options[q.correctIndex] != null);
       // the answers are worked out a second time without showing which one was marked; only questions with the same answer stay
-      const good = qs.length && left() > 14000 ? await secondLook(qs.map(q => ({ q: String(q.question), options: q.options.map(String), correct: Number(q.correctIndex), all: q })), String((/Student level: ([^.]+)/.exec(body.user) || [])[1] || ''), sub, [model], Math.min(14000, left() - 6000), 0, 'low').catch(() => null) : null;
+      const good = qs.length && left() > 14000 ? await secondLook(qs.map(q => ({ q: String(q.question), options: q.options.map(String), correct: Number(q.correctIndex), all: q })), String((/Student level: ([^.]+)/.exec(body.user) || [])[1] || ''), sub, [MODEL], Math.min(14000, left() - 6000), 0, 'low').catch(() => null) : null;
       x.qs = good ? good.map(g => g.all) : qs; if (good && good.length < qs.length) console.log('ai quiz: second look dropped', qs.length - good.length); return x;
     }));
     // the same question in other words: the same numbers and the same answer, or nearly all the same words
@@ -618,43 +575,27 @@ async function handler(req, res) {
   }
   try {
     let out = null, firstErr = null;
-    if ((lesson || aiquiz) && await luna.ready()) { try { out = await halves(MODEL); } catch (e) { console.error('halves failed', e.message); } }
-    const MAIN = planNow === 'plus' ? MODEL : FREE_MODEL;
-    const primary = paper ? PAPER_MODEL : (lesson ? MODEL : MAIN);
-    // the free model gets a short time limit: if it is busy, the main model answers straight away
-    const note = m => S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' ' + (body.purpose || 'chat') + ' ' + m).then(() => S.cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
-    if (!out) try { out = await callModel(primary, paper ? (quick ? 24000 : 30000) : predict ? 38000 : (primary === FREE_MODEL && FREE_MODEL !== MODEL ? 12000 : !body.purpose && !lesson ? 18000 : 26000), true); } catch (e) { firstErr = e; note(primary + ' ' + (e.name === 'AbortError' ? 'took too long' : e.message).slice(0, 100)); }
-    if (out && !out.r.ok && !out.r.gated) note(primary + ' HTTP ' + out.r.status + ' ' + String(out.json?.error?.message || '').slice(0, 120));
-    // If the stronger exam-paper model fails, the normal model takes over before the backup.
-    if (paper && primary !== MODEL && (!out || !out.r.ok)) { try { const o2 = await callModel(MODEL, 22000, true); if (o2.r.ok) { out = o2; firstErr = null; } else if (!out) out = o2; } catch (e) {} }
+    if (lesson || aiquiz) { try { out = await halves(); } catch (e) { console.error('halves failed', e.message); } }
+    const note = m => S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' ' + (body.purpose || 'ask') + ' ' + m).then(() => S.cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
     const emptyOk = o => o && o.r.ok && !((o.json?.candidates?.[0]?.content?.parts || []).some(p => typeof p.text === 'string' && p.text.trim()));
-    // A busy or briefly failing model is tried once more before switching to the backup model, so students rarely see an error.
-    if (!paper && MAIN === MODEL && out && (out.r.status >= 500 || emptyOk(out))) { try { const again = await callModel(MAIN, 20000, true); if (again.r.ok && !emptyOk(again)) out = again; } catch (e) {} }
-    let retry = !out || emptyOk(out) || out.r.status === 429 || out.r.status === 404 || out.r.status >= 500 || (out.r.status === 400 && !/API key/i.test(out.json?.error?.message || ''));
-    // If one of the two quick models is unavailable, the other one answers before the slower backup is used (for Plus too, so Plus never waits on the backup first).
-    if (retry && !paper && FREE_MODEL !== MODEL) { try { const o4 = await callModel(MAIN === MODEL ? FREE_MODEL : MODEL, MAIN === MODEL ? 14000 : 24000, true); if (o4.r.ok && !emptyOk(o4)) { out = o4; firstErr = null; retry = false; } else if (!out) out = o4; } catch (e) {} }
-    if (retry && FALLBACK && FALLBACK !== MODEL) {
-      console.error('Primary model failed', MODEL, firstErr ? firstErr.name : out.r.status, '- trying', FALLBACK);
-      try { out = await callModel(FALLBACK, predict ? Math.max(4000, left() - 2000) : 28000, true); } catch (e) { if (!out) throw e; }
-    } else if (!out) throw firstErr;
-    // if the Plus key is busy or broken, try the main key once so Plus members still get an answer
-    if (plusKey && key === plusKey && out && [401, 403, 429].includes(out.r.status)) { key = process.env.GEMINI_API_KEY; try { const o3 = await callModel(MODEL, 24000, true); if (o3.r.ok) out = o3; } catch (e) {} }
-    // Every model is at its limit for this minute: wait for the next free place instead of showing an error.
-    if ([404, 429].includes(out.r.status) || out.r.status >= 500) for (const m of [...new Set([MODEL, FREE_MODEL])]) {
-      const room = left() - 16000; if (room < 1000) break;
-      turnWait = m === MODEL && FREE_MODEL !== MODEL ? Math.min(room, 14000) : room;
-      try { const o5 = await callModel(m, 14000, true); if (o5.r.ok && !emptyOk(o5)) { out = o5; break; } } catch (e) {}
+    // A slow, busy or empty answer is asked for again, so students rarely see an error.
+    for (let t = 0; t < 3 && !out; t++) {
+      if (t && left() < 12000) break;
+      if (t > 1) await new Promise(ok => setTimeout(ok, 1500));
+      let o = null; try { o = await callModel(predict ? 38000 : body.purpose || files.length ? 26000 : 18000); firstErr = null; } catch (e) { firstErr = e; note((e.name === 'AbortError' ? 'took too long' : e.message).slice(0, 100)); }
+      if (o && (o.r.ok && !emptyOk(o) || [400, 401, 402, 403].includes(o.r.status) || t === 2 || left() < 13500)) { out = o; break; }
+      if (o) note('HTTP ' + o.r.status + ' ' + String(o.json?.error?.message || 'empty').slice(0, 120));
     }
+    if (!out) throw firstErr || Object.assign(new Error('no answer'), { name: 'AbortError' });
     const r = out.r, json = out.json;
 
     if (!r.ok) {
       const msg = json?.error?.message || `AI service returned HTTP ${r.status}`;
-      console.error('Gemini error', r.status, msg);
+      console.error('AI error', r.status, msg);
       // keep the last few failures (no student data) so /api/ai?ping=1 can show what went wrong
       try { await S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' ' + (body.purpose || 'chat') + ' ' + String(json?.modelVersion || '') + ' HTTP ' + r.status + ' ' + msg.slice(0, 140)); await S.cmd('LTRIM', 'sf:aierr', 0, 19); } catch (e) {}
       if (r.status === 429) return send(res, 429, { error: 'The AI is busy right now (quota reached). Please try again shortly.' });
-      if (r.status === 402) return send(res, 503, { error: 'The AI is taking a short break. Please try again later. Your notes, quizzes and saved lessons still work.' }); // the prepaid Google credit has run out
-      if (r.status === 400 && /API key/i.test(msg)) return send(res, 502, { error: 'The AI service is not set up correctly on the server yet.' });
+      if (r.status === 402) return send(res, 503, { error: 'The AI is taking a short break. Please try again later. Your notes, quizzes and saved lessons still work.' }); // the credit at Vercel has run out
       if (r.status === 401 || r.status === 403) return send(res, 502, { error: 'The AI service is not set up correctly on the server yet.' });
       return send(res, 502, { error: 'The AI service had a problem. Please try again.' });
     }
@@ -666,7 +607,6 @@ async function handler(req, res) {
     const cand = json?.candidates?.[0];
     const parts = cand?.content?.parts || [];
     let text = parts.map(p => (typeof p.text === 'string' ? p.text : '')).join('').trim();
-    const codeRan = parts.some(p => p.codeExecutionResult && /OK/i.test(String(p.codeExecutionResult.outcome || '')));
     if (!text && !viz) return send(res, 502, { error: 'The AI returned an empty answer' + (cand?.finishReason ? ` (${cand.finishReason})` : '') + '.' });
 
     const gm = cand?.groundingMetadata || {};
@@ -678,7 +618,7 @@ async function handler(req, res) {
     }
     const usedSearch = Boolean(body.search) && ((gm.webSearchQueries || []).length > 0 || sources.length > 0);
 
-    // add what this answer cost to this month's total (rough Gemini prices, $1 = Rs 90)
+    // add what this answer cost to this month's total ($1 = Rs 90)
     if (S.configured()) {
       try {
         const um = json?.usageMetadata || {}, mv = String(json?.modelVersion || MODEL);
@@ -709,17 +649,17 @@ async function handler(req, res) {
         if (out2.length) return send(res, 200, { text: JSON.stringify({ chapters: out2 }) });
       } catch (e) { console.error('concepts save failed', e.message); }
     }
-    // Predicted paper: a reply that came back cut off or empty is asked for once more from the backup model
+    // Predicted paper: a reply that came back cut off or empty is asked for once more
     // (if there is time left); if that also fails the student sees a clear message and the AI use is given back.
     if (predict) {
       const paperOf = t => { try { const a4 = t.indexOf('{'), b4 = t.lastIndexOf('}'); const o = JSON.parse(t.slice(a4, b4 + 1).replace(/,\s*([}\]])/g, '$1')); return Array.isArray(o.questions) && o.questions.filter(q => q && q.q).length >= 3 ? o : null; } catch (e) { return null; } };
       let po = paperOf(text);
       if (!po) {
         console.error('predicted paper unreadable from', String(json?.modelVersion || ''), cand?.finishReason || '', text.length, 'ms left', left());
-        if (left() > 16000) { try { const again = await callModel(FALLBACK, left() - 2000, true); const t2 = ((again.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' ? x.text : '').join('').trim(); if (again.r.ok) po = paperOf(t2); } catch (e) {} }
+        if (left() > 16000) { try { const again = await callModel(left() - 2000); const t2 = ((again.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' ? x.text : '').join('').trim(); if (again.r.ok) po = paperOf(t2); } catch (e) {} }
       }
       if (!po) return send(res, 502, { error: 'The paper came back incomplete. Try again, or pick 6 questions.' });
-      po = await checkPaper(po, body, Math.max(6, Math.min(16, parseInt(body.count, 10) || 10)), String(json?.modelVersion || primary), left);
+      po = await checkPaper(po, body, Math.max(6, Math.min(16, parseInt(body.count, 10) || 10)), left);
       return send(res, 200, { text: JSON.stringify(po) });
     }
     // "I'm lost" diagrams: check the shape, keep only drawable ones, save for the next student (1 year)
@@ -753,8 +693,8 @@ async function handler(req, res) {
       };
       const vizOf = t => { try { const a3 = t.indexOf('{'), b3 = t.lastIndexOf('}'); const o = JSON.parse(t.slice(a3, b3 + 1)); return o && Array.isArray(o.steps) ? o : null; } catch (e) { return null; } };
       vo = vizOf(text);
-      // answer came back broken: try again with the other models before giving up
-      for (const m of [FALLBACK, MODEL]) { if (vo || left() < 12000) break; try { const again = await callModel(m, Math.min(24000, left() - 3000), true); const t2 = ((again.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' ? x.text : '').join('').trim(); if (again.r.ok) vo = vizOf(t2); } catch (e) {} }
+      // answer came back broken: try again before giving up
+      for (let t = 0; t < 2; t++) { if (vo || left() < 12000) break; try { const again = await callModel(Math.min(24000, left() - 3000)); const t2 = ((again.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' ? x.text : '').join('').trim(); if (again.r.ok) vo = vizOf(t2); } catch (e) {} }
       if (!vo) return send(res, 502, { error: 'The diagrams could not be drawn this time. Try again.' });
       vo = { v: 2, steps: vo.steps.slice(0, 8).map(cleanViz) };
       text = JSON.stringify(vo);
@@ -764,14 +704,13 @@ async function handler(req, res) {
     }
     // "I'm lost" lesson: keep it for every student on this course (1 year)
     if (lesson) {
-      // A lesson that came back cut off or in the wrong shape is asked for once more from the backup model;
+      // A lesson that came back cut off or in the wrong shape is asked for once more;
       // if that also fails the student sees a clear message and the AI use is given back.
       const lessonOf = lessonFix;
       let lo = lessonOf(text);
       if (!lo) {
         console.error('lesson unreadable from', String(json?.modelVersion || ''), cand?.finishReason || '', text.length);
-        turnWait = 4000;
-        for (const m of [FREE_MODEL, FALLBACK, MODEL]) { if (lo || left() < 12000) break; try { const again = await callModel(m, Math.min(22000, left() - 6000), true); const t2 = ((again.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' ? x.text : '').join('').trim(); if (again.r.ok) lo = lessonOf(t2); } catch (e) {} }
+        for (let t = 0; t < 2; t++) { if (lo || left() < 12000) break; try { const again = await callModel(Math.min(22000, left() - 6000)); const t2 = ((again.json?.candidates?.[0]?.content?.parts) || []).map(x => typeof x.text === 'string' ? x.text : '').join('').trim(); if (again.r.ok) lo = lessonOf(t2); } catch (e) {} }
       }
       if (!lo) return send(res, 502, { error: 'The lesson came back incomplete. Tap the chapter again.' });
       if (lessonKey) { try { await S.cmd('SET', lessonKey, JSON.stringify(lo).slice(0, 20000), 'EX', 31536000); } catch (e) { console.error('lesson save failed', e.message); } }
@@ -797,7 +736,7 @@ async function handler(req, res) {
     });
     // An unreadable photo doesn't use up the student's marking.
     if (mark && /"readable"\s*:\s*false/.test(text)) refundUse(res);
-    return send(res, 200, { text, sources: sources.slice(0, 6), usedSearch, codeRan });
+    return send(res, 200, { text, sources: sources.slice(0, 6), usedSearch });
   } catch (e) {
     if (e.name === 'AbortError') return send(res, 504, { error: 'The AI took too long to answer. Please try again.' });
     console.error('AI proxy failure', e);
@@ -805,4 +744,4 @@ async function handler(req, res) {
   }
 };
 
-module.exports = Object.assign(handler, { poolKey, priceOf, freeMonthlyInr, MODEL, FREE_MODEL, backupModel });
+module.exports = Object.assign(handler, { poolKey, priceOf, freeMonthlyInr, MODEL });

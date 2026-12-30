@@ -9,9 +9,6 @@
     "api/download.js": {
       "maxDuration": 30
     },
-    "api/tts.js": {
-      "maxDuration": 60
-    },
     "api/voice.js": {
       "maxDuration": 30,
       "memory": 2048,

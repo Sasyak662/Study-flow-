@@ -5,7 +5,7 @@
      and a "Play Find the Star" button for accounts that have not played yet.
    The head marker script sets sf-inst to "new" (no saved data on this device) or "old" (existing install). */
 (function(){
-var W='/js/a33da8a6e7b8.html';
+var W='/js/141b4084edc9.html';
 function L(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function tok(){return L('sf-session')||''}
 function api(b){return fetch('/api/plus',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok()},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw j;return j})})}

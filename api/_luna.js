@@ -41,7 +41,7 @@ function convert(init, sse) {
   const out = { model: MODEL, messages, max_tokens: (Number(g.maxOutputTokens) || 4000) + (effort === 'low' ? 3000 : 8000), reasoning: { effort }, providerOptions: { gateway: { zeroDataRetention: true, order: ['openai', 'azure'], only: ['openai', 'azure'] } } };
   // Chapter lists must match this year's books, so those questions (and only those) look on the web first.
   // "fast" searches are free until 31 January 2027, then about half a rupee each; a list is made once and shared by everyone.
-  if ((b.tools || []).some(t => t.google_search)) { out.tools = [{ type: 'vercel:parallel_search', config: { mode: 'fast' } }]; out.tool_choice = 'required'; }
+  if ((b.tools || []).some(t => t.web_search)) { out.tools = [{ type: 'vercel:parallel_search', config: { mode: 'fast' } }]; out.tool_choice = 'required'; }
   if (sse) { out.stream = true; out.stream_options = { include_usage: true }; }
   return out;
 }
@@ -63,16 +63,18 @@ async function* pieces(body) {
 }
 let offUntil = 0;
 async function ready() {
-  if (String(process.env.LUNA || '').toLowerCase() === 'off' || !pass()) return false;
+  if (!pass()) return false;
   if (Date.now() < offUntil) return false;
   try { if (S.configured() && await S.cmd('GET', OFF)) { offUntil = Date.now() + 60000; return false; } } catch (e) {}
   return true;
 }
-// Same answer shape as fetch(). null = Luna cannot be used right now (no credit, no access, busy): the caller uses the backup.
+const no = (status, message) => { const j = { error: { message } }; return { ok: false, status, json: async () => j }; };
+// Same answer shape as fetch().
 async function ask(init, sse) {
+  if (!await ready()) return no(402, 'The AI is off: no credit or no access.');
   let r;
   try { r = await fetch(BASE + '/chat/completions', { method: 'POST', signal: init.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass() }, body: JSON.stringify(convert(init, sse)) }); }
-  catch (e) { if (e.name === 'AbortError') throw e; return null; }
+  catch (e) { if (e.name === 'AbortError') throw e; return no(503, 'no connection'); }
   if (r.ok) {
     if (sse) return { ok: true, status: 200, luna: true, body: pieces(r.body) };
     const j = await r.json().catch(() => ({})), c = (j.choices || [])[0] || {};
@@ -82,7 +84,7 @@ async function ask(init, sse) {
   try { await S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' luna HTTP ' + r.status + ' ' + t.slice(0, 140)); await S.cmd('LTRIM', 'sf:aierr', 0, 19); } catch (e) {}
   // out of credit or no access: do not try again for 10 minutes, so nobody waits for nothing
   if ([401, 402, 403].includes(r.status)) { offUntil = Date.now() + 60000; try { await S.cmd('SET', OFF, r.status, 'EX', 600); } catch (e) {} }
-  return null;
+  return no(r.status, t || 'refused');
 }
 // for /api/ai?ping=1: one tiny question, status only
 async function ping() {

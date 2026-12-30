@@ -328,13 +328,12 @@ function build(){show('build');try{var sv={};Q.forEach(function(q){var v=A[q.k];
 function planShow(){show('plan');var f=A.focus?A.focus[2]:20,goal=Math.min(50,f+10),h=A.phone?A.phone[2]:3,apps=(A.apps||[]).map(function(i){return Q[3].o[i][1]}),when=A.when?A.when[1]:'Evening';
  var c=[['🎯','Focus sessions','Start at '+goal+' minutes, then grow'],['🌙'.replace('🌙',A.when?A.when[0]:'🌆'),'Best study time',when],['🔒','Focus Lock blocks',apps.length?apps.join(', '):'Distracting apps'],['⏳','Time you could win back','About '+Math.round(h*7/2)+' hours a week',1]];
  $('#pCards').innerHTML=c.map(function(x,i){return '<div class="pc pop'+(x[3]?' hi':'')+'" style="--d:'+(160+i*90)+'ms"><span class="em">'+x[0]+'</span><div><span>'+x[1]+'</span><b>'+x[2]+'</b></div></div>'}).join('')}
-/* welcome back: greeting read by the StudyStarX AI voice (/api/tts), then the server voice, then the device voice */
+/* welcome back: greeting read by the StudyStarX voice, or the device voice */
 var typing=false,SAY='Welcome back'+(NAME?', '+NAME:'')+'! Good to see you again. Your streak, subjects and progress are all safe. Ready to study?',typ=null,AU=null;
 function pickVoice(){try{var v=speechSynthesis.getVoices();return v.filter(function(x){return /en[-_]IN/i.test(x.lang)&&/natural|neural|online|google/i.test(x.name)})[0]||v.filter(function(x){return /en[-_]IN/i.test(x.lang)})[0]||v.filter(function(x){return /^en/i.test(x.lang)&&/natural|neural|google|samantha/i.test(x.name)})[0]||v.filter(function(x){return /^en/i.test(x.lang)})[0]||null}catch(e){return null}}
 var clip=null;
-function getClip(){if(clip)return clip;var h={'Content-Type':'application/json'};try{var t=localStorage.getItem('sf-session');t&&(h.Authorization='Bearer '+t)}catch(e){}
- clip=fetch('/api/tts',{method:'POST',headers:h,body:JSON.stringify({text:SAY,voice:'warm'})}).then(function(r){if(!r.ok||!/audio/.test(r.headers.get('content-type')||''))throw 0;return r.blob()})
-  .catch(function(){return fetch('/api/voice?v=girl&t='+encodeURIComponent(SAY)).then(function(r){if(!r.ok||!/audio/.test(r.headers.get('content-type')||''))throw 0;return r.blob()})})
+function getClip(){if(clip)return clip;
+ clip=fetch('/api/voice?v=girl&t='+encodeURIComponent(SAY)).then(function(r){if(!r.ok||!/audio/.test(r.headers.get('content-type')||''))throw 0;return r.blob()})
   .then(function(b){return URL.createObjectURL(b)});clip.catch(function(){clip=null});return clip}
 function stopVoice(){try{AU&&AU.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}$('#bot').classList.remove('on')}
 function hint(t,w){var h=$('#botHint');h.textContent=t;$('#bot').classList.toggle('warn',!!w)}

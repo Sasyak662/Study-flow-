@@ -2,7 +2,7 @@
 // every student, so it never uses a student's daily AI allowance and never depends on who else shares their internet.
 const crypto = require('crypto');
 const S = require('./_store.js');
-const { gfetch } = require('./_gemini.js');
+const { callAI } = require('./_aicall.js');
 const { spent } = require('./_spend.js');
 const ask = require('./_ask.js');
 
@@ -110,7 +110,8 @@ async function secondLook(list, lv, sub, models, ms, reserve, think) {
     const said = {}; a.forEach(x => { if (x) said[Number(x.n)] = Number(x.correct); });
     return list.map((q, i) => said[i + 1] === q.correct + 1);
   };
-  if (both) { const r = await Promise.all(models.map(one)); const f = r.filter(Boolean); if (!f.length) return null; const l = list.filter((q, i) => f.every(x => x[i])); if (f.length < r.length) l.half = 1; return l; }
+  if (both) { const r = await Promise.all((models.length > 1 ? models : [models[0], models[0]]).map(one)); // a language is looked at twice
+    const f = r.filter(Boolean); if (!f.length) return null; const l = list.filter((q, i) => f.every(x => x[i])); if (f.length < r.length) l.half = 1; return l; }
   for (const m of models) { const r = await one(m); if (r) return list.filter((q, i) => r[i]); }
   return null;
 }
@@ -131,7 +132,7 @@ async function starter(req, res, body, ctx) {
   if (hit && hit.questions) for (const w of wrongFor(sub)) { const l = hit.questions.filter(v => !v.q.includes(w)); if (l.length < hit.questions.length) { hit.questions = l; await S.cmd('SET', me, JSON.stringify(hit), 'EX', 31536000).catch(() => {}); } }
   // a quiz saved before the second look existed (or when nobody was free) is looked at now, once, if there is room for it
   if (hit && !cards && (hit.v2 || 0) < WANT && !body.peek && await S.cmd('SET', me + ':c', '1', 'NX', 'EX', 300).catch(() => null)) {
-    const good = await secondLook(hit.questions || [], lv, sub, [...new Set(models.map(m => m[0]))], 16000, 10);
+    const good = await secondLook(hit.questions || [], lv, sub, [models[0]], 16000, 10);
     if (good) { const was = hit.questions.length; hit = good.length >= 5 ? Object.assign({}, hit, { questions: good, v2: good.half ? 1 : WANT }) : null; if (hit) await S.cmd('SET', me, JSON.stringify(hit), 'EX', 31536000).catch(() => {}); if (good.length < was) console.log('quiz checked', sub, ch, 'kept', good.length, 'of', was); }
   }
   if (hit) return send(res, 200, Object.assign({ cached: true }, hit));
@@ -159,31 +160,26 @@ async function starter(req, res, body, ctx) {
       : ' Make a quiz: {"title":"short quiz title","topic":"topic name","questions":[{"q":"question","options":["","","",""],"answer":"the correct option, copied exactly","correct":0,"why":"one short sentence that proves it"}]}. Exactly 9 questions on ONE important topic. Exactly 4 different options, only one correct; no "all of these" and no letters in front. "correct" is the position (0 to 3) of "answer". Work each answer out before you write it.');
     const user = 'Subject: ' + sub + '\nStudent: ' + lv + (ch ? '\nChapter: ' + ch + '\nEvery question must be about this chapter only, at this class level, from easy to hard, and cover its different parts. Use "' + ch.replace(/"/g, '') + '" as the topic.' : '') + (syl ? (syl.subject ? '\nFull subject name: ' + clip(syl.subject, 100) : '') + '\nOfficial topics for this grade (stay inside these): ' + clip((syl.topics || []).join('; '), 900) + (syl.avoid ? '\nDo NOT ask about: ' + clip(syl.avoid, 200) : '') + (syl.language ? '\nLanguage of the questions: ' + clip(syl.language, 40) : '') : '') + (sc ? '\nWrite every question, option and explanation in the real letters of this language, never in English letters.' : '') + (topics.length ? '\nPick a DIFFERENT topic from: ' + topics.join('; ') : '');
     const got = [], seen = new Set(); let title = '', topic = ''; const why = [];
-    let freeIn = 1e9, checked = !cards, half = false;
-    for (const [i, [model, key]] of models.entries()) {
+    let checked = !cards, half = false;
+    for (const model of models) {
       if (got.length >= ok || left() < 9000) break;
-      // the first tries go only if there is room now; the later ones wait for a free place
-      const wait = i < 2 ? 0 : Math.max(0, Math.min(i === 2 ? 8000 : 45000, left() - 13000));
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(28000 + wait, left() - 2000));
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(28000, left() - 2000));
       try {
-        const r = await gfetch(model, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' } } }) }, { wait, reserve: 3 });
+        const r = await callAI({ method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 12000, thinkingConfig: { thinkingLevel: 'low' } } }) });
         const j = await r.json().catch(() => ({}));
         const um = j.usageMetadata; if (um) { const p = prices(String(j.modelVersion || model)); const paise = Math.max(1, Math.ceil(((Number(um.promptTokenCount) || 0) * p[0] + ((Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0)) * p[1]) / 1e6 * 9000)); const tot = Number(await S.cmd('INCRBY', month, paise)) || 0; await spent(paise); if (tot === paise) await S.cmd('EXPIRE', month, 3456000); }
-        if (r.gated) { freeIn = Math.min(freeIn, j.error.waitMs); continue; }
-        if (!r.ok) { const q = JSON.stringify((j.error && j.error.details) || '').match(/"quotaId":"([^"]+)"(?:.*?"quotaValue":"([^"]+)")?/); why.push(model + ' HTTP ' + r.status + ' ' + (q ? q[1] + ' ' + (q[2] || '') : clip(j.error && j.error.message, 80))); continue; }
+        if (!r.ok) { why.push('HTTP ' + r.status + ' ' + clip(j.error && j.error.message, 80)); continue; }
         const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
         const o = items(text, cards ? 'cards' : 'questions'), before = got.length, fresh = [];
         if (!got.length) { title = clip(o.head.title, 80); topic = clip(o.head.topic, 60); }
         for (const x of o.list) { const v = cards ? card(x) : question(x), id = v && same(v.q || v.f); if (v && inScript(v, sc) && !(v.q && wrongFor(sub).some(w => v.q.includes(w))) && !seen.has(id) && got.length < need) { seen.add(id); fresh.push(v); } }
-        if (!cards && fresh.length) { const good = left() > 9000 ? await secondLook(fresh, lv, sub, [...new Set(models.map(m => m[0]).filter(m => m !== model).concat(model))], Math.min(16000, left() - 4000), 3) : null; if (good) { if (good.length < fresh.length) why.push('second look dropped ' + (fresh.length - good.length)); fresh.splice(0, 99, ...good); if (good.half) half = true; } else checked = false; }
+        if (!cards && fresh.length) { const good = left() > 9000 ? await secondLook(fresh, lv, sub, [model], Math.min(16000, left() - 4000), 3) : null; if (good) { if (good.length < fresh.length) why.push('second look dropped ' + (fresh.length - good.length)); fresh.splice(0, 99, ...good); if (good.half) half = true; } else checked = false; }
         got.push(...fresh.slice(0, need - got.length));
         if (got.length < ok) why.push(model + ' gave ' + (got.length - before) + ' of ' + o.list.length + ' usable ' + ((j.candidates && j.candidates[0] && j.candidates[0].finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || ''));
       } catch (e) { why.push(model + ' ' + (e.name === 'AbortError' ? 'took too long' : clip(e.message, 80))); } finally { clearTimeout(timer); }
     }
     if (why.length) S.cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' starter ' + sub + ': ' + why.join(' | ').slice(0, 260)).then(() => S.cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
-    // every place in this minute is taken: say when the next one is free, and the app asks again by itself
-    if (got.length < (cards ? 6 : 5) && freeIn < 70000) return done(503, { retryIn: Math.ceil(freeIn / 1000) + 1, error: 'Many quizzes are being made right now. This one is next.' });
     if (got.length < (cards ? 6 : 5)) return done(502, { error: 'The quiz could not be made this time. It will be tried again by itself.' });
     const out = cards ? { cards: got, rv: 1 } : { title: title || sub + ' quiz ' + (n + 1), topic: topic || sub, questions: got, rv: 1, v2: checked ? (half ? 1 : WANT) : 0 };
     await S.cmd('SET', me, JSON.stringify(out), 'EX', 31536000);

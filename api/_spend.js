@@ -1,7 +1,7 @@
-// What the app has used of the Google AI credit, counted by the app itself (Google gives no way to ask for the balance).
-// The owner types the credit Google shows; from then on it is counted down, and an email goes out at 30% and 10% left.
+// What the app has used of the AI credit at Vercel, counted by the app itself.
+// The owner types the credit Vercel shows; from then on it is counted down, and an email goes out at 30% and 10% left.
 const S = require('./_store.js');
-const priceOf = mv => /luna/.test(mv) ? [0.10, 0.50] : /tts/.test(mv) ? [0.50, 10.00] : /3\.1-flash-lite/.test(mv) ? [0.25, 1.50] : /2\.5-flash-lite/.test(mv) ? [0.10, 0.40] : /flash-lite/.test(mv) ? [0.30, 2.50] : /3\.5-flash|3\.6-flash/.test(mv) ? [1.50, 9.00] : [0.30, 2.50];
+const priceOf = () => [0.10, 0.50]; // GPT-6 Luna: dollars for a million words in, and out
 const TOTAL = 'sf:gspend', CREDIT = 'sf:gcredit';
 let cached = null, cachedAt = 0;
 async function credit() { if (Date.now() - cachedAt > 60000) { cached = await S.getJSON(CREDIT).catch(() => null); cachedAt = Date.now(); } return cached; }
@@ -20,7 +20,7 @@ async function spent(paise) {
   } catch (e) {}
 }
 const paiseOf = (model, um) => { const p = priceOf(String(model)); return Math.max(1, Math.ceil(((Number(um.promptTokenCount) || 0) * p[0] + ((Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0)) * p[1]) / 1e6 * 9000)); };
-// for the calls that belong to nobody's monthly share (chapter lists, translations, voice)
+// for the calls that belong to nobody's monthly share (chapter lists, translations)
 async function count(model, j) { const um = j && j.usageMetadata; if (!um) return; const n = paiseOf(j.modelVersion || model, um); await S.cmd('INCRBY', 'sf:spend:other:' + new Date(Date.now() + 19800000).toISOString().slice(0, 7), n).catch(() => {}); await spent(n); }
 async function owner(email, rupees) {
   if (rupees != null) { const start = Math.round(Number(rupees) * 100); if (!(start >= 100 && start <= 1e8)) return { error: 'Type the amount in rupees, for example 850.' }; await S.cmd('SET', CREDIT, JSON.stringify({ start, base: Number(await S.cmd('GET', TOTAL)) || 0, at: Date.now(), email })); cachedAt = 0; }

@@ -2,7 +2,7 @@
 // answer is marked right. Only when two answers agree that the question is wrong is it changed, for every student.
 const crypto = require('crypto');
 const S = require('./_store.js');
-const { poolKey, MODEL, FREE_MODEL, backupModel } = require('./ai.js');
+const { poolKey, MODEL } = require('./ai.js');
 const lessonOf = require('./_lesson.js');
 const ask = require('./_ask.js');
 const { scriptOf, chapterKey, wrongFor } = require('./_starter.js');
@@ -52,7 +52,7 @@ async function question(b, who) {
     if (n >= 3) await change(b, q, null);
   } else {
     const votes = []; let win = null;
-    for (const m of [MODEL, FREE_MODEL, backupModel()]) {
+    for (const m of [MODEL, MODEL, MODEL]) {
       const v = await vote(m, b, q); if (!v) continue;
       votes.push(v); if (v.v === String(marked)) v.ok = 1;
       win = votes.find(x => votes.filter(y => y.v === x.v).length >= 2) || (votes.length === 1 && v.ok ? v : null);
@@ -77,13 +77,13 @@ async function lesson(b, who) {
   if (old) return old.verdict === 'fixed' ? Object.assign({ lesson: JSON.stringify(L) }, old) : old;
   const course = 'Course: ' + P.grd + ' ' + P.sylb + '\nSubject: ' + P.subj + '\nChapter: ' + P.chap, txt = JSON.stringify(L);
   const look = m => ask(m, course + '\nLesson (JSON):\n' + txt + (said ? '\n\nA student says this is wrong (they may be mistaken): "' + said + '"' : '') + '\n\nRead it like a strict subject expert, sentence by sentence (big, every step, every example, every key word, every quick-check answer; a = option number, starting at 0). List every REAL mistake: a false fact, the wrong technical word, a wrong calculation, a wrong quick-check answer. A simple explanation that is true is not a mistake. Reply ONLY JSON: {"mistakes":[{"says":"exact words from the lesson","why":"why it is wrong","right":"the correct words"}]}. Use [] when there is none.', { max: 8000, think: 'medium', ms: 26000 });
-  // the first look can miss something, so a second, stronger model reads it too when nothing was found
+  // the first look can miss something, so it is read a second time when nothing was found
   let found = await look(MODEL);
-  if (!found || !Array.isArray(found.mistakes) || !found.mistakes.length) { const f2 = await look(backupModel()); if (f2 && Array.isArray(f2.mistakes)) found = f2; }
+  if (!found || !Array.isArray(found.mistakes) || !found.mistakes.length) { const f2 = await look(MODEL); if (f2 && Array.isArray(f2.mistakes)) found = f2; }
   if (!found || !Array.isArray(found.mistakes)) return { s: 503, error: 'The checker is busy. Your report was sent. We will look at it.' };
   let list = found.mistakes.filter(m => m && m.says && m.right).slice(0, 6), out = { verdict: 'ok' };
   if (list.length) {
-    const c = await ask(FREE_MODEL, course + '\nSomeone says these sentences in a school lesson are wrong. Judge each one yourself.\n' + list.map((m, i) => i + ') Lesson says: "' + clip(m.says, 300) + '". Should be: "' + clip(m.right, 300) + '"').join('\n') + '\n\nReply ONLY JSON: {"real":[numbers where the lesson really is wrong AND the new words are right]}', { max: 2500 });
+    const c = await ask(MODEL, course + '\nSomeone says these sentences in a school lesson are wrong. Judge each one yourself.\n' + list.map((m, i) => i + ') Lesson says: "' + clip(m.says, 300) + '". Should be: "' + clip(m.right, 300) + '"').join('\n') + '\n\nReply ONLY JSON: {"real":[numbers where the lesson really is wrong AND the new words are right]}', { max: 2500 });
     list = c && Array.isArray(c.real) ? list.filter((m, i) => c.real.map(Number).includes(i)) : [];
     out = list.length ? null : { verdict: 'unsure' };
   }

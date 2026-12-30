@@ -4,7 +4,7 @@
 //  - Every request is counted, so the owner can see which subjects and topics students ask for.
 const crypto = require('crypto');
 const { configured, cmd, getJSON, readSession, userKey, isPlus, isLifetime, send, readBody } = require('./_store');
-const { gfetch } = require('./_gemini.js');
+const { callAI, MODEL } = require('./_aicall.js');
 const { count: countSpend } = require('./_spend.js');
 const canon = require('./_canon.js');
 
@@ -146,10 +146,6 @@ async function chaptersPhoto(req, res, b) {
   const rk = 'chp:rate:' + (email || 'ip:' + ip) + ':' + day;
   const n = Number(await cmd('INCR', rk)) || 0; if (n === 1) await cmd('EXPIRE', rk, 90000);
   if (n > 15 && !(email && isLifetime(email))) return send(res, 429, { error: 'You have read a lot of photos today. Type the chapters instead, or try again tomorrow.' });
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) return send(res, 503, { error: 'Photo reading is not set up. Type the chapters instead.' });
-  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
-  const fallback = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
   const prompt = 'These photos show a student\'s syllabus, exam timetable, or textbook contents page. Read every page.\n' +
     'The student\'s subjects are: ' + subjects.join(' | ') + '\n' +
     'For each of these subjects, list the main topics (the big units / chapter headings) shown in the photos for that subject, in the order shown. Do not list the small sub-points under a topic. Match a heading to a subject even if it is written differently (for example Maths = Mathematics, EVM = Environmental Management). ' +
@@ -157,21 +153,21 @@ async function chaptersPhoto(req, res, b) {
     'If the photos show no chapters for a subject, give it an empty list. If the photos are not a syllabus or contents page at all, set "notSyllabus" to true.\n' +
     'Reply with ONLY JSON: {"notSyllabus":false,"subjects":{"<subject exactly as given>":["chapter", "..."]}}';
   const parts = [{ text: prompt }].concat(imgs.map(f => ({ inline_data: { mime_type: f.mimeType, data: f.data } })));
-  async function ask(m, ms) {
+  async function ask(ms) {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
     try {
-      const r = await gfetch(m, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal,
+      const r = await callAI({
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
         body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 3000, responseMimeType: 'application/json' } })
-      }, { wait: ms > 25000 ? 12000 : 5000, reserve: 2 });
-      const j = await r.json().catch(() => ({})); await countSpend(m, j);
+      });
+      const j = await r.json().catch(() => ({})); await countSpend(MODEL, j);
       const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
       const mm = text.match(/\{[\s\S]*\}/); const o = JSON.parse(mm ? mm[0] : text);
       return o && typeof o === 'object' ? o : null;
     } catch (e) { return null; } finally { clearTimeout(timer); }
   }
-  let o = await ask(model, 45000);
-  if (!o) o = await ask(fallback, 20000);
+  let o = await ask(45000);
+  if (!o) o = await ask(20000);
   if (!o) { cmd('DECR', rk).catch(() => {}); return send(res, 502, { error: 'Could not read the photo. Try a clearer photo, or type the chapters.' }); }
   const got = o.subjects && typeof o.subjects === 'object' ? o.subjects : {};
   const out = {}; let total = 0;
@@ -209,32 +205,28 @@ async function topicChapters(req, res, b) {
   if (n > 40 && !(email && isLifetime(email))) return send(res, 200, { chapters: out, shared, later: true });
   const gk = 'tc:made:' + day, g = Number(await cmd('INCR', gk)) || 0; if (g === 1) await cmd('EXPIRE', gk, 90000);
   if (g > Number(process.env.CHAPTERS_DAILY_CAP || 3000)) return send(res, 200, { chapters: out, shared, later: true });
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) return send(res, 200, { chapters: out, shared, later: true });
   const ask1 = missing.slice(0, 20);
-  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
-  const fallback = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
   const prompt = 'A school student listed the topics of their syllabus. For each topic, list the chapters (the smaller parts) it is made of, as they are usually taught for this exam, in teaching order.\n' +
     'Exam board / syllabus: ' + (syl || 'not given') + '\nYear / class: ' + (grade || 'not given') + '\nSubject: ' + subject + '\n' +
     'Topics:\n' + ask1.map(t => '- ' + t).join('\n') + '\n\n' +
     'Rules: 3 to 10 chapters per topic. Short names only (2 to 6 words), like a textbook contents page. No numbers, no descriptions. Only chapters that really belong in that topic for this subject and level. ' +
     'If a topic is not a real part of this subject, give it an empty list.\n' +
     'Reply with ONLY JSON: {"topics":{"<topic exactly as given>":["chapter","..."]}}';
-  async function ask(m, ms) {
+  async function ask(ms) {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
     try {
-      const r = await gfetch(m, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal,
+      const r = await callAI({
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 4000, responseMimeType: 'application/json' } })
-      }, { wait: ms > 25000 ? 12000 : 5000, reserve: 2 });
-      const j = await r.json().catch(() => ({})); await countSpend(m, j);
+      });
+      const j = await r.json().catch(() => ({})); await countSpend(MODEL, j);
       const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
       const mm = text.match(/\{[\s\S]*\}/); const o = JSON.parse(mm ? mm[0] : text);
       return o && o.topics && typeof o.topics === 'object' ? o.topics : null;
     } catch (e) { return null; } finally { clearTimeout(timer); }
   }
-  let t = await ask(model, 30000);
-  if (!t) t = await ask(fallback, 15000);
+  let t = await ask(30000);
+  if (!t) t = await ask(15000);
   if (!t) { cmd('DECR', rk).catch(() => {}); return send(res, 200, { chapters: out, shared, later: true }); }
   const names = Object.keys(t);
   let made = 0;
@@ -265,39 +257,35 @@ async function chapters(req, res, b) {
   if (n > 30) return send(res, 429, { error: 'You have asked for a lot of chapter lists today. Add the chapters yourself, or try again tomorrow.' });
   const gk = 'ch:made:' + day, g = Number(await cmd('INCR', gk)) || 0; if (g === 1) await cmd('EXPIRE', gk, 90000);
   if (g > Number(process.env.CHAPTERS_DAILY_CAP || 3000)) return send(res, 429, { error: 'Chapter lists are busy right now. Add the chapters yourself, or try again later.' });
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) return send(res, 503, { error: 'Chapter lists are not set up.' });
-  // Look the chapters up on the web (Google Search) like the quiz syllabus check, with the main model, so the
+  // Look the chapters up on the web like the quiz syllabus check, so the
   // list matches the official, current syllabus instead of a guess. Saved once and shared, so this runs rarely.
-  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
-  const fallback = (process.env.GEMINI_MODEL_FREE || 'gemini-3.1-flash-lite').trim();
   const prompt = 'Find the OFFICIAL, CURRENT (latest edition) syllabus for exactly this exam and list its chapters (main syllabus topics) in the usual teaching order.\n' +
     'Exam board / syllabus: ' + (syl || 'not given') + '\nYear / class: ' + (grade || 'not given') + '\nSubject: ' + subject + '\n\n' +
     'First work out the full subject name: subject names are often short forms (for example EVM or EVS = Environmental Management or Environmental Studies, GP = Global Perspectives, ICT = Information and Communication Technology); pick the one this board really offers for this year. ' +
     'Use web search to check the board\'s official syllabus document (or the official textbook contents for this class) and copy its chapter / topic names. Only include chapters that are really in this subject for this year of this board. ' +
     'Rules: 6 to 25 chapters. Short names only (2 to 6 words), like a textbook contents page. No numbers, no descriptions. ' +
     'If the subject is not a real school subject, reply []. Reply with ONLY a JSON array of strings.';
-  async function ask(m, search, ms) {
+  async function ask(search, ms) {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
     try {
       const payload = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 2000 } };
-      if (search) payload.tools = [{ google_search: {} }]; else payload.generationConfig.responseMimeType = 'application/json';
-      const r = await gfetch(m, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: ctrl.signal, body: JSON.stringify(payload)
-      }, { wait: ms > 25000 ? 12000 : 5000, reserve: 2 });
-      const j = await r.json().catch(() => ({})); await countSpend(m, j);
+      if (search) payload.tools = [{ web_search: {} }]; else payload.generationConfig.responseMimeType = 'application/json';
+      const r = await callAI({
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal, body: JSON.stringify(payload)
+      });
+      const j = await r.json().catch(() => ({})); await countSpend(MODEL, j);
       const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
       let list = []; try { const mm = text.match(/\[[\s\S]*\]/); list = cleanChapters(JSON.parse(mm ? mm[0] : text)); } catch (e) {}
-      if (!r.ok || list.length < 3) cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' chapters ' + subject + ' ' + m + ' HTTP ' + r.status + ' ' + String((j.error && j.error.message) || 'unreadable').slice(0, 90)).then(() => cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
+      if (!r.ok || list.length < 3) cmd('LPUSH', 'sf:aierr', new Date().toISOString().slice(0, 16) + ' chapters ' + subject + ' HTTP ' + r.status + ' ' + String((j.error && j.error.message) || 'unreadable').slice(0, 90)).then(() => cmd('LTRIM', 'sf:aierr', 0, 19)).catch(() => {});
       return { ok: r.ok, list };
     } catch (e) { return { ok: false, list: [] }; } finally { clearTimeout(timer); }
   }
   try {
     const T0 = Date.now(), left = () => 56000 - (Date.now() - T0);
-    let got = await ask(model, true, 28000);
-    if (got.list.length < 3) got = await ask(fallback, true, Math.min(14000, left() - 13000));
+    let got = await ask(true, 28000);
+    if (got.list.length < 3) got = await ask(true, Math.min(14000, left() - 13000));
     // web search answers sometimes can't be read: last try from the AI's own knowledge, as plain JSON
-    if (got.list.length < 3 && left() > 6000) got = await ask(fallback, false, left() - 1500);
+    if (got.list.length < 3 && left() > 6000) got = await ask(false, left() - 1500);
     const list = got.list;
     if (list.length < 3) { cmd('DECR', rk).catch(() => {}); return send(res, 502, { error: 'Could not get the chapter list. Try again, or add the chapters yourself.' }); }
     await cmd('SET', key, JSON.stringify({ subject, syllabus: syl, grade, chapters: list, at: Date.now() }));
