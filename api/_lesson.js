@@ -25,7 +25,7 @@ module.exports = function prep(body) {
     if (o.check.length < 2) return null;
     const all = [o.big].concat(o.steps.map(s => s.h + ' ' + s.t)).join(' '), ind = (all.match(/[\u0600-\u06ff\u0900-\u0d7f]/g) || []).length, lat = (all.match(/[a-z]/gi) || []).length;
     if (!sc && ind > lat && !/[^\u0000-\u024f\u2000-\u206f]/.test(chap)) return null;
-    if (sc && tongue !== 'Sanskrit' && (lat > ind || foreign(all, sc))) return null;
+    if (sc && tongue !== 'Sanskrit' && (lat > ind || foreign(JSON.stringify(o), sc))) return null;
     if (tongue === 'Marathi' && /(^|\s)(है|हैं)(?=[\s।.,]|$)/.test(all)) return null;
     if (tongue === 'Hindi' && /(^|\s)(आहे|आहेत)(?=[\s।.,]|$)/.test(all)) return null;
     return o;
