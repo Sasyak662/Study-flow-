@@ -2,9 +2,9 @@ name: papers
 on: { push: { branches: [test-subjects] } }
 jobs:
   t:
-    strategy: { max-parallel: 1, matrix: { g: [0] } }
     runs-on: ubuntu-latest
-    env: { G: "${{ matrix.g }}" }
+    timeout-minutes: 12
+    env: { LUNA_URL: "${{ secrets.LUNA_URL }}", LIVE: "1" }
     steps:
       - uses: actions/checkout@v4
-      - run: npm init -y >/dev/null; npm i -s playwright; npx playwright install --with-deps chromium >/dev/null 2>&1; node t/paper.mjs
+      - run: node t/luna.mjs
