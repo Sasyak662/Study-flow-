@@ -601,15 +601,19 @@ async function handler(req, res) {
       return whole({ title: a.title, why: a.why, big: a.big, steps: a.steps, words: b.words, check: b.check, next: b.next }, l);
     }
     const m = /Make exactly (\d+)/.exec(String(body.user || '')), n = m ? Number(m[1]) : 0; if (n < 4 || n > 30) return null;
-    const h = Math.ceil(n / 2), sub = LG || (/subject: ([^)]+)/.exec(body.user) || [])[1] || 'the topic', seen = new Set();
-    const l = await Promise.all([1, 2].map(async k => {
-      const x = await ask2('\n\nThis is half ' + k + ' of one quiz; the other half is written separately, so ' + (k === 1 ? 'ask about the first ideas, definitions, rules and simple uses of the topic.' : 'ask about later ideas, applications, comparisons and typical exam problems of the topic, never a plain definition.') + ' Work every answer out before you write it.', m[0], 'Make exactly ' + Math.min(h + 1, 16));
+    const lanes = n >= 9 ? ['about what the words, symbols, laws and rules of the topic mean, and which statement is true. No long calculations', 'short problems with ONE step, or one simple fact used in a new example', 'exam-style problems with TWO OR MORE steps, comparisons, and what happens when something changes'] : ['about first ideas, meanings, rules and one-step uses', 'exam-style problems with two or more steps, comparisons, and what happens when something changes'];
+    const h = Math.ceil(n / lanes.length), sub = LG || (/subject: ([^)]+)/.exec(body.user) || [])[1] || 'the topic', seen = new Set();
+    const l = await Promise.all(lanes.map(async kind => {
+      const x = await ask2('\n\nThis is one part of a quiz; the other parts are written separately. In this part, ask ONLY questions of this kind: ' + kind + '. Each question must be about a different part of the topic, with different numbers, and must have a new idea, not the same question in other words. Work every answer out before you write it.', m[0], 'Make exactly ' + Math.min(h + 1, 16));
       const qs = ((loose(x.text) || {}).questions || []).filter(q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && new Set(q.options.map(v => String(v).trim())).size === 4 && q.options[q.correctIndex] != null);
       // the answers are worked out a second time without showing which one was marked; only questions with the same answer stay
       const good = qs.length && left() > 14000 ? await secondLook(qs.map(q => ({ q: String(q.question), options: q.options.map(String), correct: Number(q.correctIndex), all: q })), String((/Student level: ([^.]+)/.exec(body.user) || [])[1] || ''), sub, [model], Math.min(14000, left() - 6000), 0, 'low').catch(() => null) : null;
       x.qs = good ? good.map(g => g.all) : qs; if (good && good.length < qs.length) console.log('ai quiz: second look dropped', qs.length - good.length); return x;
     }));
-    const pick = []; for (let i = 0; i < 17; i++) for (const x of l) { const q = x.qs[i], id = q && String(q.question).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ''); if (q && !seen.has(id)) { seen.add(id); pick.push(q); } }
+    // the same question in other words: the same numbers and the same answer, or nearly all the same words
+    const nums = q => (String(q.question).match(/\d+(?:\.\d+)?/g) || []).sort().join(','), ans = q => String(q.options[q.correctIndex]).toLowerCase().replace(/about|[^\p{L}\p{M}\p{N}.]+/gu, ''), words = q => new Set(String(q.question).toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w => w.length > 2));
+    const twin = (a, b) => { if (nums(a) && nums(a) === nums(b) && ans(a) === ans(b)) return true; const A = words(a), B = words(b); let c = 0; A.forEach(w => { if (B.has(w)) c++; }); return A.size > 3 && c / Math.min(A.size, B.size) > .8 && nums(a) === nums(b); };
+    const pick = []; for (let i = 0; i < 17; i++) for (const x of l) { const q = x.qs[i], id = q && String(q.question).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ''); if (q && !seen.has(id) && !pick.some(p => twin(p, q))) { seen.add(id); pick.push(q); } }
     return pick.length >= Math.min(n, 4) ? whole({ questions: pick.slice(0, n) }, l) : null;
   }
   try {
