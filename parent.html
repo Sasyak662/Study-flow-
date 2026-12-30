@@ -8,42 +8,46 @@
 <title>Parent’s permission · StudyStarX</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef3ff;color:#0d1b3d;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:620px;margin:0 auto;padding:24px 16px 56px}
-.top{display:block;margin:0 4px 16px;font-weight:800;font-size:18px;color:#1d4ed8}
-.card{background:#fff;border-radius:20px;padding:24px 20px}
-h1{font-size:26px;line-height:1.25;margin:0 0 10px}h2{font-size:17px;margin:22px 0 4px}
-p{margin:0 0 8px;color:#42506f}ul{margin:0;padding-left:20px;color:#42506f}li{margin:4px 0}a{color:#1d4ed8}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
-button{border:0;border-radius:14px;min-height:52px;padding:12px;font:700 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
-.yes{background:#1d4ed8;color:#fff}.no{background:#eef3ff;color:#0d1b3d}button:disabled{opacity:.6}button:focus-visible,a:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}
-.tick{display:flex;gap:10px;margin-top:22px;color:#0d1b3d;cursor:pointer}.tick input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:#1d4ed8}
-#msg{min-height:1.5em;margin:12px 0 0;font-weight:700;color:#b91c1c}.state{border-radius:14px;padding:14px;margin:0 0 16px;font-weight:700}
+main{max-width:620px;margin:0 auto;padding:20px 14px 48px}
+.top{display:block;margin:0 6px 12px;font-weight:800;font-size:18px;color:#1d4ed8}
+.card{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 24px 50px -34px #0d1b3d80}
+.hero{position:relative;background:linear-gradient(140deg,#2f6bff,#1546d2 60%,#0f3496);color:#fff;padding:28px 130px 28px 22px}.hero h1{font-size:26px;line-height:1.2;margin:0 0 8px}.hero p{margin:0;color:#dfe8ff}.hero svg{position:absolute;right:18px;top:50%;width:98px;height:98px;margin-top:-49px;filter:drop-shadow(0 8px 14px #06123a66)}
+.in{padding:20px}h2{font-size:17px;margin:20px 0 4px}p{margin:0 0 8px;color:#42506f}p b{color:#0d1b3d}a{color:#1d4ed8}
+ul{list-style:none;margin:6px 0 0;padding:0;color:#42506f}li{position:relative;padding:4px 0 4px 30px}li:before{content:"✓";position:absolute;left:4px;top:4px;font-weight:800;color:#15803d}
+.no2{background:#f5f8ff;border-radius:16px;padding:14px 16px;margin-top:20px}.no2 h2{margin-top:0}.no2 p{margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+button{border:0;border-radius:14px;min-height:54px;padding:12px;font:700 16.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.yes{background:#1d4ed8;color:#fff}.no{background:#e4ebfb;color:#0d1b3d}button:disabled{opacity:.6}button:focus-visible,a:focus-visible{outline:3px solid #ffc83d;outline-offset:2px}
+.tick{display:flex;gap:12px;margin-top:20px;color:#0d1b3d;cursor:pointer}.tick input{width:24px;height:24px;flex:none;margin-top:1px;accent-color:#1d4ed8}
+#msg{min-height:1.5em;margin:10px 0 0;font-weight:700;color:#b91c1c}.state{border-radius:14px;padding:14px;margin:0 0 14px;font-weight:700}
 .state.y{background:#dcfce7;color:#14532d}.state.n{background:#fee2e2;color:#7f1d1d}
-@media(max-width:380px){.two{grid-template-columns:1fr}}
+@media(max-width:380px){.two{grid-template-columns:1fr}.hero{padding-right:104px}.hero svg{width:76px;height:76px;margin-top:-38px}}
 </style>
 </head>
 <body>
 <main>
 <span class="top">StudyStarX</span>
-<div class="card" id="c"><p>Opening…</p></div>
+<div class="card" id="c"><p style="padding:20px">Opening…</p></div>
 </main>
 <script>
 (function () {
   var k = (/[?&]k=([a-f0-9]+)/.exec(location.search) || [])[1] || '', c = document.getElementById('c');
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]; }); }
   function ask(say) { return fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'parent', k: k, say: say }) }).then(function (r) { return r.json(); }); }
+  var STAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#ffe08a" d="M50 2 50 50 38 38z"/><path fill="#ffcf57" d="M50 2 62 38 50 50z"/><path fill="#ffd875" d="M2 50 38 38 50 50z"/><path fill="#f8bd44" d="M98 50 50 50 62 38z"/><path fill="#fbc650" d="M2 50 50 50 38 62z"/><path fill="#eda62c" d="M98 50 62 62 50 50z"/><path fill="#f5b13a" d="M50 98 38 62 50 50z"/><path fill="#e2961f" d="M50 98 50 50 62 62z"/></svg>';
+  function hero(a, b) { return '<div class="hero">' + STAR + '<h1>' + a + '</h1><p>' + b + '</p></div><div class="in">'; }
   function day(t) { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }); }
   function draw(j) {
-    if (j.error) { c.innerHTML = '<h1>This link did not open</h1><p>' + E(j.error) + '</p>'; return; }
+    if (j.error) { c.innerHTML = hero('This link did not open', E(j.error)) + '<p>Ask your child to press “Send it again” in StudyStarX, then open the newest email.</p></div>'; return; }
     var kid = j.child ? E(j.child) : 'Your child';
-    c.innerHTML = (j.ok ? '<p class="state y">You allowed this on ' + day(j.ok) + '. You can close this page.</p>' : j.no ? '<p class="state n">You did not allow this (' + day(j.no) + '). The AI is off for this account.</p>' : '') +
-      '<h1>' + kid + ' wants to use the AI in StudyStarX</h1><p>StudyStarX is a study app for school. The account is <b>' + E(j.account) + '</b>. Because this student is under 18, a parent or guardian decides.</p>' +
-      '<h2>What the AI does</h2><p>It marks answers from photos, and makes quizzes, lessons and flashcards. It is a computer program, not a person, and it can make mistakes.</p>' +
-      '<h2>What is sent to it</h2><ul><li>The questions, notes and files the student sends</li><li>Photos of their answers</li><li>Their class, subjects and exam board</li></ul><p style="margin-top:8px">The email address is not sent. The AI is made by OpenAI, and is set so that what is sent may not be kept or used to train it.</p>' +
-      '<h2>What we keep</h2><p>The email address, study work and progress, plus your name and email to show that you agreed. We show no adverts and never sell data. Read the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms.html" target="_blank" rel="noopener">Terms</a>.</p>' +
-      '<h2>If you say no</h2><p>The AI stays off. Lessons, ready-made quizzes, notes and Focus Lock still work. You can change your mind with this same link.</p>' +
+    c.innerHTML = (j.ok ? hero('Thank you! ' + kid + ' is all set', 'The AI helper is on. You can close this page.') + '<p class="state y">You allowed this on ' + day(j.ok) + '.</p>' : j.no ? hero('Okay, the AI helper is off', 'You can change your mind on this page at any time.') + '<p class="state n">You chose “Do not allow” on ' + day(j.no) + '.</p>' : hero('Hello! ' + kid + ' needs one quick answer from you', 'It takes about a minute, and you can change your mind later.')) +
+      '<p><b>' + kid + '</b> uses StudyStarX, a study app for school, with the account <b>' + E(j.account) + '</b>. They would like to use its AI helper. Because they are under 18, you decide.</p>' +
+      '<h2>What the AI helper does</h2><p>It marks answers from photos, and makes quizzes, lessons and flashcards. It is a computer program, not a person, and it can make mistakes.</p>' +
+      '<h2>What is sent to it</h2><ul><li>Questions, notes and files the student sends</li><li>Photos of their answers</li><li>Their class, subjects and exam board</li></ul><p style="margin-top:8px">Their email address is not sent. The AI is made by OpenAI, and is set so that OpenAI is not allowed to keep what is sent or use it to train its AI.</p>' +
+      '<h2>What we keep</h2><p>Their email address, study work and progress, plus your name and email to show what you chose. We show no adverts and never sell data. Read the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms.html" target="_blank" rel="noopener">Terms</a>.</p>' +
+      (j.ok || j.no ? '' : '<div class="no2"><h2>If you say no</h2><p>That’s fine. The AI stays off, and lessons, ready-made quizzes and notes still work.</p></div>') +
       (j.ok ? '' : '<label class="tick"><input type="checkbox" id="t"><span>I am 18 or older, I am this student’s parent or guardian, and I agree to the Privacy Policy and Terms.</span></label>') +
-      '<div class="two">' + (j.no && !j.ok ? '' : '<button type="button" class="no" id="n">' + (j.ok ? 'Stop allowing it' : 'Do not allow') + '</button>') + (j.ok ? '' : '<button type="button" class="yes" id="y">Allow</button>') + '</div><p id="msg" role="alert"></p>';
+      '<div class="two">' + (j.no && !j.ok ? '' : '<button type="button" class="no" id="n">' + (j.ok ? 'Stop allowing it' : 'Do not allow') + '</button>') + (j.ok ? '' : '<button type="button" class="yes" id="y">Allow</button>') + '</div><p id="msg" role="alert"></p></div>';
     var go = function (say) { return function () {
       var m = document.getElementById('msg'), t = document.getElementById('t'); if (say === 'yes' && !t.checked) { m.textContent = 'Please tick the box first.'; t.focus(); return; }
       [].forEach.call(c.querySelectorAll('button'), function (b) { b.disabled = true; }); m.textContent = '';
@@ -51,7 +55,7 @@ button{border:0;border-radius:14px;min-height:52px;padding:12px;font:700 16px sy
     }; };
     var y = document.getElementById('y'), n = document.getElementById('n'); if (y) y.onclick = go('yes'); if (n) n.onclick = go('no');
   }
-  ask().then(draw).catch(function () { c.innerHTML = '<h1>No internet connection</h1><p>Connect and open the link again.</p>'; });
+  ask().then(draw).catch(function () { c.innerHTML = hero('No internet connection', 'Connect and open the link again.') + '</div>'; });
 })();
 </script>
 </body>

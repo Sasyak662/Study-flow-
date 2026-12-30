@@ -15,7 +15,7 @@ function gate(email, u) {
   const c = u.consent;
   if (!c || !c.agreed || c.version !== VERSION) return { agree: true, error: 'Please answer the short “Before you continue” question first. Then the AI works.' };
   if (c.adult || c.parentOk) return null;
-  return { parent: true, error: c.parentNo ? 'Your parent or guardian has not allowed the AI. Everything else in StudyStarX still works.' : 'Your parent or guardian needs to say yes first. We sent them an email. Everything else in StudyStarX still works.' };
+  return { parent: true, error: c.parentNo ? 'Your parent or guardian has not allowed the AI. Everything else in StudyStarX still works.' : 'Your parent or guardian needs to say yes first. We sent them a short email, so you’re nearly there. Everything else in StudyStarX works now.' };
 }
 const count = async (k, max, ttl) => { const n = Number(await S.cmd('INCR', k)) || 0; if (n === 1) await S.cmd('EXPIRE', k, ttl); return n <= max; };
 // Sends (or sends again) the email. Returns { ok } or { error }.
@@ -27,12 +27,12 @@ async function send(email, u, host, mail) {
   if (!c.k) c.k = crypto.randomBytes(24).toString('hex');
   await S.cmd('SET', KEY(c.k), email, 'EX', YEAR * 2);
   const link = 'https://' + host + '/parent.html?k=' + c.k, kid = esc(c.childName || 'Your child'), hi = esc(c.parentName || '');
-  const html = '<p>Hello' + (hi ? ' ' + hi : '') + ',</p><p><b>' + kid + '</b> wants to use StudyStarX, a study app for school. Because they are under 18, we need your yes before they use its AI helper.</p>' +
-    '<p>The AI helper marks answers from photos, and makes quizzes, lessons and flashcards. It is a computer program, not a person.</p>' +
-    '<p><a href="' + link + '" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:12px">Read more and choose</a></p>' +
-    '<p>Nothing is allowed until you press the Allow button on that page. You can change your mind later with the same link, so keep this email.</p><p>If you do not know this child, press “Do not allow” there, or ignore this email.</p>';
+  const html = '<p>Hello' + (hi ? ' ' + hi : '') + ',</p><p><b>' + kid + '</b> is using StudyStarX, a study app for school, and would like to use its AI helper. Because they are under 18, we need one quick answer from you.</p>' +
+    '<p><a href="' + link + '" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:12px">Read and choose</a></p>' +
+    '<p>It takes about a minute. The AI helper marks answers from photos, and makes quizzes, lessons and flashcards. It is a computer program, not a person.</p>' +
+    '<p>It stays off until you press Allow. You can change your mind later with the same link, so please keep this email.</p><p>Do not know this child? Press “Do not allow” on that page, or ignore this email.</p><p>Thank you,<br>StudyStarX</p>';
   if (mail.isTest(c.parentEmail) && mail.isTest(email)) return { ok: true, testLink: link };
-  try { await mail.sendMail(c.parentEmail, 'Your child asked to use StudyStarX: please say yes or no', html); return { ok: true }; }
+  try { await mail.sendMail(c.parentEmail, (c.childName || 'Your child') + ' needs one quick answer from you on StudyStarX', html); return { ok: true }; }
   catch (e) { console.error('parent mail', e && e.message); return { error: e && e.full ? 'We have sent all the emails we can today. Press “Send again” tomorrow.' : 'We could not send that email. Check the address and try again.' }; }
 }
 // The student's (or grown-up's) answer to "How old are you?"
