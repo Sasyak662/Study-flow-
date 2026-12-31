@@ -5,7 +5,7 @@
      and a "Play Find the Star" button for accounts that have not played yet.
    The head marker script sets sf-inst to "new" (no saved data on this device) or "old" (existing install). */
 (function(){
-var W='/js/40c5e26cafe7.html';
+var W='/js/baa2147ecf24.html';
 function L(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function tok(){return L('sf-session')||''}
 function api(b){return fetch('/api/plus',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok()},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw j;return j})})}
@@ -30,9 +30,9 @@ function loginGame(){if(busy||isOpen)return;var t=tok();if(!t||!ready())return;v
 var onUp=null;
 window.sfWelNow=function(){return new Promise(function(ok1){var t=setTimeout(function(){onUp=null;ok1(false)},7000);function end(v){clearTimeout(t);onUp=null;ok1(v)}
  if(isOpen||L('sf-inst')!=='new'||!signed()||plus())return end(false);busy=true;onUp=function(){setTimeout(function(){end(true)},400)};
- api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();L('sf-inst','done');if(j.canPlay&&j.fresh&&!plus())show('new');else{L('sf-game-tok',tok());show('back')}}).catch(function(){end(false)}).then(function(){busy=false})})};
+ api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();(L('sf-inst','done'),L('sf-game-tok',tok()));if(j.canPlay&&j.fresh&&!plus())show('new');else{L('sf-game-tok',tok());show('back')}}).catch(function(){end(false)}).then(function(){busy=false})})};
 function check(){if(busy||isOpen)return;var st=L('sf-inst');if(st!=='new'||!ready())return;busy=true;cover(true);
- api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();L('sf-inst','done');if(j.canPlay&&j.fresh&&!plus())show('new');else{L('sf-game-tok',tok());show('back')}}).catch(function(){cover(false)}).then(function(){busy=false})}
+ api({action:'offer'}).then(function(j){info=j;infoAt=Date.now();(L('sf-inst','done'),L('sf-game-tok',tok()));if(j.canPlay&&j.fresh&&!plus())show('new');else{L('sf-game-tok',tok());show('back')}}).catch(function(){cover(false)}).then(function(){busy=false})}
 /* Plus page: real prices for this account */
 function fmt(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
 function card(id){var b=document.getElementById(id);return b&&b.closest('.pp-card')}
