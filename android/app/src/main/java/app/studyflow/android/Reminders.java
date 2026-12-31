@@ -15,9 +15,9 @@ public class Reminders extends BroadcastReceiver {
     static final String ACTION = "app.studyflow.android.REMIND";
     static SharedPreferences p(Context c) { return c.getSharedPreferences("sf_reminders", Context.MODE_PRIVATE); }
 
-    static PendingIntent intent(Context c, int code, String title, String body) { return intent(c, code, title, body, ""); }
-    static PendingIntent intent(Context c, int code, String title, String body, String key) {
-        Intent i = new Intent(c, Reminders.class).setAction(ACTION).putExtra("title", title).putExtra("body", body).putExtra("key", key);
+    static PendingIntent intent(Context c, int code, String title, String body) { return intent(c, code, title, body, "", ""); }
+    static PendingIntent intent(Context c, int code, String title, String body, String key, String go) {
+        Intent i = new Intent(c, Reminders.class).setAction(ACTION).putExtra("title", title).putExtra("body", body).putExtra("key", key).putExtra("go", go);
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -40,7 +40,7 @@ public class Reminders extends BroadcastReceiver {
                 long at = o.optLong("at", 0);
                 if (at <= now) continue;
                 int code = 5000 + (o.optString("id", String.valueOf(k)).hashCode() & 0x7ffff);
-                PendingIntent pi = intent(c, code, o.optString("title", "Time to study"), o.optString("body", ""), key(o));
+                PendingIntent pi = intent(c, code, o.optString("title", "Time to study"), o.optString("body", ""), key(o), o.optString("go", ""));
                 set(am, at, pi);
                 codes.append(code).append(',');
                 n++;
@@ -78,7 +78,7 @@ public class Reminders extends BroadcastReceiver {
     private static String key(JSONObject o) { return o.optString("id", "") + "@" + o.optLong("at", 0); }
 
     /** Shows one reminder, once only: the alarm and the catch-up job may both reach it. */
-    private static synchronized void show(Context c, String key, String title, String body) {
+    private static synchronized void show(Context c, String key, String title, String body, String go) {
         if (key != null && !key.isEmpty()) {
             String done = p(c).getString("done", "");
             if (("\n" + done + "\n").contains("\n" + key + "\n")) return;
@@ -87,7 +87,7 @@ public class Reminders extends BroadcastReceiver {
             for (int k = Math.max(0, all.length - 80); k < all.length; k++) if (!all[k].isEmpty()) b.append(all[k]).append('\n');
             p(c).edit().putString("done", b.toString().trim()).commit();
         }
-        Lock.nudge(c, title, body);
+        Lock.nudge(c, title, body, go);
         p(c).edit().putLong("shownAt", System.currentTimeMillis()).putString("shown", title == null ? "" : title).apply();
     }
 
@@ -106,7 +106,7 @@ public class Reminders extends BroadcastReceiver {
                 long at = o.optLong("at", 0);
                 if (at <= now && now - at < 3 * 3600000L && (last == null || at > last.optLong("at", 0))) last = o;
             }
-            if (last != null) show(c, key(last), last.optString("title", "Time to study"), last.optString("body", ""));
+            if (last != null) show(c, key(last), last.optString("title", "Time to study"), last.optString("body", ""), last.optString("go", ""));
             schedule(c, json);
         } catch (Exception ignored) {}
     }
@@ -118,6 +118,6 @@ public class Reminders extends BroadcastReceiver {
             if (Lock.needWatch(c)) WatchService.start(c);
             return;
         }
-        if (ACTION.equals(a)) show(c, i.getStringExtra("key"), i.getStringExtra("title"), i.getStringExtra("body"));
+        if (ACTION.equals(a)) show(c, i.getStringExtra("key"), i.getStringExtra("title"), i.getStringExtra("body"), i.getStringExtra("go"));
     }
 }

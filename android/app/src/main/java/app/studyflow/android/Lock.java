@@ -40,10 +40,19 @@ public final class Lock {
     static void start(Context c, int minutes) {
         int m = Math.max(1, Math.min(600, minutes));
         long end = System.currentTimeMillis() + m * 60_000L;
-        p(c).edit().putLong("until", end).apply();
+        p(c).edit().putLong("until", end).putLong("halfAt", m >= 20 ? end - m * 30_000L : 0L).apply();
         log(c, "lock start " + m + " min");
         showLockNotification(c, end);
         WatchService.start(c);
+    }
+
+    /** Halfway through a session: a few words of help, once, only when StudyStarX itself is not on the screen (it shows its own there). */
+    static void half(Context c) {
+        long t = p(c).getLong("halfAt", 0L), n = System.currentTimeMillis();
+        if (t == 0L || n < t || !active(c)) return;
+        p(c).edit().putLong("halfAt", 0L).apply();
+        if (MainActivity.front || n - t > 120_000L) return;
+        nudge(c, "\uD83D\uDCAA Halfway! You can do this", "The hard half is behind you. " + Math.max(1, (until(c) - n + 59_999L) / 60_000L) + " minutes to go.", "focuslock");
     }
 
     /** Apps blocked only for the current lock (picked by name on the website, e.g. "youtube"). */
@@ -354,11 +363,18 @@ public final class Lock {
         } catch (Throwable t) { return false; }
     }
 
-    static void nudge(Context c, String title, String body) {
+    static void nudge(Context c, String title, String body) { nudge(c, title, body, ""); }
+    /** go: the page this reminder talks about, for example "makecards". Tapping it opens that page, not just Home. */
+    static void nudge(Context c, String title, String body, String go) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         Notification.Builder b = builder(c, CH_NUDGE).setContentTitle(title).setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body));
+        if (go != null && go.matches("[a-z]{1,20}")) {
+            Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(android.net.Uri.parse(MainActivity.SITE + "/?go=" + go)).putExtra("go", go)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            b.setContentIntent(PendingIntent.getActivity(c, 700 + (go.hashCode() & 0xffff), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
         try { nm.notify((int) (System.currentTimeMillis() % 100000) + 10, b.build()); } catch (SecurityException ignored) {}
     }
 

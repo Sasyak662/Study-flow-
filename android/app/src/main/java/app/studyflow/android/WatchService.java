@@ -71,7 +71,7 @@ public class WatchService extends Service {
         @Override public void run() {
             if (!Lock.needWatch(WatchService.this)) { ui.post(() -> { hideShield(); hidePill(); hideFloatBanner(); }); stopSelf(); return; }
             lastPoll = System.currentTimeMillis();
-            try { check(); } catch (Exception ignored) {}
+            try { Lock.half(WatchService.this); check(); } catch (Exception ignored) {}
             if (lastPoll - lastTick > 900) { lastTick = lastPoll; ui.post(() -> { try { tickShield(); updatePill(); } catch (Exception ignored) {} }); }
             // only schedules / daily limits (no lock running): check less often to save battery
             h.postDelayed(this, !screenOn() ? 3000 : Lock.active(WatchService.this) || Lock.scheduleBlocks(WatchService.this, null) != null ? 60 : 400);

@@ -295,6 +295,12 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (takeAuth(i)) return;
+        // a tapped reminder: the app is already open, so only the right page is opened, without loading everything again
+        String go = i == null ? null : i.getStringExtra("go");
+        if (go != null && go.matches("[a-z]{1,20}") && web.getUrl() != null && web.getUrl().startsWith(SITE)) {
+            web.evaluateJavascript("(function(){if(window.sfOpen){sfOpen('" + go + "');return 1}return 0})()", v -> { if (!"1".equals(v)) web.loadUrl(startUrl(i)); });
+            return;
+        }
         if (i != null && i.getData() != null) web.loadUrl(startUrl(i));
     }
 
@@ -382,10 +388,11 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
-    @Override protected void onResume() { super.onResume(); if (!dead) web.onResume(); if (Lock.active(this)) WatchService.start(this); }
-    @Override protected void onPause() { if (!dead) web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); front = true; if (!dead) web.onResume(); if (Lock.active(this)) WatchService.start(this); }
+    @Override protected void onPause() { front = false; if (!dead) web.onPause(); super.onPause(); }
 
     /** Methods the website can call as window.SFNative.*  */
+    static volatile boolean front = false;
     volatile String curUrl = "";
     PermissionRequest pendingMedia; String[] pendingWant;
     static boolean isOurHost(String h) { return h.equals("studystarx.app") || h.equals("www.studystarx.app") || h.equals("study-flow-app-ecru.vercel.app") || h.equals("studystarx-app.vercel.app"); }
