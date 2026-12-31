@@ -148,17 +148,17 @@ async function chaptersPhoto(req, res, b) {
   if (n > 15 && !(email && isLifetime(email))) return send(res, 429, { error: 'You have read a lot of photos today. Type the chapters instead, or try again tomorrow.' });
   const prompt = 'These photos show a student\'s syllabus, exam timetable, or textbook contents page. Read every page.\n' +
     'The student\'s subjects are: ' + subjects.join(' | ') + '\n' +
-    'For each of these subjects, list the main topics (the big units / chapter headings) shown in the photos for that subject, in the order shown. Do not list the small sub-points under a topic. Match a heading to a subject even if it is written differently (for example Maths = Mathematics, EVM = Environmental Management). ' +
-    'Copy the chapter names as written (short, 2 to 8 words), without numbers, page numbers or descriptions. Only include chapters you can actually read in the photos; never guess or add chapters that are not shown. ' +
+    'For each of these subjects, list the main topics (the big unit headings) shown in the photos for that subject, in the order shown, and under each topic the chapters or sub-topics the photo shows inside it, also in order. Schools teach the same topic with different chapters, so the chapters must be the ones in THIS photo. If a topic has nothing under it in the photo, give it an empty chapters list. If the photo is only one plain list of chapters, use each one as a topic. Leave out page numbers, dates, marks and learning-aim sentences. Match a heading to a subject even if it is written differently (for example Maths = Mathematics, EVM = Environmental Management). ' +
+    'Copy the names as written (short, 1 to 8 words), without numbers, page numbers or descriptions. Only include topics and chapters you can actually read in the photos; never guess or add ones that are not shown. ' +
     'If the photos show no chapters for a subject, give it an empty list. If the photos are not a syllabus or contents page at all, set "notSyllabus" to true.\n' +
-    'Reply with ONLY JSON: {"notSyllabus":false,"subjects":{"<subject exactly as given>":["chapter", "..."]}}';
+    'Reply with ONLY JSON: {"notSyllabus":false,"subjects":{"<subject exactly as given>":[{"topic":"...","chapters":["...","..."]}]}}';
   const parts = [{ text: prompt }].concat(imgs.map(f => ({ inline_data: { mime_type: f.mimeType, data: f.data } })));
   async function ask(ms) {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
     try {
       const r = await callAI({
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 3000, responseMimeType: 'application/json' } })
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 7000, responseMimeType: 'application/json' } })
       });
       const j = await r.json().catch(() => ({})); await countSpend(MODEL, j);
       const text = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('');
@@ -170,10 +170,14 @@ async function chaptersPhoto(req, res, b) {
   if (!o) o = await ask(20000);
   if (!o) { cmd('DECR', rk).catch(() => {}); return send(res, 502, { error: 'Could not read the photo. Try a clearer photo, or type the chapters.' }); }
   const got = o.subjects && typeof o.subjects === 'object' ? o.subjects : {};
-  const out = {}; let total = 0;
-  subjects.forEach(sub => { const k = Object.keys(got).find(x => x.toLowerCase() === sub.toLowerCase()) || sub; out[sub] = cleanChapters(got[k]); total += out[sub].length; });
+  const out = {}, inside = {}; let total = 0;
+  subjects.forEach(sub => {
+    const k = Object.keys(got).find(x => x.toLowerCase() === sub.toLowerCase()) || sub, l = (Array.isArray(got[k]) ? got[k] : []).map(x => (typeof x === 'string' ? { topic: x } : x || {}));
+    out[sub] = cleanChapters(l.map(x => x.topic || x.name || x.title)); inside[sub] = {}; total += out[sub].length;
+    l.forEach(x => { const t = cleanChapters([x.topic || x.name || x.title])[0], name = t && out[sub].find(y => y.toLowerCase() === t.toLowerCase()), c = cleanParts(x.chapters).filter(y => !name || y.toLowerCase() !== name.toLowerCase()); if (name && c.length) inside[sub][name] = (inside[sub][name] || []).concat(c).slice(0, 14); });
+  });
   cmd('INCR', 'chp:count').catch(() => {});
-  return send(res, 200, { subjects: out, notSyllabus: !!o.notSyllabus && !total });
+  return send(res, 200, { subjects: out, chapters: inside, notSyllabus: !!o.notSyllabus && !total });
 }
 /* ===== Chapters inside each topic =====
    Students only add their big topics (typed or read from a syllabus photo). StudyStarX works out the chapters inside
@@ -183,7 +187,7 @@ const tcKey = (syl, subject, grade, topic) => 'tc1:' + crypto.createHash('sha1')
 function cleanParts(list) {
   const seen = new Set();
   return (Array.isArray(list) ? list : []).map(x => clip(typeof x === 'string' ? x : (x && (x.name || x.title)), 60).replace(/^\d+[.)]\s*/, ''))
-    .filter(x => x && x.length > 1 && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 12);
+    .filter(x => x && x.length > 1 && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 14);
 }
 async function topicChapters(req, res, b) {
   const subject = clip(b.subject, 60), rawSyl = clip(b.syllabus, 60), rawGrade = clip(b.grade, 40), syl = canon.board(rawSyl, rawGrade), grade = canon.grade(rawGrade);

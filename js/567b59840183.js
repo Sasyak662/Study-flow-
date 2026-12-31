@@ -171,7 +171,7 @@
       var found = 0;
       subs.forEach(function(s){
         var L = j.subjects[s] || [];
-        if (L.length) { st.lists[s] = L; st.src[s] = 'photo'; st.typing[s] = false; st.msg[s] = 'Read from your photo. Remove any your school skips, or add missing ones.'; found++; fill(s); }
+        if (L.length) { st.lists[s] = L; st.parts[s] = Object.assign({}, (j.chapters || {})[s] || {}); st.src[s] = 'photo'; st.typing[s] = false; st.msg[s] = 'Topics and chapters read from your photo. Remove any your school skips, or add missing ones.'; found++; fill(s); }
         else if (which !== 'all') st.msg[s] = '!No ' + s + ' topics found in that photo. Try a clearer photo of the syllabus, or type them.';
       });
       if (which === 'all' && !found) st.top = 'We couldn’t find topics for your subjects in that photo. Try a clearer photo, or add each subject below.';

@@ -18,7 +18,8 @@
     ['Answers marked', '1 a day', '12 a day', 'No daily limit'],
     ['AI credits (a marking uses 2)', false, '25 every day', '10,950 for the year'],
     ['AI takes longer to check your marking', false, true, true],
-    ['AI quizzes on any topic', '1 to try', true, true],
+    ['AI quizzes on any topic', '1 free', true, true],
+    ['AI flashcards on any topic', '1 free', true, true],
     ['Predicted exam papers', false, true, true],
     ['Big past papers for predicted papers, up to 60 MB', false, true, true],
     ['Big files in Upload & study', false, '3 a day', '3 a day'],
@@ -113,10 +114,10 @@
       '<section class="t"><h2>Free and Plus, side by side</h2><div class="tw"><table><thead><tr><th></th><th>Free</th><th>Plus</th><th class="y">Plus Yearly</th></tr></thead><tbody>' +
         ROWS.map(function(r){ return '<tr><th scope="row">' + r[0] + '</th><td>' + cell(r[1]) + '</td><td>' + cell(r[2]) + '</td><td class="y">' + cell(r[3]) + '</td></tr>'; }).join('') +
       '</tbody></table></div></section>' +
-      '<section class="cr" id="pp2cr"><h2>Only want credits?</h2><p>You can buy credits without Plus. 2 credits mark 1 answer.</p><div class="crg"><button type="button" data-b="buyCredits500"><b>500 credits</b><span>250 extra markings</span><em>₹199</em></button><button type="button" data-b="buyCredits1500"><b>1,500 credits</b><span>750 extra markings</span><em>₹499</em></button></div>' +
-        '<div class="crw"><div><h3>What credits give you</h3><ul><li>Extra markings when today’s are used up</li><li>The same careful marking as Plus</li><li>Use them on any day. They never expire</li></ul></div><div class="nx"><h3>What still needs Plus</h3><ul><li>AI quizzes and predicted papers</li><li>Upload & study and big files</li><li>StudyQuest worlds 6–10</li></ul></div></div></section>' +
+      '<section class="cr" id="pp2cr"><h2>Only want credits?</h2><p>You can buy credits without Plus. 2 credits mark 1 answer, or make 1 quiz or flashcard set.</p><div class="crg"><button type="button" data-b="buyCredits500"><b>500 credits</b><span>250 extra markings</span><em>₹199</em></button><button type="button" data-b="buyCredits1500"><b>1,500 credits</b><span>750 extra markings</span><em>₹499</em></button></div>' +
+        '<div class="crw"><div><h3>What credits give you</h3><ul><li>Extra markings when today’s are used up</li><li>AI quizzes and flashcards, 2 credits each</li><li>Use them on any day. They never expire</li></ul></div><div class="nx"><h3>What still needs Plus</h3><ul><li>Predicted papers</li><li>Upload & study and big files</li><li>StudyQuest worlds 6–10</li></ul></div></div></section>' +
       '<section class="q"><h2>Before you pay</h2>' + FAQ.map(function(f){ return '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>'; }).join('') + '</section>' +
-      '<p class="fine">Prices include GST where applicable. Yearly: 10,950 AI credits, about 5,400 markings. AI quizzes use 2 credits and predicted papers 3 to 5.</p>';
+      '<p class="fine">Prices include GST where applicable. Yearly: 10,950 AI credits, about 5,400 markings. AI quizzes and flashcards use 2 credits and predicted papers 3 to 5.</p>';
     pg.insertBefore(w, pg.firstChild);
     /* the bar sits directly on the window: inside the page it scrolled away with the text */
     var st = document.createElement('div'); st.className = 'pp2bar'; st.id = 'pp2st'; st.hidden = true; st.innerHTML = '<span id="pp2stt"></span><button type="button" class="go" data-buy></button>';

@@ -61,7 +61,8 @@
     '#sfSv .sv-b{border:0;border-radius:14px;padding:11px 16px;font:700 14.5px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}#sfSv .sv-b.sv-l{background:#EEF3FF;color:#1546D2}#sfSv .sv-b.sv-l:hover{background:#E1EAFF}#sfSv .sv-b.sv-g{background:transparent;color:#5B6688}#sfSv .sv-b.sv-cam{background:#1546D2;color:#fff}' +
     '#sfSv .sv-b.sv-p{background:linear-gradient(180deg,#FFE07A,#F6B93B);color:#2E2100;padding:16px 22px;font-size:16.5px;border-radius:17px;box-shadow:0 10px 22px -10px rgba(200,140,0,.8),inset 0 -3px 0 rgba(0,0,0,.08);flex:1;transition:transform .1s,filter .15s}#sfSv .sv-b.sv-p:active{transform:translateY(1px)}#sfSv .sv-b.sv-p:disabled{filter:grayscale(1);opacity:.45;box-shadow:none;cursor:default}' +
     '#sfSv .sv-tp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px 54px}#sfSv .sv-tp span{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #CBEBDB;border-radius:99px;padding:4px 6px 4px 11px;font:600 12.5px Inter,sans-serif;color:#14513A}#sfSv .sv-tp button{border:0;background:#E8F6EF;border-radius:50%;width:20px;height:20px;cursor:pointer;color:#14513A;font-size:10px}' +
-    '#sfSv .sv-sbx{margin:0 0 10px}#sfSv .sv-sbx textarea{margin-top:8px}' +
+    '#sfSv .sv-tc{width:100%;background:#fff;border:1px solid #CBEBDB;border-radius:14px;padding:9px 9px 9px 13px;box-sizing:border-box}#sfSv .sv-tc>div{display:flex;align-items:center;gap:8px}#sfSv .sv-tc b{flex:1;font:700 14px Inter,sans-serif;color:#14513A}#sfSv .sv-tc p{margin:3px 0 0;font:500 12.5px/1.5 Inter,sans-serif;color:#4C6B5D}#sfSv .sv-tc button{width:26px;height:26px}' +
+    '@media(max-width:699px){#sfSv .sv-tp{margin-left:0}}#sfSv .sv-sbx{margin:0 0 10px}#sfSv .sv-sbx textarea{margin-top:8px}' +
     '#sfSv .sv-msg{font:600 13.5px/1.4 Inter,sans-serif;color:#B42318;background:#FEF3F2;border-radius:12px;padding:9px 12px;margin:0 0 12px}#sfSv .sv-msg.sv-ok{color:#0E7A4F;background:#ECFBF3}' +
     '#sfSv .sv-spin{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;display:inline-block;animation:svS .7s linear infinite}#sfSv .sv-b.sv-l .sv-spin{border-color:#C7D5FF;border-top-color:#1546D2}@keyframes svS{to{transform:rotate(360deg)}}' +
     '#sfSv .sv-add{display:flex;gap:8px;margin-top:12px}#sfSv .sv-add input{flex:1}' +
@@ -82,7 +83,7 @@
     opts = opts || {};
     var was = null; try { was = JSON.parse(sessionStorage.getItem(SK) || 'null'); } catch (e) {}
     var p = {}; try { p = (window.data && data.profile) || {}; } catch (e) {}
-    A = { preview: !!opts.preview, step: 0, name: opts.preview ? '' : (p.name || ''), role: 'student', adult: null, pn: '', pe: '', agree: false, board: '', cls: '', subs: [], exams: {}, notyet: {}, topics: {}, typing: {}, busy: '', msg: {}, mins: 45, notif: '', block: '' };
+    A = { preview: !!opts.preview, step: 0, name: opts.preview ? '' : (p.name || ''), role: 'student', adult: null, pn: '', pe: '', agree: false, board: '', cls: '', subs: [], exams: {}, notyet: {}, topics: {}, parts: {}, typing: {}, busy: '', msg: {}, mins: 45, notif: '', block: '' };
     if (was && !!was.preview === !!opts.preview) { A = Object.assign(A, was); A.busy = ''; }
     root = document.createElement('div'); root.id = 'sfSv'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Set up StudyStarX');
     document.body.appendChild(root); document.body.classList.add('sf-noscroll');
@@ -109,7 +110,7 @@
     ['Where do you study?', 'So everything matches your board and class.'],
     ['What do you study?', 'Tap every subject you have this year.'],
     ['When are your exams?', 'Add the dates you know. You can skip the rest.'],
-    ['Show us your syllabus', 'A photo of the topic list for each subject.'],
+    ['Show us your syllabus', 'A photo of the topics and chapters for each subject.'],
     ['Last step', 'How long can you study each day?']
   ];
   function why(t){ return '<div class="sv-why"><span class="sv-ic">💡</span><div><b>Why we ask</b><p>' + t + '</p></div></div>'; }
@@ -130,12 +131,12 @@
         return '<div class="sv-row' + (d ? ' sv-ok' : '') + '"><span class="sv-ri">' + icon(x) + '</span><span class="sv-rt"><b>' + esc(x) + '</b><small>' + (d ? '✓ Added' : ny ? 'Not sure yet' : 'Exam date') + '</small></span>' +
           '<span class="sv-acts"><input type="date" data-ex="' + i + '" min="' + today() + '" value="' + esc(d) + '" aria-label="' + esc(x) + ' exam date"></span></div>'; }).join('') +
       '<p class="sv-hint">Don’t know a date yet? Leave it empty and add it later from Exams.</p>';
-    if (s === 4) return why('Every school teaches different topics. A photo of each subject’s topic list lets your lessons, quizzes and revision plan match exactly what you’ll be tested on.') +
+    if (s === 4) return why('Every school teaches different topics. A photo of each subject’s topics and chapters lets your lessons, quizzes and revision plan match exactly what you’ll be tested on.') +
       A.subs.map(function(x, i){ var L = A.topics[x] || [], t = A.typing[x], busy = A.busy === x, m = A.msg[x];
         return '<div class="sv-sbx"><div class="sv-row' + (L.length ? ' sv-ok' : '') + '"><span class="sv-ri">' + icon(x) + '</span><span class="sv-rt"><b>' + esc(x) + '</b><small>' + (busy ? 'Reading your photo…' : L.length ? '✓ ' + L.length + (L.length === 1 ? ' topic' : ' topics') + ' found' : 'Photo of the topic list') + '</small></span>' +
           '<span class="sv-acts"><label class="sv-b sv-cam"' + (A.busy ? ' style="opacity:.6;pointer-events:none"' : '') + '><input type="file" accept="image/*" capture="environment" multiple hidden data-ph="' + i + '">' + (busy ? '<span class="sv-spin"></span>' : '📷') + ' ' + (L.length ? 'Retake' : 'Photo') + '</label><button type="button" class="sv-b sv-l" data-a="type" data-i="' + i + '">' + (t ? 'Done' : 'Type') + '</button></span></div>' +
           (m ? '<p class="sv-msg' + (m.charAt(0) === '!' ? '' : ' sv-ok') + '">' + esc(m.replace(/^!/, '')) + '</p>' : '') +
-          (t ? '<textarea data-ta="' + i + '" placeholder="One topic on each line">' + esc(L.join('\n')) + '</textarea>' : L.length ? '<div class="sv-tp">' + L.map(function(c, j){ return '<span>' + esc(c) + '<button type="button" data-rm="' + i + ':' + j + '" aria-label="Remove ' + esc(c) + '">✕</button></span>'; }).join('') + '</div>' : '') + '</div>'; }).join('') +
+          (t ? '<textarea data-ta="' + i + '" placeholder="One topic on each line">' + esc(L.join('\n')) + '</textarea>' : L.length ? '<div class="sv-tp">' + L.map(function(c, j){ var P = ((A.parts || {})[x] || {})[c] || []; return '<div class="sv-tc"><div><b>' + esc(c) + '</b><button type="button" data-rm="' + i + ':' + j + '" aria-label="Remove ' + esc(c) + '">✕</button></div>' + (P.length ? '<p>' + P.map(esc).join(' · ') + '</p>' : '') + '</div>'; }).join('') + '</div>' : '') + '</div>'; }).join('') +
       '<p class="sv-hint">No topic list with you? Continue, and add it later from I’m lost.</p>';
     var nf = permState('notif'), bl = permState('block');
     return why('Your daily plan fits into this time, so it never asks for more than you can give.') + '<div class="sv-fld"><div class="sv-chips">' + MINS.map(function(m){ return '<button type="button" data-k="mins" data-v="' + m + '" class="' + (A.mins === m ? 'sv-on' : '') + '">' + (m < 60 ? m + ' min' : (m / 60) + (m === 60 ? ' hour' : ' hours')) + '</button>'; }).join('') + '</div></div>' +
@@ -225,7 +226,10 @@
       if (j.notSyllabus) { A.msg[sub] = '!That doesn’t look like a topic list. Try the syllabus or contents page, or type the topics.'; return draw(); }
       var L = (j.subjects || {})[sub] || [];
       if (!L.length) { var ks = Object.keys(j.subjects || {}); if (ks.length === 1) L = j.subjects[ks[0]] || []; }
-      if (L.length) { A.topics[sub] = L.slice(0, 40); A.typing[sub] = false; A.msg[sub] = 'Remove any topic your school skips.'; }
+      if (L.length) { A.topics[sub] = L.slice(0, 40); A.typing[sub] = false;
+        var C = j.chapters || {}, ck = C[sub] ? sub : Object.keys(C)[0]; A.parts = A.parts || {}; A.parts[sub] = Object.assign({}, C[ck] || {});
+        var n = 0; Object.keys(A.parts[sub]).forEach(function(k){ n += A.parts[sub][k].length; });
+        A.msg[sub] = n ? 'Found ' + L.length + (L.length === 1 ? ' topic' : ' topics') + ' and ' + n + ' chapters. Remove any your school skips.' : 'Remove any topic your school skips.'; }
       else A.msg[sub] = '!No topics found in that photo. Try the contents page, or type them.';
       draw();
     }).catch(function(){ A.busy = ''; A.msg[sub] = '!Could not read the photo. Check your internet, or type the topics.'; draw(); });
@@ -251,7 +255,9 @@
     var subs = A.subs.slice();
     d.profile = Object.assign({}, d.profile, { name: A.name.trim(), role: 'student', grade: A.cls, syllabus: window.sfCanon ? sfCanon.board(A.board, A.cls) : A.board, board: A.board, curriculum: A.board, subjects: subs, aim: 'grades', goal: A.mins, onboarded: true, sfFix1: 1, sylDone: true, welcomed: true });
     d.exCh = d.exCh || {};
-    subs.forEach(function(s){ var L = A.topics[s] || []; if (!L.length) return; var c = d.exCh[s] = d.exCh[s] || { list: [], done: {} }; c.list = L.slice(); c.src = 'survey'; c.done = c.done || {}; });
+    subs.forEach(function(s){ var L = A.topics[s] || []; if (!L.length) return; var c = d.exCh[s] = d.exCh[s] || { list: [], done: {} }; c.list = L.slice(); c.src = 'survey'; c.done = c.done || {}; var P = (A.parts || {})[s] || {}, keep = {}; L.forEach(function(x){ if ((P[x] || []).length) keep[x] = P[x]; }); c.parts = keep; });
+    /* topics without chapters get the usual ones for this board and class */
+    setTimeout(function(){ subs.forEach(function(s){ if ((A.topics[s] || []).length && window.sfTopicChapters) sfTopicChapters(s).catch(function(){}); }); }, 1500);
     d.exams = d.exams || [];
     subs.forEach(function(s){ var dt = A.exams[s]; if (!dt) return; if (d.exams.some(function(e){ return e.subject === s && e.date === dt; })) return; d.exams.push({ id: (window.uid ? uid() : 'ex' + Date.now() + Math.random().toString(36).slice(2, 6)), subject: s, date: dt, name: s + ' exam', weak: 3 }); });
     var consent = sendConsent();

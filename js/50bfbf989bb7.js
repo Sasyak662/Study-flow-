@@ -55,7 +55,7 @@ function mine(){try{var o=g.get("sf-data-of");if(o&&o!==tag())return!1;var d=dat
 
 /* ---- one phone, two students ---- */
 /* Things that belong to the student, not to the phone. */
-var OWN=["sf-lost-v1","sf-marks-v1","sf-pp-v1","sf-ke-pin","sfCart","sfPendL","sfCoachUse","sf-lg-b","sf-pub","sf-tt-active","sf-dq-v1","sf-syl-later","sf-sv2-state","sf-home-theme","sf-pend-try","sf-kq-aitrial","sf-kq-pic","sx-tiles-v3","sf-paywait","cact-pending","sf-base","sf-drafts"];
+var OWN=["sf-lost-v1","sf-marks-v1","sf-pp-v1","sf-ke-pin","sfCart","sfPendL","sfCoachUse","sf-lg-b","sf-pub","sf-tt-active","sf-dq-v1","sf-syl-later","sf-sv2-state","sf-home-theme","sf-pend-try","sf-kq-aitrial","sf-fc-aitrial","sf-kq-pic","sx-tiles-v3","sf-paywait","cact-pending","sf-base","sf-drafts"];
 function other(){var o=g.get("sf-data-of");return o&&u&&o!==tag()?o:""}
 function drop(k){try{localStorage.removeItem(k)}catch(e){}}
 /* Another student signed in on this phone: put the first student's things aside and start clean. Nothing of theirs goes to the new account. */

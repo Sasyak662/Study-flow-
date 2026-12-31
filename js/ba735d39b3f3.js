@@ -29,56 +29,77 @@
   /* ---------- what the daily reminders say ----------
      A different one every day: general lines and quick facts from the student's own subjects take turns, so nothing
      comes back for about a month. The day decides which one, so opening the app again never changes it. */
+  /* [title, text, page it opens, kind]. {S} subject, {N} ", name", {G} minutes. Every line opens the thing it talks about. */
   var MORN = [
-    ['☀️ Pick one thing for today', 'One chapter or one quiz. Small and done beats big and skipped.'],
-    ['🚌 Two minutes on the way?', 'Flip five flashcards before school starts.'],
-    ['🧠 Your brain is freshest now', 'Do the hardest subject first and the rest feels easy.'],
-    ['📖 What confused you yesterday?', 'Open I’m lost and start that chapter from zero.'],
-    ['✏️ One question before breakfast', 'Answer it, check it, and you’re already ahead.'],
-    ['🎒 Bag packed? Brain next', 'A quick recap now makes today’s class easier.'],
-    ['🌤️ New day, clean start', 'Yesterday doesn’t count. Five minutes today does.'],
-    ['🗺️ Know your plan for today', 'Your next step is already waiting on the home screen.'],
-    ['🔁 Say it without looking', 'Try to remember one topic from yesterday, then check.'],
-    ['🥇 Get ahead while it’s quiet', 'Ten minutes now is ten minutes free tonight.'],
-    ['💡 Teach it to someone', 'Explain one idea at lunch. If you can teach it, you know it.'],
-    ['🧩 Fix one weak spot', 'Your mistakes list shows you exactly where to look.'],
-    ['⏰ Same time tomorrow?', 'Studying at the same time every day makes it automatic.'],
-    ['📵 Phone down later?', 'Plan one Focus session for this evening.'],
-    ['🎯 Today’s goal: {G} minutes', 'Split it: half after school, half before dinner.']
+    ['☀️ Pick one thing. Win the day', 'One quiz before school and you’re already ahead.', 'quizquick'],
+    ['🚌 On the way to school?', 'Flip 5 flashcards before you get there.', 'review'],
+    ['🎮 New day, new Study Run', 'Answer, collect XP, build your island.', 'studyrun'],
+    ['🧠 Your brain is at 100% right now', 'Use it on the chapter you hate most. Start from zero.', 'lost'],
+    ['⚔️ The bots are awake', 'Beat 5 of them before breakfast.', 'quiz'],
+    ['🎯 Today’s mission: {G} minutes', 'Half after school, half before dinner. Easy.', 'timetable'],
+    ['✨ Make a quiz on anything today', 'Football, space, or the chapter you did yesterday.', 'makequiz'],
+    ['🥇 Get ahead while they sleep', 'Ten quiet minutes now, free time tonight.', 'quizquick'],
+    ['🔓 Something is waiting to unlock', 'Your next StudyQuest building needs a few right answers.', 'quest'],
+    ['🗂️ Turn yesterday’s class into cards', 'Pick the chapter. The cards make themselves.', 'makecards'],
+    ['🧩 Got one wrong last time?', 'Fix it now and it’s yours forever.', 'mistakes'],
+    ['🚀 5 minutes. That’s the whole plan', 'Tap, answer five, done.', 'quizquick']
+  ];
+  var NOON = [
+    ['🔕 Phone keeps calling you?', 'Focus Lock closes the noisy apps. Try 25 minutes.', 'focuslock', 'focus'],
+    ['🎒 Home from school? Quick win first', 'One Study Run, then relax. You earned it.', 'studyrun', 'game'],
+    ['🧊 Freeze the distractions', 'Pick a time, start Focus Lock, watch your focus grow.', 'focuslock', 'focus'],
+    ['💎 Professor Owl has new quests', 'They change every day. Claim yours for diamonds.', 'quest', 'game'],
+    ['📸 Did a question in class today?', 'Take a photo. See the marks you’d lose.', 'mark', 'learn'],
+    ['🏆 Someone is climbing the league', 'One quiz could put you back in front.', 'league', 'game'],
+    ['🔒 45 minutes of real focus', 'No reels, no pings. Your future self says thanks.', 'focuslock', 'focus'],
+    ['🏠 Rent day on your island', 'Study today and collect it from your buildings.', 'quest', 'game'],
+    ['🧭 Lost in a chapter?', 'Start it from zero. No one will know.', 'lost', 'learn'],
+    ['⏱️ Can you focus longer than yesterday?', 'Set your own time and beat it.', 'focuslock', 'focus']
   ];
   var EVE = [
-    ['🃏 How many can you still remember?', 'Flip through one deck and find out.', 'flashcards'],
-    ['✍️ Write one exam answer tonight', 'Take a photo and see where you would lose marks.', 'mark'],
-    ['🏆 Check the weekly league', 'See where you are this week and move up a place.', 'league'],
-    ['⚡ Five questions, three minutes', 'Pick any topic and see how you do.', 'quiz'],
-    ['🔕 25 quiet minutes', 'Start a Focus session and let the timer do the work.', 'focus'],
-    ['🐉 Your StudyQuest world misses you', 'Answer a few questions and build something new.', 'quest'],
-    ['🧭 Stuck on homework?', 'I’m lost explains the chapter from the very beginning.', 'lost'],
-    ['📈 See how far you’ve come', 'Your progress page shows what is getting stronger.', 'progress'],
-    ['🔍 Beat an old mistake', 'Try one question you got wrong before.', 'mistakes'],
-    ['😮‍💨 Tired? Do the easy version', 'One flashcard deck, then you’re done for today.', 'flashcards'],
-    ['📷 Got notes from class?', 'Upload them and turn them into something you can practise.', 'upload'],
-    ['🤖 Can you beat the bots?', 'Play one quiz battle before dinner.', 'quiz'],
-    ['🌙 Finish today strong', 'Ten minutes now and tomorrow starts lighter.', 'dashboard'],
-    ['📅 What’s your next test?', 'Add the date and see exactly how many days are left.', 'timetable'],
-    ['🗣️ Say it out loud', 'Explain one topic in your own words, then check what you missed.', 'dashboard'],
-    ['🧠 Remember more by testing', 'A quiz helps you remember more than reading again.', 'quiz'],
-    ['⏳ Before you open another app', 'Five minutes here first. Then scroll guilt-free.', 'dashboard'],
-    ['🪜 One step up today', 'Learn one thing you didn’t know this morning.', 'lost'],
-    ['🗓️ Make tomorrow easy', 'Plan one session for tomorrow in ten seconds.', 'timetable'],
-    ['🎲 Pick a random topic', 'Type anything into Quiz Studio and see what you know.', 'quiz']
+    ['🎮 This isn’t homework', 'It’s a Study Run. Answer, earn, build your island.', 'studyrun', 'game'],
+    ['🗂️ Make flashcards in 10 seconds', 'Pick a chapter, tap Create, start flipping.', 'makecards', 'learn'],
+    ['🤖 5 bots think they’re smarter', 'Go show them.', 'quiz', 'game'],
+    ['✨ Make a quiz on anything', 'Your chapter, your team, your favourite film.', 'makequiz', 'learn'],
+    ['🔥 60 seconds. 5 questions', 'Bet you can’t get all five.', 'quizquick', 'learn'],
+    ['🏗️ Your island misses you', 'A few answers and the next building is yours.', 'quest', 'game'],
+    ['✍️ Two marks are hiding in your answer', 'Take a photo and find them.', 'mark', 'learn'],
+    ['🔒 Last push of the day', '25 minutes with Focus Lock on. Then you’re free.', 'focuslock', 'focus'],
+    ['🏆 The league resets soon', 'Climb one more place before it does.', 'league', 'game'],
+    ['😮‍💨 Tired? Do the easy one', 'One deck of cards from your sofa.', 'review', 'learn'],
+    ['🧭 That chapter you keep skipping', 'It’s easier than you think. Start from zero.', 'lost', 'learn'],
+    ['🆚 You vs yesterday’s you', 'Beat your last score. Just once.', 'quizquick', 'game'],
+    ['🎯 One mistake, gone forever', 'Fix one you got wrong before.', 'mistakes', 'learn'],
+    ['🪙 Rent is waiting on your island', 'Study a little, then collect it.', 'quest', 'game'],
+    ['📈 You’re better than last week', 'Go and see which topics got stronger.', 'progress', 'learn'],
+    ['🗺️ A new area is close', 'Finish this one and unlock the next world.', 'quest', 'game'],
+    ['📷 Got notes from class?', 'Take a photo of the chapter list and quiz yourself on it.', 'makequiz', 'learn'],
+    ['🌙 Win before bed', 'One quiz now. Tomorrow starts easier.', 'quizquick', 'learn']
   ];
+  /* {D} = days in the streak. {T} = the next number worth celebrating */
   var KEEP = [
-    ['🔥 Keep your {S}streak{N}', 'Study for a few minutes before midnight.'],
-    ['⏳ Your streak ends at midnight', 'One quick quiz is enough to save it.'],
-    ['🔥 Don’t break the chain{N}', 'Five flashcards count.'],
-    ['🧯 Streak in danger', 'It takes three minutes to keep it alive.'],
-    ['👀 Forgetting something{N}?', 'You haven’t studied yet today. Your streak is waiting.'],
-    ['🔥 Another day, another flame', 'Do one short session and it grows.'],
-    ['🕗 Still time today', 'A few minutes now keeps your streak going.'],
-    ['💪 You’ve come this far', 'Don’t let today be the day your streak stops.'],
-    ['🌙 Before you sleep', 'One quiz, streak saved, good night.'],
-    ['🔥 Tiny session, big streak', 'Open any deck and keep it going.']
+    ['🔥 {D} days. Don’t drop it now{N}', 'One quiz keeps the fire going.', 'quizquick'],
+    ['⏳ Your streak ends at midnight', 'Five questions save it. Go.', 'quizquick'],
+    ['🚨 Streak in danger', 'Three minutes. That’s all it needs.', 'studyrun'],
+    ['🔥 {D} days in. Who stops now?', 'Flip a few cards and make it {E}.', 'review'],
+    ['👀 Forgetting something{N}?', 'Your {D}-day streak is looking at you.', 'quizquick'],
+    ['🏅 {L} to go until {T} days', 'Keep it alive tonight.', 'studyrun'],
+    ['🧯 Quick, save the flame', 'One tiny quiz and it’s safe.', 'quizquick'],
+    ['💪 {D} days strong{N}', 'Don’t let tonight be the night it ends.', 'review'],
+    ['🌙 Save your streak, then sleep', 'Five questions. Good night.', 'quizquick']
+  ];
+  var FRESH = [
+    ['🔥 Light your first flame', 'Do one quiz today and your streak begins.', 'quizquick'],
+    ['🌱 Day 1 is the hardest', 'Five questions and it’s done.', 'quizquick'],
+    ['🔥 New streak? Start it now', 'It only takes one quiz.', 'studyrun']
+  ];
+  /* before an exam: {S} subject, {X} days left, {C} a chapter that is not done yet */
+  var EXAM = [
+    ['🗂️ {S} in {X} days: make flashcards', 'Pick {C} and tap Create. Best thing you can do tonight.', 'makecards'],
+    ['📝 {S} in {X} days. Test yourself', 'Make a quiz on {C} and see what sticks.', 'makequiz'],
+    ['🔒 {S} in {X} days. Lock in', 'One Focus Lock session on {C}.', 'focuslock'],
+    ['🗺️ {S} in {X} days', 'See today’s step in your exam plan.', 'timetable'],
+    ['✍️ {S} in {X} days: write one answer', 'Get it marked and find the missing marks.', 'mark']
   ];
   /* quick facts by subject: [words in the subject's name, facts] */
   var FACTS = [
@@ -102,7 +123,7 @@
     var S = subs(), sets = [], used = {}, facts = [], out = [];
     S.forEach(function(n){ FACTS.forEach(function(f, i){ if (!used[i] && f[0].test(n)) { used[i] = 1; sets.push([/science/i.test(n) ? 'Science' : n, f[1]]); } }); });
     if (!sets.length) sets.push(['quick', ANY]);
-    for (var i = 0; i < 6; i++) sets.forEach(function(x){ facts.push(['💬 10-second ' + x[0] + ' question', x[1][i]]); });
+    for (var i = 0; i < 6; i++) sets.forEach(function(x){ facts.push(['💬 10-second ' + x[0] + ' question', x[1][i], 'quizquick']); });
     if (facts.length > 30) facts.length = 30;
     for (var k = 0; k < Math.max(MORN.length, facts.length); k++) { if (MORN[k]) out.push(MORN[k]); if (facts[k]) out.push(facts[k]); }
     return out;
@@ -110,34 +131,44 @@
   function dueBy(t){ try { return (D().flashcards || []).filter(function(c){ var x = c && c.due; x = typeof x === 'string' ? Date.parse(x) : +x; return x && x <= t; }).length; } catch (e) { return 0; } }
 
   /* ---------- one planner for every reminder (laptop and phone) ----------
-     Each day gets at most as many nudges as the student chose (2 unless they change it), at least 2½ hours apart, and never
+     Each day gets at most as many nudges as the student chose (2 unless they change it, 3 at most), at least 2½ hours apart, and never
      more than one about the same thing. Their own planned sessions and tasks are extra, but ones close together are joined. */
-  function many(){ var n = parseInt(L('sf-rem-n'), 10); return n >= 0 && n <= 2 ? n : 2; }
+  function many(){ var n = parseInt(L('sf-rem-n'), 10); return n >= 0 && n <= 3 ? n : 2; }
+  /* kinds the student switched off, and a pause until a date */
+  function offKinds(){ try { var o = JSON.parse(L('sf-rem-off') || '[]'); return Array.isArray(o) ? o : []; } catch (e) { return []; } }
+  function pausedTo(){ return +L('sf-rem-pause') || 0; }
   function key(t){ return ymd(t); }
   function nudges(){
-    var out = [], st = streak(), nm = name(), G = goal(), mt = minsToday(), done = studiedToday(), M = mornings();
+    var fl = native() ? function(){ return true; } : function(l){ return l[2] !== 'focuslock'; }, NN = NOON.filter(fl), EE = EVE.filter(fl), XX = EXAM.filter(fl); /* Focus Lock is only in the phone app */
+    var out = [], st = streak(), nm = name(), G = goal(), mt = minsToday(), done = studiedToday(), M = mornings(), X = exams().filter(function(e){ return e.days > 0; })[0];
+    function put(id, tm, p, l, v, kind){ var f = function(s){ return String(s).replace(/\{(\w)\}/g, function(m, k){ return v && v[k] != null ? v[k] : k === 'G' ? G : k === 'N' ? (nm ? ',' + nm : '') : ''; }); }; out.push({ id: id, at: tm, p: p, title: f(l[0]), body: f(l[1]), go: l[2] || '', k: kind || l[3] || 'learn' }); }
     for (var g = 0; g < 7; g++) {
       var noon = at(g, 12), dg = new Date(noon).getDate(), N = dayNo(noon), pl = planned(ymd(noon)), m = M[N % M.length];
-      out.push({ id: 'gm' + dg, at: at(g, 7, 30), p: 2, title: m[0].replace('{G}', G), body: pl ? 'Today: ' + pl : m[1], go: /question$/.test(m[0]) ? 'quiz' : '' });
+      put('gm' + dg, at(g, 7, 30), N % 2 ? 2 : 2.6, pl ? [m[0], 'Today: ' + pl, 'timetable'] : m);
+      if (!(g === 0 && mt >= G)) put('gn' + dg, at(g, 15, 45), N % 2 ? 2.6 : 2, NN[N % NN.length]);
       if (g === 0 && mt >= G) continue;
-      var part = g === 0 && mt > 0, risk = st > 0 && !(g === 0 && done) && N % 3 === 0, e, due;
-      if (part) e = [['⏱️ ' + (G - mt) + ' minutes left for today', '🏁 Nearly there: ' + (G - mt) + ' minutes to go', '⏱️ Finish what you started'][N % 3], 'You’ve done ' + mt + ' of ' + G + ' minutes.', 'focus'];
-      else if (risk) e = KEEP[(N / 3) % KEEP.length];
-      else { e = EVE[(st > 0 ? N - Math.floor(N / 3) : N) % EVE.length]; due = e[2] === 'flashcards' ? dueBy(at(g, 18, 30)) : 0; if (due) e = ['🃏 ' + due + ' flashcard' + (due === 1 ? ' is' : 's are') + ' ready to review', 'Do them now, before you forget them.', 'flashcards']; }
-      out.push({ id: 'ge' + dg, at: at(g, 18, 30), p: 3, title: e[0].replace('{S}', g || st < 2 ? '' : st + '-day ').replace('{N}', nm ? ',' + nm : ''), body: e[1], go: e[2] || '' });
+      var part = g === 0 && mt > 0, days = st + g, alive = st > 0 && !(g === 0 && done), left = X ? X.days - g : 0, due;
+      if (part) put('ge' + dg, at(g, 18, 30), 3, [['⏱️ {L} minutes left. Finish it', '🏁 So close: {L} minutes to go', '⏱️ You started. Now win it'][N % 3], 'You’ve done {D} of {G} minutes today.', 'focuslock'], { L: G - mt, D: mt, G: G }, 'focus');
+      else if (alive && N % 3 === 0) { var T = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365].filter(function(z){ return z > days; })[0] || days + 1; put('ge' + dg, at(g, 18, 30), 3.2, g === 0 || st > 1 ? KEEP[(N / 3) % KEEP.length] : KEEP[6], { D: g === 0 ? st : days, E: (g === 0 ? st : days) + 1, L: (T - (g === 0 ? st : days)) + (T - (g === 0 ? st : days) === 1 ? ' day' : ' days'), T: T, N: nm ? ',' + nm : '' }, 'streak'); }
+      else if (left > 1 && left <= 21 && N % 3 === 1) put('ge' + dg, at(g, 18, 30), 3.1, XX[Math.floor(N / 3) % XX.length], { S: X.s, X: left, C: chapterOf(X.s, g) }, 'exam');
+      else if (!st && N % 4 === 0) put('ge' + dg, at(g, 18, 30), 3, FRESH[(N / 4) % FRESH.length], null, 'streak');
+      else { due = dueBy(at(g, 18, 30)); if (due > 4 && N % 5 === 2) put('ge' + dg, at(g, 18, 30), 3, ['🗂️ ' + due + ' cards are about to be forgotten', 'Two minutes now and they stay in your head.', 'review'], null, 'learn'); else put('ge' + dg, at(g, 18, 30), 3, EE[N % EE.length]); }
     }
     exams().slice(0, 4).forEach(function(e, i){
       [14, 7, 3, 1, 0].forEach(function(b){
         var dd = e.days - b; if (dd < 0) return;
         out.push({ id: 'ex' + i + 'b' + b, at: at(dd, b === 0 ? 7 : 17, b === 0 ? 0 : 45), p: b <= 3 ? 6 : 4,
-          title: b === 0 ? '🍀 ' + e.s + ' exam today — you’ve got this!' : b === 1 ? '📅 ' + e.s + ' exam tomorrow' : '📅 ' + e.s + ' exam in ' + b + ' days',
-          body: b === 0 ? 'Quick 10-minute warm-up quiz before you go?' : b === 1 ? 'Do a last revision quiz on your weak topics tonight.' : b <= 3 ? 'Revise your weak chapters now — take a practice paper today.' : 'Make a revision plan: one chapter a day keeps you on track.', go: 'quiz' });
+          title: b === 0 ? '🍀 ' + e.s + ' today. You’ve got this!' : b === 1 ? '🚨 ' + e.s + ' is TOMORROW' : b === 3 ? '⏳ 3 days until ' + e.s : b === 7 ? '📅 One week until ' + e.s : '📅 ' + e.s + ' in 2 weeks',
+          body: b === 0 ? 'A 5-minute warm-up quiz before you go?' : b === 1 ? 'Rescue mode shows what to do in the hours left.' : b === 3 ? 'Make flashcards for the chapters you’re not sure about.' : b === 7 ? 'Create flashcards now. They really help before an exam.' : 'Make your day-by-day plan. One chapter a day is enough.', go: b === 0 ? 'quizquick' : b === 1 || b === 14 ? 'timetable' : 'makecards', k: 'exam' });
       });
     });
-    [9, 16, 30].forEach(function(d, i){ out.push({ id: 'cd' + d, at: at(d, 17, 15), p: 1, title: ['📚 Ready for a fresh start?', '🎯 One quiz, five questions', '👋 Your notes and decks are still here'][i], body: ['Open StudyStarX and do 5 minutes today. Your plan is still here.', 'That is all it takes to get going again.', 'Pick up where you stopped whenever you like.'][i] }); });
-    if (!plus()) offers(dayStart(Date.now())).forEach(function(n){ n.p = /l$/.test(n.id) ? 5 : 3.5; out.push(n); });
-    return out;
+    [9, 16, 30].forEach(function(d, i){ out.push({ id: 'cd' + d, at: at(d, 17, 15), p: 1, title: ['🏝️ Your island is very quiet', '👋 Miss us? One quiz, five questions', '🔥 Ready to start a new streak?'][i], body: ['Everything you built is still there. Come back and add to it.', 'That’s all it takes to get going again.', 'Your cards, quizzes and island are right where you left them.'][i], go: ['quest', 'quizquick', 'quizquick'][i], k: 'game' }); });
+    if (!plus()) offers(dayStart(Date.now())).forEach(function(n){ n.p = /l$/.test(n.id) ? 5 : 3.5; n.k = 'offer'; out.push(n); });
+    var off = offKinds(), ps = pausedTo();
+    return out.filter(function(n){ return off.indexOf(n.k) < 0 && n.at > ps; });
   }
+  /* a chapter that is not ticked off yet */
+  function chapterOf(s, g){ try { var c = (D().exCh || {})[s], l = (c && c.list || []).filter(function(x){ return !(c.done || {})[x]; }); return l.length ? l[g % l.length] : 'your weakest chapter'; } catch (e) { return 'your weakest chapter'; } }
   function planned(day){
     try { var l = (D().timetable.plan || []).filter(function(x){ return x && x.date === day && x.start && !x.done && x.kind !== 'break'; }).sort(function(a, b){ return a.start < b.start ? -1 : 1; });
       return l.length ? l.slice(0, 3).map(function(x){ return x.start + ' ' + x.title; }).join(', ') + (l.length > 3 ? ' and ' + (l.length - 3) + ' more' : '') + '.' : ''; } catch (e) { return ''; }
@@ -163,7 +194,8 @@
       if (d.length >= max || d.some(function(o){ return Math.abs(o.at - n.at) < 2.5 * 36e5; }) || T.some(function(o){ return Math.abs(o.at - n.at) < 45 * 6e4; })) return;
       d.push(n); out.push(n);
     });
-    out = out.concat(T);
+    if (now < pausedTo()) T = T.filter(function(n){ return n.at > pausedTo(); });
+    out = out.concat(offKinds().indexOf('plan') < 0 ? T : []);
     if (testAt > now) out.push({ id: 'tst' + testAt, at: testAt, title: '🔔 Reminders work!', body: 'This arrived while StudyStarX was closed. You’re all set.' });
     return out.filter(function(n){ return n.at > now; }).map(function(n){ return { id: n.id, at: n.at, title: n.title, body: n.body, go: n.go || (/^of/.test(n.id) ? 'premium' : 'dashboard') }; }).sort(function(a, b){ return a.at - b.at; });
   };
@@ -216,7 +248,7 @@
   function webShow(n){
     try {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      var opt = { body: n.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: n.id };
+      var opt = { body: n.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: n.id, data: { go: n.go || '' } };
       if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function(r){ r.showNotification(n.title, opt); }).catch(function(){ new Notification(n.title, opt); });
       else new Notification(n.title, opt);
     } catch (e) {}
@@ -268,7 +300,7 @@
     sync().then(function(ok){ if (ok) joinErr = false; }).catch(function(){ joinErr = true; });
   }
   setInterval(tick, 30e3); setTimeout(tick, 9000);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.type === 'sf-go') try { go(e.data.go); } catch (x) {} });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.type === 'sf-go') try { (window.sfOpen || go)(e.data.go); } catch (x) {} });
 
   /* ---------- ask to turn notifications on ---------- */
   function enabled(){
@@ -454,7 +486,7 @@
     else if (Notification.permission === 'denied') { st = 'Off. Your ' + (mac ? 'Mac' : 'computer') + ' has them switched off.'; btn = '<button type="button" class="btn sm" data-r="guide">Show me how to turn them on</button>'; }
     else if (Notification.permission !== 'granted') { st = 'Off. Turn them on to get your daily goal, streak and exam reminders.'; btn = '<button type="button" class="btn sm" data-r="on">Turn on</button>'; }
     else { st = canPush() ? 'On. They arrive even when StudyStarX is closed, as long as your browser is running.' : 'On while StudyStarX is open.'; btn = canPush() ? '<button type="button" class="btn sm" data-r="test">Send a test</button>' + (nope ? '<button type="button" class="btn alt sm" data-r="guide">Show me how</button>' : '') : ''; }
-    var h = '<p class="rs">' + st + '</p>' + (btn ? '<div class="rb">' + btn + '</div>' : '') + (on || (!n && Notification.permission === 'granted') ? '<div class="rq" role="radiogroup" aria-label="Reminders a day"><b>How many a day?</b>' + [[0, 'None'], [1, '1'], [2, '2']].map(function(q){ return '<button type="button" role="radio" aria-checked="' + (many() === q[0]) + '" data-r="n' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>' + soon() + '' : '') + (note ? '<p class="rn" role="status">' + note + '</p>' : ''); var S = document.getElementById('sxSet'); if (!c && !S) return; /* Settings builds its list of sections first */
+    var h = '<p class="rs">' + st + '</p>' + (btn ? '<div class="rb">' + btn + '</div>' : '') + (on || (!n && Notification.permission === 'granted') ? '<div class="rq" role="radiogroup" aria-label="Reminders a day"><b>How many a day?</b>' + [[0, 'None'], [1, '1'], [2, '2'], [3, '3']].map(function(q){ return '<button type="button" role="radio" aria-checked="' + (many() === q[0]) + '" data-r="n' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div><div class="rb"><button type="button" class="btn alt sm" data-r="pick">🔕 Pause or choose reminders</button></div>' + (pausedTo() > Date.now() ? '<p class="tiny muted rx">Paused until ' + when(pausedTo()) + '.</p>' : soon()) : '') + (note ? '<p class="rn" role="status">' + note + '</p>' : ''); var S = document.getElementById('sxSet'); if (!c && !S) return; /* Settings builds its list of sections first */
     if (!c) { c = document.createElement('div'); c.id = 'sfRemCard'; c.className = 'card sx-card'; cardH = '';
       var sec = document.createElement('details'); sec.className = 'sx-sec'; sec.id = 'sfRemSec';
       sec.innerHTML = '<summary><span class="sx-ic">🔔</span><span class="sx-tt"><b>Study reminders</b><small class="sx-s2"></small></span><span class="sx-ch">›</span></summary><div class="sx-body sx-ext"></div>';
@@ -462,10 +494,25 @@
       sec.addEventListener('toggle', function(){ if (sec.open) S.querySelectorAll('.sx-sec[open]').forEach(function(o){ if (o !== sec) o.open = false; }); });
       var top = S.querySelector('.sx-sec'); top ? top.insertAdjacentElement('afterend', sec) : S.appendChild(sec);
       c.addEventListener('click', function(e){ var b = e.target.closest('[data-r]'); if (!b) return; var a = b.dataset.r;
-        if (/^n\d$/.test(a)) { L('sf-rem-n', a.charAt(1)); card(); try { native() ? StudyFlowReminders.sync() : sync(true).catch(function(){}); } catch (x) {} return; } if (a === 'guide') guide(first()); else if (a === 'test') test(); else if (a === 'on') { if (native()) { chain = Date.now(); try { SFNative.askNotify(); } catch (x) {} } else turnOn(); } else if (a === 'fix') fix(); }); }
+        if (/^n\d$/.test(a)) { L('sf-rem-n', a.charAt(1)); card(); try { native() ? StudyFlowReminders.sync() : sync(true).catch(function(){}); } catch (x) {} return; } if (a === 'pick') return window.sfRemSheet(); if (a === 'guide') guide(first()); else if (a === 'test') test(); else if (a === 'on') { if (native()) { chain = Date.now(); try { SFNative.askNotify(); } catch (x) {} } else turnOn(); } else if (a === 'fix') fix(); }); }
     if (h !== cardH) { cardH = h; c.innerHTML = h; var sm = c.closest('.sx-sec') && c.closest('.sx-sec').querySelector('.sx-s2'); if (sm) sm.textContent = /^On/.test(st) ? (/may delay/.test(st) ? 'On, needs a fix' : 'On') : st.split('.')[0]; }
   }
   setInterval(function(){ var p = document.getElementById('page-settings'); if (p && p.classList.contains('active')) card(); }, 1000);
+  /* ---------- pause, or switch off only some kinds ---------- */
+  var KINDS = [['streak', '🔥', 'Streak', 'Before your streak ends'], ['exam', '📅', 'Exams', 'Countdown and what to do next'], ['learn', '🎯', 'Quizzes and flashcards', 'Ideas for a quick practice'], ['game', '🎮', 'StudyQuest and league', 'Study Runs, quests and your island'], ['focus', '🔒', 'Focus Lock', 'A nudge to put the phone down'], ['plan', '⏰', 'My own plan', 'Sessions and tasks you set'], ['offer', '🎁', 'Offers', 'Before a Plus offer ends']];
+  function resend(){ cardH = ''; card(); try { native() ? StudyFlowReminders.sync() : sync(true).catch(function(){}); } catch (x) {} }
+  window.sfRemSheet = function(){
+    var o = document.getElementById('sfRemS'); if (o) o.remove();
+    if (!document.getElementById('sfRemS-css')) { var s = document.createElement('style'); s.id = 'sfRemS-css'; s.textContent = '#sfRemS{position:fixed;inset:0;z-index:2147481000;background:rgba(6,14,44,.55);display:flex;align-items:flex-end;justify-content:center;font-family:Inter,system-ui,sans-serif}#sfRemS>div{width:100%;max-width:520px;max-height:92dvh;overflow:auto;background:#fff;color:#0f1b44;border-radius:26px 26px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box}@media(min-width:720px){#sfRemS{align-items:center}#sfRemS>div{border-radius:26px;padding:26px}}#sfRemS h2{margin:0;font:800 22px/1.2 "Plus Jakarta Sans",Inter,sans-serif;color:#0f1b44}#sfRemS p{margin:6px 0 14px;font-size:14.5px;line-height:1.5;color:#55628a}#sfRemS .ps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}#sfRemS .ps button{min-height:50px;border-radius:14px;border:1.5px solid #dbe3f5;background:#fff;color:#0f1b44;font:700 14px/1.25 Inter;cursor:pointer}#sfRemS .ps button[aria-pressed=true]{background:#eef3ff;border-color:#1546d2;color:#1546d2}#sfRemS label{display:flex;align-items:center;gap:13px;min-height:58px;border-top:1px solid #e9eef9;cursor:pointer}#sfRemS label i{font-style:normal;font-size:22px}#sfRemS label span{flex:1}#sfRemS label b{display:block;font-size:15.5px}#sfRemS label small{font-size:13px;color:#55628a}#sfRemS input{appearance:none;-webkit-appearance:none;flex:none;width:50px!important;min-width:0!important;height:30px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:99px!important;background:#c5cee4;position:relative;margin:0!important;cursor:pointer;transition:background .15s}#sfRemS input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}#sfRemS input:checked{background:#1546d2!important}#sfRemS input:checked::after{transform:translateX(20px)}#sfRemS .ok{width:100%;min-height:54px;margin-top:16px;border:0;border-radius:16px;background:#1546d2;color:#fff;font:800 16.5px Inter;cursor:pointer}#sfRemS .of{width:100%;min-height:46px;margin-top:6px;border:0;background:none;color:#a3301c;font:700 15px Inter;cursor:pointer}#sfRemS :focus-visible{outline:3px solid #ffc21a;outline-offset:2px}@media (prefers-reduced-motion:reduce){#sfRemS *{transition:none!important}}'; document.head.appendChild(s); }
+    o = document.createElement('div'); o.id = 'sfRemS'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Reminders'); document.body.appendChild(o);
+    function paint2(){
+      var off = offKinds(), ps = pausedTo(), now = Date.now(), k = ps <= now ? '' : ps - now < 864e5 * 1.1 ? 'd' : 'w', none = many() === 0, y = (o.firstChild || {}).scrollTop || 0;
+      o.innerHTML = '<div><h2>Your reminders</h2><p>' + (none ? 'All reminders are off.' : k ? 'Paused until ' + when(ps) + '.' : 'Take a break from them, or keep only the ones you like.') + '</p><div class="ps"><button data-s="go" aria-pressed="' + (!k && !none) + '">On</button><button data-s="d" aria-pressed="' + (k === 'd' && !none) + '">Pause until tomorrow</button><button data-s="w" aria-pressed="' + (k === 'w' && !none) + '">Pause for a week</button></div>' + KINDS.filter(function(x){ return x[0] !== 'focus' || native(); }).filter(function(x){ return x[0] !== 'offer' || !plus() && !window.sfPlay; }).map(function(x){ return '<label><i>' + x[1] + '</i><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span><input type="checkbox" role="switch" data-k="' + x[0] + '"' + (off.indexOf(x[0]) < 0 && !none ? ' checked' : '') + '></label>'; }).join('') + '<button class="ok" data-s="ok">Done</button>' + (none ? '' : '<button class="of" data-s="none">Turn off every reminder</button>') + '</div>'; o.firstChild.scrollTop = y;
+    }
+    o.addEventListener('click', function(e){ if (e.target === o) return o.remove(); var b = e.target.closest('[data-s]'); if (!b) return; var a = b.dataset.s; if (a === 'ok') return o.remove(); if (a === 'none') L('sf-rem-n', '0'); else { if (many() === 0) L('sf-rem-n', '2'); L('sf-rem-pause', String(a === 'd' ? at(1, 6) : a === 'w' ? at(7, 6) : 0)); } paint2(); resend(); });
+    o.addEventListener('change', function(e){ var k = e.target.dataset.k; if (!k) return; var l = offKinds().filter(function(x){ return x !== k; }); if (many() === 0) { L('sf-rem-n', '2'); l = KINDS.map(function(x){ return x[0]; }).filter(function(x){ return x !== k; }); } else if (!e.target.checked) l.push(k); L('sf-rem-off', JSON.stringify(l)); paint2(); resend(); });
+    paint2(); var f = o.querySelector('button'); f && f.focus({ preventScroll: true });
+  };
   window.sfReminders = { sync: sync, test: test, card: card, tick: tick };
 
   /* ---------- the "Try Plus" button shows the offer price ---------- */

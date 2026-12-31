@@ -8,6 +8,7 @@
 const S = require('./_store.js');
 const { DOUBT, starter, secondLook, fullName, items, loose, scriptOf, foreign, langName } = require('./_starter.js');
 const ask = require('./_ask.js');
+const Make = require('./_make.js');
 const lessonOf0 = require('./_lesson.js');
 const { callAI, readSse, MODEL } = require('./_aicall.js');
 const Parent = require('./_parent.js'), luna = require('./_luna.js');
@@ -228,6 +229,12 @@ async function handler(req, res) {
   const mark = body && body.purpose === 'mark';
   // A brand-new AI quiz (Quiz Builder / Daily quiz) does about as much work as a marking.
   const aiquiz = body && body.purpose === 'aiquiz';
+  // Quizzes and flashcards from the topics a student picks (Create page): the server writes the question for the AI itself, see _make.js
+  const cardset = body && body.purpose === 'aicards';
+  const make = (aiquiz || cardset) && body.pick ? Make.read(body, cardset) : null;
+  if (cardset && !make) return send(res, 400, { error: 'Pick a topic first.' });
+  if (aiquiz && body.pick && !make) return send(res, 400, { error: 'Pick a topic first.' });
+  if (make) { body.system = make.system; body.user = make.user; body.json = true; body.messages = []; body.files = []; body.search = false; body.codeExecution = false; body.temperature = 0.3; body.maxTokens = 8192; }
   if (mark) {
     const fl = Array.isArray(body.files) ? body.files : [];
     if (!fl.length || fl.length > 3 || fl.some(f => !/^image\//.test(String(f && f.mimeType || '')))) return send(res, 400, { error: 'Add 1 to 3 photos of the question and your answer.' });
@@ -394,7 +401,7 @@ async function handler(req, res) {
       if (u) await S.grantYear(u, email);
       usageKey = 'sf:usage:' + (u ? email : 'ip:' + ip) + ':' + S.today();
       // A marking does more work than a short question, so for paying users it uses 2 of their daily AI uses / credits.
-      const units = mark ? (plan === 'plus' ? 2 : 0) : aiquiz && plan === 'plus' ? 2 : predict ? (body.nPapers ? 5 : 3) : concepts ? 2 : 1;
+      const units = mark ? (plan === 'plus' ? 2 : 0) : (aiquiz || cardset) && plan === 'plus' ? 2 : predict ? (body.nPapers ? 5 : 3) : concepts ? 2 : 1;
       const used = Number(await S.cmd('INCRBY', usageKey, units)) || 0;
       if (units > 0) { res.__uk = usageKey; res.__uu = units; }
       if (used === 1) await S.cmd('EXPIRE', usageKey, 172800);
@@ -418,12 +425,16 @@ async function handler(req, res) {
       // Yearly Plus: no daily limit — every AI question uses one credit from the yearly pack (10,950), plus any extra credits bought.
       // (A very high daily safety cap stops scripts or misuse.) Everyone else: daily allowance first, then extra credits if they bought some.
       const SAFETY = S.LIMITS.safety;
-      // AI Quiz Builder for free users: ONE free try per account (or per connection when not signed in), ever.
-      if (aiquiz && plan !== 'plus' && !owner) {
-        const tk = 'sf:aiq1:' + who;
+      // Free users: ONE free AI quiz and ONE free set of AI flashcards for each account (or connection when not signed in).
+      // After that, credits they bought (2 each) or Plus.
+      if ((aiquiz || cardset) && plan !== 'plus' && !owner) {
+        const tk = (cardset ? 'sf:aic1:' : 'sf:aiq1:') + who;
         const first = await S.cmd('SET', tk, String(Date.now()), 'NX');
-        if (!first) return send(res, 403, { plus: true, aiquizUsed: true, plan, error: 'You have used your free AI quiz. Get StudyStarX Plus to make as many AI quizzes as you like.' });
-        firstOk = true; res.__qk = tk;
+        if (first) { firstOk = true; res.__qk = tk; }
+        else {
+          if (creditKey) { const left = Number(await S.cmd('DECRBY', creditKey, 2)); if (left >= 0) { res.__ck = creditKey; res.__cu = 2; planNow = 'plus'; firstOk = true; } else await S.cmd('INCRBY', creditKey, 2); }
+          if (!firstOk) return send(res, 403, { plus: true, aiquizUsed: true, plan, error: 'You have used your free AI ' + (cardset ? 'flashcards' : 'quiz') + '. Use credits (2 each) or get StudyStarX Plus to make more.' });
+        }
       }
       // Free users get FREE_MARKS markings a day (on the free model); after that, bought credits (2 each) or Plus.
       if (mark && plan !== 'plus' && !owner) {
@@ -461,6 +472,11 @@ async function handler(req, res) {
   // saved diagrams: the credit is already taken above, so send them straight away
   if (viz && vizHit) { S.cmd('INCR', 'sf:lviz:hits').catch(() => {}); if (res.__vizPaid) { S.cmd('SADD', res.__vizPaid, vizKey).catch(() => {}); S.cmd('EXPIRE', res.__vizPaid, 31536000).catch(() => {}); } return send(res, 200, { text: vizHit, cached: true, units: 1 }); }
 
+  // The same topics picked by someone on the same course: their set comes straight back, and Plus members pay nothing for it
+  if (make && S.configured()) {
+    const hit = await Make.find(make).catch(() => null);
+    if (hit) { const free = res.__uu > 0 && !res.__qk && !(res.__ck && limit === S.LIMITS.free); if (free) refundUse(res); S.cmd('INCR', 'sf:mk:hits').catch(() => {}); return send(res, 200, { id: hit.id, title: make.title, list: hit.list, shared: true, units: free ? 0 : 2 }); }
+  }
   // a quiz on any topic: a language is written in its own letters, and maths in short clear sentences
   const LG = aiquiz ? (/\b(hindi|tamil|telugu|kannada|malayalam|marathi|sanskrit|urdu|gujarati|punjabi|bengali)\b/i.exec(String(body.user || '').slice(0, 400)) || [])[1] || String(body.user || '').slice(0, 400).split(/[^\p{L}\p{M}]+/u).map(w => langName(w)).find(Boolean) || '' : '';
   const system = String(body.system || '') + (aiquiz ? ' In maths, write short clear sentences: first what is given, then what to find. If the topic is written in an Indian language, write the whole quiz in that language and its own letters.' + (LG ? ' This quiz is about ' + LG + ': write every question, option and explanation in ' + LG + ' in its own letters, never in English letters.' : '') : '');
@@ -662,6 +678,12 @@ async function handler(req, res) {
     // keep the syllabus outline for everyone on this course (6 months)
     if (syl && sylKey) {
       try { const o = loose(text) || {}; if (Array.isArray(o.topics) && o.topics.length >= 3) await S.cmd('SET', sylKey, JSON.stringify(o).slice(0, 6000), 'EX', 15552000); } catch (e) { console.error('syllabus save failed', e.message); }
+    }
+    if (make) {
+      let list = Make.clean(cardset ? { cards: items(text, 'cards').list } : { questions: items(text, 'questions').list }, cardset);
+      if (list.length < 3) return send(res, 502, { error: (cardset ? 'The flashcards' : 'The quiz') + ' came back incomplete. Try again.' });
+      list = list.slice(0, make.n);
+      return send(res, 200, { id: await Make.keep(make, list), title: make.title, list, units: 2 });
     }
     // Rescue-mode key concepts: save each new chapter for everyone on this course, and send back the saved ones too.
     if (concepts && kcMiss && kcMiss.length) {
