@@ -15,26 +15,28 @@
     { k: 'annual', name: 'Yearly', btn: 'premiumAnnual' }
   ];
   var ROWS = [
-    ['Answers marked', '1 a day', '12 a day', 'About 5,400 a year'],
-    ['Quiz Studio, flashcards, StudyQuest', true, true, true],
-    ['Exam countdown and I’m lost lessons', true, true, true],
-    ['AI Quiz Builder', false, true, true],
-    ['StudyQuest worlds 6–10', false, true, true],
+    ['Answers marked', '1 a day', '12 a day', 'No daily limit'],
+    ['AI credits (a marking uses 2)', false, '25 every day', '10,950 for the year'],
+    ['AI takes longer to check your marking', false, true, true],
+    ['AI quizzes on any topic', '1 to try', true, true],
+    ['Predicted exam papers', false, true, true],
+    ['Big past papers and notes, up to 60 MB', false, true, true],
+    ['Upload & study, practice ladders and AI session plans', false, true, true],
+    ['StudyQuest worlds 6–10, Plus pets and characters', false, true, true],
     ['Focus Lock schedules', false, true, true],
-    ['Larger uploads and analysis', false, true, true],
-    ['Adaptive study plans and mistake patterns', false, false, true]
+    ['Quizzes, flashcards, exam countdown and I’m lost lessons', true, true, true]
   ];
   var FAQ = [
+    ['Is Yearly different from Monthly?', 'The features are the same. Yearly has no daily limit: you get all 10,950 AI credits at once and use them on any day you like. Monthly and 3 Months give you 25 credits each day.'],
     ['What stays free?', 'Quizzes, flashcards, StudyQuest worlds 1–5, the exam countdown, I’m lost lessons, Focus Lock and one marked answer a day. Free stays free.'],
     ['Is paying safe?', 'Payment happens on Razorpay’s secure page. StudyStarX never sees your card or UPI details.'],
-    ['What happens when Plus ends?', 'You go back to the free plan. Your notes, decks, progress and StudyQuest island are all kept.'],
-    ['What if I run out of markings?', 'Top up with AI credits at any time. Credits never expire and work on any plan.']
+    ['What happens when Plus ends?', 'You go back to the free plan. Your notes, decks, progress and StudyQuest island are all kept. Plus never renews by itself.']
   ];
   /* what each plan gives. mo = months, d = days */
   var ADV = {
-    monthly: { mo: 1, d: 31, l: ['12 answers marked every day', 'AI Quiz Builder', 'StudyQuest worlds 6–10'] },
+    monthly: { mo: 1, d: 31, l: ['12 answers marked every day', 'AI quizzes and predicted papers', 'Big past papers and notes', 'StudyQuest worlds 6–10'] },
     quarterly: { mo: 3, d: 93, l: ['Everything in Monthly', '12 answers marked every day for 93 days', 'One payment covers an exam season'] },
-    annual: { mo: 12, d: 366, l: ['No daily limit: about 5,400 answers marked', 'Adaptive study plans', 'Finds the mistakes you keep making'] }
+    annual: { mo: 12, d: 366, l: ['Everything in Monthly', 'No daily limit: mark 2 one day and 30 the next', 'About 5,400 answers marked in the year'] }
   };
   function dt(t){ var x = new Date(t), h = x.getHours(), M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], D = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; return D[x.getDay()] + ' ' + x.getDate() + ' ' + M[x.getMonth()] + ', ' + (h % 12 || 12) + ':' + String(x.getMinutes()).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
   /* the offer this student has right now: the one that decides the monthly price, or one they could still get */
@@ -47,18 +49,6 @@
     if (S) return { kind: 'play', icon: S.icon || '🎄', name: S.name, end: S.endsAt, have: false, from: S.best.monthly, after: S.after.monthly };
     if (I.canPlay || !I.offer) return { kind: 'play', icon: '⭐', name: 'Welcome offer', end: 0, have: false, from: ((I.tiers || {})[800] || {}).monthly || 0, after: G.monthly };
     return null;
-  }
-  function how(I){
-    var P = I.prices, G = I.regular, o = live(I), T = I.tiers || {}, S = I.sale && Date.now() < I.sale.endsAt ? I.sale : null, xm = S && !S.auto;
-    var after = xm ? S.after : G, now;
-    if (o && o.have) now = '<p class="hn"><b>You pay ' + rs(P.monthly) + ' a month instead of ' + rs(G.monthly) + '</b> because ' + o.why + '. This price ends <b>' + dt(o.end) + '</b>. After that, Monthly is ' + rs(o.after) + '.</p>';
-    else now = '<p class="hn"><b>You pay the normal price today: ' + rs(G.monthly) + ' a month.</b> ' + (o && o.from && I.canPlay !== false ? 'Play Find the Star once to get it from ' + rs(o.from) + ' a month.' : 'We send you a reminder when the next offer starts.') + '</p>';
-    var t8 = T[800], t3 = T[300];
-    return now + '<ol class="hs">' +
-      '<li><i>🏷️</i><div><b>Normal price</b><p>What Plus costs on an ordinary day' + (xm ? ' after ' + dt(S.endsAt) : '') + ': ' + rs(after.monthly) + ' a month, ' + rs(after.quarterly) + ' for 3 months or ' + rs(after.annual) + ' for a year.</p></div></li>' +
-      '<li><i>🎉</i><div><b>Event offers</b><p>A lower price for a few days on days like New Year, Holi, exam season and Diwali. Everyone gets it by itself: no code, no game. Some offers are bigger than others.</p></div></li>' +
-      '<li><i>⭐</i><div><b>Find the Star</b><p>One go for each account. ' + (t8 ? 'The star card gives ' + rs(t8.monthly) + ' a month' + (t3 ? ' and the other cards ' + rs(T[500].monthly) + ' or ' + rs(t3.monthly) : '') + '. ' : '') + (xm ? 'Your price lasts until the offer ends.' : 'Your price lasts 48 hours.') + '</p></div></li></ol>' +
-      '<ul class="hr"><li><b>You always get your lowest price.</b> If two offers are on, we use the cheaper one. They don’t add up.</li><li><b>When the timer ends, the price goes back up.</b> We remind you the day before and again in the last hours, if reminders are on.</li><li><b>You pay once.</b> Plus does not renew by itself, and a price change never affects time you already paid for.</li></ul>';
   }
   function cell(v){ return v === true ? '<i class="ok" aria-label="Included">✓</i>' : v === false ? '<i class="no" aria-label="Not included">—</i>' : '<span>' + v + '</span>'; }
 
@@ -122,18 +112,20 @@
       '<section class="t"><h2>Free and Plus, side by side</h2><div class="tw"><table><thead><tr><th></th><th>Free</th><th>Plus</th><th class="y">Plus Yearly</th></tr></thead><tbody>' +
         ROWS.map(function(r){ return '<tr><th scope="row">' + r[0] + '</th><td>' + cell(r[1]) + '</td><td>' + cell(r[2]) + '</td><td class="y">' + cell(r[3]) + '</td></tr>'; }).join('') +
       '</tbody></table></div></section>' +
-      '<section class="w"><h2>How the price works</h2><div class="wb" id="pp2how"></div></section>' +
-      '<section class="cr"><h2>Only need a few more markings?</h2><p>Each marking uses 2 credits. Credits never expire and work on any plan.</p><div class="crg"><button type="button" data-b="buyCredits500"><b>500 credits</b><span>250 markings</span><em>₹199</em></button><button type="button" data-b="buyCredits1500" class="bv"><b>1,500 credits</b><span>750 markings</span><em>₹499</em></button></div></section>' +
+      '<section class="cr" id="pp2cr"><h2>Only want credits?</h2><p>You can buy credits without Plus. 2 credits mark 1 answer.</p><div class="crg"><button type="button" data-b="buyCredits500"><b>500 credits</b><span>250 extra markings</span><em>₹199</em></button><button type="button" data-b="buyCredits1500"><b>1,500 credits</b><span>750 extra markings</span><em>₹499</em></button></div>' +
+        '<div class="crw"><div><h3>What credits give you</h3><ul><li>Extra markings when today’s are used up</li><li>The same careful marking as Plus</li><li>Use them on any day. They never expire</li></ul></div><div class="nx"><h3>What still needs Plus</h3><ul><li>AI quizzes and predicted papers</li><li>Upload & study and big files</li><li>StudyQuest worlds 6–10</li></ul></div></div></section>' +
       '<section class="q"><h2>Before you pay</h2>' + FAQ.map(function(f){ return '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>'; }).join('') + '</section>' +
-      '<p class="fine">Prices include GST where applicable. Yearly includes 10,950 AI credits (about 5,400 markings) with no daily limit.</p>' +
-      '<div class="stick" id="pp2st" hidden><span id="pp2stt"></span><button type="button" class="go" data-buy></button></div>';
+      '<p class="fine">Prices include GST where applicable. Yearly: 10,950 AI credits, about 5,400 markings. AI quizzes use 2 credits and predicted papers 3 to 5.</p>';
     pg.insertBefore(w, pg.firstChild);
+    /* the bar sits directly on the window: inside the page it scrolled away with the text */
+    var st = document.createElement('div'); st.className = 'pp2bar'; st.id = 'pp2st'; st.hidden = true; st.innerHTML = '<span id="pp2stt"></span><button type="button" class="go" data-buy></button>';
+    document.body.appendChild(st); st.addEventListener('click', function(e){ if (e.target.closest('[data-buy]')) buy(); });
 
     function buy(){ var p = PLANS.filter(function(x){ return x.k === sel; })[0], b = document.getElementById(p.btn); if (b) b.click(); }
     function to(id){ var e = document.getElementById(id); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }
     w.addEventListener('click', function(e){
       var c = e.target.closest('.c[data-k]'); if (c) { sel = c.dataset.k; render(true); return; }
-      if (e.target.closest('#pp2go,[data-buy]')) return buy();
+      if (e.target.closest('#pp2go')) return buy();
       if (e.target.closest('#pp2mark')) { var s = +$('#pp2pap').dataset.s; if (s < 2) return setPaper(s + 1); try { go('coach'); } catch (x) {} return; }
       var t = e.target.closest('[data-to]'); if (t) return to(t.dataset.to);
       if (e.target.closest('[data-peek]')) { peek = !peek; render(true); return; }
@@ -171,35 +163,37 @@
         c.setAttribute('aria-checked', String(k === sel)); c.classList.toggle('sel', k === sel);
       });
       var pl = PLANS.filter(function(x){ return x.k === sel; })[0], lab = 'Get ' + pl.name + ' Plus <span>' + rs(P[sel]) + '</span>';
-      $('#pp2go').innerHTML = lab; $('[data-buy]').innerHTML = 'Get Plus <span>' + rs(P[sel]) + '</span>'; $('#pp2stt').innerHTML = '<b>' + pl.name + '</b>' + (sel === 'monthly' ? '31 days' : rs(P[sel] / ADV[sel].mo) + ' a month');
+      $('#pp2go').innerHTML = lab; $('#pp2st [data-buy]').innerHTML = 'Get Plus <span>' + rs(P[sel]) + '</span>'; $('#pp2stt').innerHTML = '<b>' + pl.name + '</b>' + (sel === 'monthly' ? '31 days' : rs(P[sel] / ADV[sel].mo) + ' a month');
       plan();
-      $('#pp2pl').hidden = $('#pp2dy').hidden = $('#pp2 .w').hidden = isP; $('#pp2h').hidden = own && !peek; $('#pp2done').hidden = !isP || own; $('#pp2how').innerHTML = how(I);
+      $('#pp2pl').hidden = $('#pp2dy').hidden = isP; $('#pp2h').hidden = own && !peek; $('#pp2done').hidden = !isP || own;
     }
     var x = $('#pp2x'), o = isP ? null : live(I);
     if (o && !(o.kind === 'play' && !o.from)) {
-      x.className = 'x k-' + (o.icon === '🎄' ? 'xmas' : o.kind);
+      var xc = 'x k-' + (o.icon === '🎄' ? 'xmas' : o.kind); if (x.className !== xc) x.className = xc;
       var lapse = o.end ? 'It ends ' + dt(o.end) + '. ' : '';
       var html = '<div class="xl"><span class="xk">' + o.icon + ' ' + o.name + '</span>' + (o.have ?
           '<b>Plus is ' + rs(P.monthly) + ' a month for you</b><span class="xs">Normally ' + rs(G.monthly) + '. ' + lapse + 'Then it goes up to ' + rs(o.after) + '.</span>' :
           '<b>Play Find the Star for Plus from ' + rs(o.from) + ' a month</b><span class="xs">' + (I.canPlay ? 'One go for each account. The star card gets the best price. ' : 'Sign in, then play once. ') + (o.end ? lapse + 'Then Plus is ' + rs(o.after) + '.' : 'Your price lasts 48 hours.') + '</span>' + (I.canPlay ? '<button type="button" id="sfOfferPlay" class="xp">🎁 Play Find the Star</button>' : '')) + '</div>';
-      if (o.end) { var ms = Math.max(0, o.end - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), sc = Math.floor(ms % 6e4 / 1e3);
-        html += '<div class="cd" role="timer" aria-label="Offer ends in">' + [[d, 'days'], [h, 'hrs'], [m, 'min'], [sc, 'sec']].map(function(t){ return '<span><b>' + String(t[0]).padStart(2, '0') + '</b><small>' + t[1] + '</small></span>'; }).join('') + '</div>'; }
-      if (x._h !== html) { x._h = html; x.innerHTML = html; } x.hidden = false;
-    } else x.hidden = true;
+      if (o.end) html += '<div class="cd" role="timer" aria-label="Offer ends in">' + ['days', 'hrs', 'min', 'sec'].map(function(n){ return '<span><b></b><small>' + n + '</small></span>'; }).join('') + '</div>';
+      if (x._h !== html) { x._h = html; x.innerHTML = html; } if (x.hidden) x.hidden = false;
+      if (o.end) { var ms = Math.max(0, o.end - Date.now()), T = [ms / 864e5, ms % 864e5 / 36e5, ms % 36e5 / 6e4, ms % 6e4 / 1e3]; x.querySelectorAll('.cd b').forEach(function(b, i){ var v = String(Math.floor(T[i])).padStart(2, '0'); if (b.textContent !== v) b.textContent = v; }); }
+    } else if (!x.hidden) x.hidden = true;
   }
-  /* the buy bar appears once the plans have been scrolled past */
+  /* the buy bar appears once the plans have been scrolled past. Watched by the browser, so scrolling itself does no work */
+  var past = false, io = null;
+  function open(){ return document.body.dataset.sfpage === 'premium'; }
   function stick(){
     var s = $('#pp2st'), p = $('#pp2pl'); if (!s || !p) return;
-    var on = !p.hidden && !!p.offsetParent && p.getBoundingClientRect().bottom < 60; s.hidden = !on;
+    if (!io && window.IntersectionObserver) { io = new IntersectionObserver(function(e){ e = e[e.length - 1]; past = !e.isIntersecting && e.boundingClientRect.bottom < 60 && e.boundingClientRect.height > 0; stick(); }, { rootMargin: '-60px 0px 0px 0px' }); io.observe(p); }
+    var off = !(past && open() && !p.hidden); if (s.hidden !== off) { s.hidden = off; $('#pp2').classList.toggle('barred', !off); }
   }
-  addEventListener('scroll', stick, { passive: true, capture: true });
   var css = document.createElement('style'); css.id = 'pp2-css';
   css.textContent =
   '@font-face{font-family:"SF Hand";src:url(/fonts/kalam-latin-400-normal.woff2) format("woff2");font-display:swap}' +
   'html.pp2 #page-premium>:not(#pp2){display:none!important}#pp2 [hidden]{display:none!important}' +
-  '#pp2{--n:#0b1b4d;--b:#1d4ed8;--g:#ffc21a;--gd:#d99200;--t:#0d1b3d;--m:#55628a;max-width:1080px;margin:0 auto;padding:4px 0 40px;font-family:Inter,system-ui,sans-serif;color:var(--t);display:flex;flex-direction:column;gap:44px}' +
+  '#pp2st{--gd:#d99200;font-family:Inter,system-ui,sans-serif}#pp2{--n:#0b1b4d;--b:#1d4ed8;--g:#ffc21a;--gd:#d99200;--t:#0d1b3d;--m:#55628a;max-width:1080px;margin:0 auto;padding:4px 0 40px;font-family:Inter,system-ui,sans-serif;color:var(--t);display:flex;flex-direction:column;gap:44px}' +
   '#pp2 h1,#pp2 h2{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:800;letter-spacing:-.025em;text-wrap:balance}#pp2 h2{margin:0 0 16px;font-size:28px;line-height:1.15}#pp2 .sb{margin:-8px 0 18px;font-size:15.5px;color:#c9d6ff}' +
-  '#pp2 .go{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:16px 24px;border-radius:16px;font:800 16.5px Inter;color:#2a1c00;background:linear-gradient(180deg,#ffd24a,#ffb300);box-shadow:0 5px 0 var(--gd),0 16px 30px -14px rgba(255,180,0,.7);transition:transform .1s,box-shadow .1s}#pp2 .go:hover{filter:brightness(1.05)}#pp2 .go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--gd)}#pp2 .go:focus-visible,#pp2 .lk:focus-visible{outline:3px solid #fff;outline-offset:3px}#pp2 .go span{margin-left:8px;padding:4px 9px;border-radius:9px;background:rgba(0,0,0,.11)}' +
+  ':is(#pp2,#pp2st) .go{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:16px 24px;border-radius:16px;font:800 16.5px Inter;color:#2a1c00;background:linear-gradient(180deg,#ffd24a,#ffb300);box-shadow:0 5px 0 var(--gd),0 16px 30px -14px rgba(255,180,0,.7);transition:transform .1s,box-shadow .1s}:is(#pp2,#pp2st) .go:hover{filter:brightness(1.05)}:is(#pp2,#pp2st) .go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--gd)}:is(#pp2,#pp2st) .go:focus-visible,#pp2 .lk:focus-visible{outline:3px solid #fff;outline-offset:3px}:is(#pp2,#pp2st) .go span{margin-left:8px;padding:4px 9px;border-radius:9px;background:rgba(0,0,0,.11)}' +
   '#pp2 .lk{all:unset;cursor:pointer;padding:14px 12px;font:700 15px Inter;color:#fff;text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(255,255,255,.4)}' +
   /* hero + paper */
   '#pp2 .h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:48px;align-items:center;padding:26px 0 10px;color:#fff}#pp2 .h h1{margin:0 0 16px;font-size:clamp(32px,4.4vw,52px);line-height:1.04}#pp2 .ht p{margin:0;font-size:17px;line-height:1.55;color:#d5e1ff;max-width:44ch;min-height:4.7em}#pp2 .hb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:20px}' +
@@ -223,16 +217,15 @@
   /* worlds */
   '#pp2 .wg{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}#pp2 figure{position:relative;margin:0;height:270px;border-radius:18px;overflow:hidden;display:flex;justify-content:center;align-items:flex-end;padding-bottom:62px;box-sizing:border-box}#pp2 figure img{height:176px;width:auto;max-width:92%;object-fit:contain;transition:transform .35s cubic-bezier(.2,1.4,.4,1);filter:drop-shadow(0 14px 12px rgba(0,0,0,.35))}#pp2 figure:hover img{transform:translateY(-8px) scale(1.05)}#pp2 figcaption{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 13px;font:800 15px/1.25 "Plus Jakarta Sans",Inter;color:#fff;background:rgba(4,12,38,.62)}#pp2 figcaption small{display:block;font:600 12.5px Inter;color:#dfe8ff}' +
   '#pp2 .w-volcano{background:radial-gradient(90% 60% at 50% 85%,#ff8b3d,transparent 70%),linear-gradient(#2a0d0a,#8e2413)}#pp2 .w-sky{background:radial-gradient(70% 40% at 50% 80%,#fff,transparent 72%),linear-gradient(#2f7fd6,#a9dcff)}#pp2 .w-coral{background:radial-gradient(90% 60% at 50% 0,#7ff0e4,transparent 70%),linear-gradient(#0f9fae,#053e63)}#pp2 .w-neon{background:radial-gradient(80% 50% at 50% 80%,#19d3ff,transparent 72%),linear-gradient(#050d26,#0b3a6b)}#pp2 .w-galaxy{background:radial-gradient(1.5px 1.5px at 20% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 40%,#fff,transparent),radial-gradient(1.5px 1.5px at 35% 45%,#fff,transparent),radial-gradient(80% 50% at 50% 90%,#2f6bff,transparent 70%),#050a24}' +
-  /* table, price, credits, questions */
+  /* table, credits, questions */
   '#pp2 .tw{overflow-x:auto;border-radius:20px;background:#fff}#pp2 table{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}#pp2 th,#pp2 td{padding:14px 16px;text-align:center;border-bottom:1px solid #eef2fa}#pp2 tbody th{text-align:left;font-weight:600;font-size:15px;color:var(--t);text-transform:none;letter-spacing:0}#pp2 thead th{font:800 14px Inter;color:var(--m)}#pp2 tr:last-child>*{border-bottom:0}#pp2 .y{background:#fff8e2}#pp2 thead .y{color:#7a5200}#pp2 .ok{font-style:normal;color:#0f9a55;font-weight:900;font-size:17px}#pp2 .no{font-style:normal;color:#9aa5bf}#pp2 td span{font-weight:700;font-size:14px}' +
-  '#pp2 .wb{padding:24px;border-radius:20px;background:#fff}#pp2 .hn{margin:0;font-size:16px;line-height:1.55}#pp2 .hs{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}#pp2 .hs li{display:flex;gap:12px}#pp2 .hs i{flex:none;font-size:24px;font-style:normal}#pp2 .hs b{font:800 15.5px Inter}#pp2 .hs p{margin:3px 0 0;font-size:14.5px;line-height:1.5;color:var(--m)}#pp2 .hr{list-style:none;margin:22px 0 0;padding:18px 0 0;border-top:1px solid #e6ebf6;display:grid;gap:9px;font-size:14.5px;line-height:1.5;color:var(--m)}#pp2 .hr b{color:var(--t)}' +
-  '#pp2 .cr>p{margin:-8px 0 16px;font-size:15px}#pp2 .crg{display:grid;grid-template-columns:1fr 1fr;gap:14px}#pp2 .crg button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:18px 20px;border-radius:16px;background:#fff;border:3px solid transparent}#pp2 .crg button:hover,#pp2 .crg button:focus-visible{border-color:var(--g)}#pp2 .crg b{font:800 17px Inter}#pp2 .crg span{grid-column:1;font-size:14px;color:var(--m)}#pp2 .crg em{grid-column:2;grid-row:1/3;align-self:center;font:800 20px Inter;font-style:normal;color:var(--b)}' +
-  '#pp2 details{background:#fff;border-radius:14px;padding:0 18px;margin-bottom:8px}#pp2 summary{cursor:pointer;padding:16px 0;font-weight:700;font-size:15.5px;list-style:none;display:flex;justify-content:space-between}#pp2 summary::after{content:"+";font-weight:800;color:var(--b);transition:transform .2s}#pp2 details[open] summary::after{transform:rotate(45deg)}#pp2 details p{margin:0 0 16px;color:var(--m);font-size:15px;line-height:1.55;max-width:70ch}#pp2 .fine{margin:0;font-size:13px;text-align:center}' +
+  '#pp2 .cr>p{margin:-8px 0 16px;font-size:15px}#pp2 .crg{display:grid;grid-template-columns:1fr 1fr;gap:14px}#pp2 .crg button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:18px 20px;border-radius:16px;background:#fff;border:3px solid transparent}#pp2 .crg button:hover,#pp2 .crg button:focus-visible{border-color:var(--g)}#pp2 .crg b{font:800 17px Inter}#pp2 .crg span{grid-column:1;font-size:14px;color:var(--m)}#pp2 .crw{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:14px;padding:22px 24px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff}#pp2 .crw h3{margin:0 0 10px;font:800 16px Inter;color:#fff}#pp2 .crw ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}#pp2 .crw li{position:relative;padding-left:26px;font-size:15px;line-height:1.45;color:#e3ebff}#pp2 .crw li::before{content:"✓";position:absolute;left:2px;color:#5fe0a0;font-weight:900}#pp2 .crw .nx li::before{content:"—";color:#ffd24a}#pp2 .crg em{grid-column:2;grid-row:1/3;align-self:center;font:800 20px Inter;font-style:normal;color:var(--b)}' +
+  '#pp2 details{background:#fff;border-radius:14px;padding:0 18px;margin-bottom:8px}#pp2 summary{cursor:pointer;padding:16px 0;font-weight:700;font-size:15.5px;list-style:none;display:flex;justify-content:space-between}#pp2 summary::after{content:"+";font-weight:800;color:var(--b);transition:transform .2s}#pp2 details[open] summary::after{transform:rotate(45deg)}#pp2 details p{margin:0 0 16px;color:var(--m);font-size:15px;line-height:1.55;max-width:70ch}#pp2 .fine{margin:0;font-size:13px;text-align:center}#pp2.barred .fine{padding-bottom:78px}' +
   /* owner */
   '#pp2 .own{padding:30px 32px;border-radius:26px;color:#fff;background:radial-gradient(70% 120% at 100% 0,rgba(255,194,26,.42),transparent 62%),linear-gradient(130deg,#0a1a4a,#13348f);border:2px solid #ffc21a}#pp2 .oh{display:flex;gap:20px;align-items:center}#pp2 .cw{font-size:58px;line-height:1}#pp2 .own h1{margin:0 0 6px;font-size:clamp(28px,4vw,42px);line-height:1.05}#pp2 .own p{margin:0;font-size:16px;line-height:1.5;color:#dbe6ff;max-width:56ch}#pp2 .os{display:grid;grid-template-columns:repeat(5,1fr);margin:26px 0 24px;border-top:1px solid rgba(255,255,255,.18);border-bottom:1px solid rgba(255,255,255,.18)}#pp2 .os div{padding:16px 6px 16px 0}#pp2 .os b{display:block;font:800 32px/1.1 "Plus Jakarta Sans",Inter;color:#ffd34d}#pp2 .os span{font-size:14px;color:#dbe6ff}#pp2 .ob{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}' +
   /* buy bar */
-  '#pp2 .stick{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:26px;padding:11px 12px 13px 22px;border-radius:20px;background:#0b1b4d;border:1px solid rgba(255,255,255,.2);color:#c9d6ff;font-size:14px;box-shadow:0 20px 44px rgba(0,0,0,.5)}#pp2 .stick>span b{display:block;font-size:16px;color:#fff}#pp2 .stick .go{padding:12px 20px;font-size:15.5px;white-space:nowrap}' +
-  '@media (max-width:860px){#pp2{gap:34px}#pp2 h2{font-size:24px}#pp2 .h{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:8px}#pp2 .ht p{min-height:0;font-size:16px}#pp2 .hb .go{flex:1 1 100%}#pp2 .hb{justify-content:center}#pp2 .pap{padding:20px 18px 24px 44px;min-height:330px;background-image:linear-gradient(90deg,transparent 31px,#f3a7a0 31px 32.5px,transparent 32.5px),repeating-linear-gradient(180deg,transparent 0 33px,#cfdcf2 33px 34px)}#pp2 p.hwl{font-size:18px}#pp2 .dy{grid-template-columns:minmax(0,1fr);padding:24px 20px;gap:30px}#pp2 .cards{grid-template-columns:minmax(0,1fr);gap:22px}#pp2 .wg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -4px;padding:0 4px 6px}#pp2 figure{flex:0 0 46%;scroll-snap-align:start}#pp2 table{min-width:0;font-size:13px}#pp2 tbody th{font-size:13px}#pp2 th,#pp2 td{padding:12px 7px}#pp2 td span{font-size:12.5px}#pp2 .hs{grid-template-columns:minmax(0,1fr)}#pp2 .wb{padding:18px}#pp2 .crg{grid-template-columns:minmax(0,1fr)}#pp2 .cd{width:100%}#pp2 .cd span{flex:1;min-width:0}#pp2 .own{padding:24px 20px}#pp2 .os{grid-template-columns:1fr 1fr}#pp2 .oh{align-items:flex-start;gap:14px}#pp2 .cw{font-size:42px}#pp2 .stick{left:12px;right:12px;transform:none;justify-content:space-between;gap:10px;bottom:calc(92px + env(safe-area-inset-bottom))}}' +
+  '#pp2st[hidden]{display:none!important}#pp2st{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:26px;padding:11px 12px 13px 22px;border-radius:20px;background:#0b1b4d;border:1px solid rgba(255,255,255,.2);color:#c9d6ff;font-size:14px;box-shadow:0 20px 44px rgba(0,0,0,.5)}#pp2st>span b{display:block;font-size:16px;color:#fff}#pp2st .go{padding:12px 20px;font-size:15.5px;white-space:nowrap}' +
+  '@media (max-width:860px){#pp2{gap:34px}#pp2 h2{font-size:24px}#pp2 .h{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:8px}#pp2 .ht p{min-height:0;font-size:16px}#pp2 .hb .go{flex:1 1 100%}#pp2 .hb{justify-content:center}#pp2 .pap{padding:20px 18px 24px 44px;min-height:330px;background-image:linear-gradient(90deg,transparent 31px,#f3a7a0 31px 32.5px,transparent 32.5px),repeating-linear-gradient(180deg,transparent 0 33px,#cfdcf2 33px 34px)}#pp2 p.hwl{font-size:18px}#pp2 .dy{grid-template-columns:minmax(0,1fr);padding:24px 20px;gap:30px}#pp2 .cards{grid-template-columns:minmax(0,1fr);gap:22px}#pp2 .wg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -4px;padding:0 4px 6px}#pp2 figure{flex:0 0 46%;scroll-snap-align:start}#pp2 table{min-width:0;font-size:13px}#pp2 tbody th{font-size:13px}#pp2 th,#pp2 td{padding:12px 7px}#pp2 td span{font-size:12.5px}#pp2 .crw{grid-template-columns:minmax(0,1fr);padding:18px;gap:18px}#pp2 .crg{grid-template-columns:minmax(0,1fr)}#pp2 .cd{width:100%}#pp2 .cd span{flex:1;min-width:0}#pp2 .own{padding:24px 20px}#pp2 .os{grid-template-columns:1fr 1fr}#pp2 .oh{align-items:flex-start;gap:14px}#pp2 .cw{font-size:42px}#pp2st{left:12px;right:12px;transform:none;justify-content:space-between;gap:10px;bottom:calc(92px + env(safe-area-inset-bottom))}}' +
   '@media (prefers-reduced-motion:reduce){#pp2 *{animation:none!important;transition:none!important}}';
   document.head.appendChild(css);
 
@@ -261,5 +254,5 @@
     for (var i = 0; i < 14; i++) h += '<i style="left:' + ((i * 37 + 7) % 96) + '%;top:' + (15 + (i * 53 + 11) % 77) + '%;font-size:' + (26 + (i * 7) % 26) + 'px;animation-delay:-' + (i * 1.3).toFixed(1) + 's;animation-duration:' + (14 + i % 5 * 2) + 's">' + E[i % E.length] + '</i>';
     d.innerHTML = h; var L = document.getElementById('sfBgLayer'); document.body.insertBefore(d, L ? L.nextSibling : document.body.firstChild);
   }
-  setInterval(function(){ doodles(); build(); render(false); stick(); }, 1000);
+  setInterval(function(){ doodles(); build(); if (!open()) return stick(); $('#pp2') && $('#pp2').querySelectorAll('img[loading]').forEach(function(m){ m.removeAttribute('loading'); }); render(false); stick(); }, 1000);
 })();

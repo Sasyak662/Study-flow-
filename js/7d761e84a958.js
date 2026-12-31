@@ -2,8 +2,8 @@
    step (very slow on laptops). The same picture now sits on its own layer behind the page, drawn once. */
 (function(){
   var st = document.createElement('style');
-  st.textContent = 'html body.sf-bgl{background:transparent!important}' +
-    '#sfBgLayer{position:fixed;inset:0;z-index:-1;pointer-events:none;background-repeat:no-repeat;will-change:transform;transform:translateZ(0)}';
+  st.textContent = 'html body.sf-bgl:not(#a):not(#b):not(#c){background:transparent!important}' +
+    '#sfBgLayer{position:fixed;inset:0;z-index:-1;pointer-events:none;will-change:transform;transform:translateZ(0)}';
   document.head.appendChild(st);
   var layer = null, last = '';
   function sync(){
@@ -14,13 +14,14 @@
     var img = cs.backgroundImage, att = cs.backgroundAttachment;
     var use = img && img !== 'none' && /fixed/.test(att);
     if (!use) { if (layer) { layer.remove(); layer = null; last = ''; } return; }
-    var key = img + '|' + cs.backgroundSize + '|' + cs.backgroundPosition + '|' + cs.backgroundColor;
+    var key = img + '|' + cs.backgroundSize + '|' + cs.backgroundPosition + '|' + cs.backgroundRepeat + '|' + cs.backgroundColor;
     if (!layer) { layer = document.createElement('div'); layer.id = 'sfBgLayer'; layer.setAttribute('aria-hidden', 'true'); b.insertBefore(layer, b.firstChild); }
     if (key !== last) {
       last = key;
       layer.style.backgroundImage = img;
       layer.style.backgroundSize = cs.backgroundSize;
       layer.style.backgroundPosition = cs.backgroundPosition;
+      layer.style.backgroundRepeat = cs.backgroundRepeat;
       layer.style.backgroundColor = cs.backgroundColor;
     }
     b.classList.add('sf-bgl');
