@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><script id="sf-moved">/* the old address sends browsers to studystarx.app. The phone app still loads from here, so it is left alone. Work that is not saved online yet is saved first */
-try{(function(){var L=location;if(L.hostname!=="study-flow-app-ecru.vercel.app"||window.SFNative||window.SFiOS||/StudyFlowAndroid/.test(navigator.userAgent)||/[?&]appgoogle=/.test(L.search))return;
+<html lang="en"><head><script id="sf-moved">/* the old address sends browsers to studystarx.app. The phone app and laptop apps installed from here stay here: moving them would log the student out and show an address bar. Work that is not saved online yet is saved first */
+try{(function(){var L=location;if(L.hostname!=="study-flow-app-ecru.vercel.app"||window.SFNative||window.SFiOS||/StudyFlowAndroid/.test(navigator.userAgent)||/[?&]appgoogle=/.test(L.search)||matchMedia("(display-mode: standalone),(display-mode: fullscreen),(display-mode: minimal-ui),(display-mode: window-controls-overlay)").matches||navigator.standalone)return;
 function unsaved(){try{return localStorage.getItem("sf-session")&&JSON.parse(localStorage.getItem("sf-sync")||"{}").dirty}catch(e){return 0}}
 function go1(){if(unsaved())return 0;window.sfMoved=1;L.replace("https://studystarx.app"+(L.search||L.hash?"/"+L.search+L.hash:""));return 1}
 if(!go1())var t=setInterval(function(){go1()&&clearInterval(t)},300)})()}catch(e){}</script>
