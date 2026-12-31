@@ -621,7 +621,7 @@ public class MainActivity extends Activity {
             try {
                 org.json.JSONObject o = new org.json.JSONObject();
                 o.put("usage", Lock.hasUsage(a)); o.put("overlay", Lock.hasOverlay(a)); o.put("acc", Lock.serviceEnabled(a));
-                o.put("battery", BuildConfig.PLAY || Lock.batteryOk(a)); o.put("media", MediaWatch.enabled(a)); o.put("xiaomi", Lock.isXiaomi()); o.put("ready", Lock.ready(a));
+                o.put("battery", BuildConfig.PLAY || Lock.batteryOk(a)); if (!BuildConfig.PLAY) o.put("media", MediaWatch.enabled(a)); o.put("xiaomi", Lock.isXiaomi()); o.put("ready", Lock.ready(a));
                 o.put("sdk", Build.VERSION.SDK_INT); o.put("v", 8);
                 o.put("watch", WatchService.running && System.currentTimeMillis() - WatchService.lastPoll < 8000);
                 o.put("events", WatchService.events); o.put("blocks", WatchService.blocks);
