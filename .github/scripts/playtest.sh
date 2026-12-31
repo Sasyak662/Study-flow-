@@ -29,7 +29,7 @@ adb shell input keyevent KEYCODE_HOME; sleep 2
 adb shell am broadcast -n $PKG/app.studyflow.android.Reminders -a app.studyflow.android.REMIND --es title "Flashcards-test" --es body "Tap-me" --es key "k1" --es go makecards; sleep 2
 adb shell cmd statusbar expand-notifications; sleep 2; shot 8-reminders
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; XY=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep 'Flashcards-test' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1 | tr '[],' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
-adb shell input tap $XY; sleep 9; shot 9-after-tap
+echo "found at: $XY" > shots/xy.txt; adb shell input tap ${XY:-100 277}; sleep 9; shot 9-after-tap
 adb shell dumpsys activity activities | grep -m3 -E "dat=|intent=.*go=" > shots/tap.txt; adb shell dumpsys notification --noredact | grep -E "android.title=|android.text=" | sort -u > shots/notes.txt
 # uninstall protection: Android's own switch-on screen, then a delete must be refused, then switched off it must be allowed again
 adb shell am start -a android.app.action.ADD_DEVICE_ADMIN --ecn android.app.extra.DEVICE_ADMIN $PKG/app.studyflow.android.Guard; sleep 4; shot 7-guard-ask
