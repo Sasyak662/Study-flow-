@@ -142,7 +142,7 @@
     return why('Your daily plan fits into this time, so it never asks for more than you can give.') + '<div class="sv-fld"><div class="sv-chips">' + MINS.map(function(m){ return '<button type="button" data-k="mins" data-v="' + m + '" class="' + (A.mins === m ? 'sv-on' : '') + '">' + (m < 60 ? m + ' min' : (m / 60) + (m === 60 ? ' hour' : ' hours')) + '</button>'; }).join('') + '</div></div>' +
       '<div class="sv-fld"><span class="sv-lb">Helpful extras <em>· optional</em></span>' +
         perm('notif', '🔔', 'Reminders', 'When it’s time to study and before each exam.', nf) +
-        (nat() && nat().openBlocker ? perm('block', '🔒', 'Block distracting apps', 'Focus Lock pauses apps like YouTube while you study.', bl) : '') + '</div>';
+        (nat() && nat().openBlocker ? perm('block', '🔒', 'Block distracting apps', 'Focus Lock pauses videos and social media while you study.', bl) : '') + '</div>';
   }
   function perm(k, ic, t, d, st){
     return '<div class="sv-perm"><span class="sv-ic">' + ic + '</span><div><b>' + t + '</b><small>' + d + '</small></div>' +

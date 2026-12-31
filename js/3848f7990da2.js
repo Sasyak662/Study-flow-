@@ -15,6 +15,7 @@
   }
   var T = {
     makequiz: function(){ page('quiz'); later(function(){ sfMake.open('quiz', { hint: true }); }, function(){ return window.sfMake; }); },
+    makeany: function(){ page('quiz'); later(function(){ sfMake.open('quiz', { any: '' }); }, function(){ return window.sfMake; }); },
     makecards: function(){ page('flashcards'); later(function(){ sfMake.open('cards', { hint: true }); }, function(){ return window.sfMake; }); },
     review: function(){ page('flashcards'); later(function(){ if (((D() || {}).flashcards || []).length) StudyFlowCards.review(); else sfMake.open('cards', { hint: true }); }, function(){ return window.StudyFlowCards && window.sfMake; }); },
     quizquick: quick,

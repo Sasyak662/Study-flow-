@@ -58,6 +58,7 @@
     '@media (prefers-reduced-motion:reduce){#sfMk *,#sfMk *::after{animation:none!important;transition:none!important}}',
     /* buttons on the Quiz Studio and Flashcards pages */
     '.mk-in{position:relative;display:inline-flex;align-items:center;gap:10px;margin-top:14px;min-height:52px;padding:0 20px;border-radius:16px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:800 15.5px Inter,system-ui,sans-serif;cursor:pointer}.mk-in:hover{background:rgba(255,255,255,.24)}.mk-in em{font-style:normal;font-size:12px;background:#ffd76a;color:#3a2800;border-radius:99px;padding:3px 9px}@media (max-width:719px){.mk-in{width:100%;justify-content:center}}'
+    ,'#fcHome :has(>#fxTopic){display:none!important}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -72,11 +73,11 @@
 
   /* ---------- drawing ---------- */
   function box(on, cls){ return '<span class="bx" aria-hidden="true">' + (on === 'mixed' ? '–' : on ? '✓' : '') + '</span>'; }
-  function costText(){ if (owner()) return ''; if (plus()) return 'uses 2 credits'; return used(X.k) ? 'uses 2 credits' : '1 free try'; }
+  function costText(){ if (owner()) return ''; if (plus()) return 'uses 2 credits'; return used(X.k) ? 'uses 2 credits' : '1 free this week'; }
   function noun(){ return X.k === 'cards' ? 'flashcards' : 'quiz'; }
   function topicsHtml(){
     var s = X.s, c = chOf(s), l = c.list || [];
-    if (!s) return '<div class="emp"><h2>Add a subject first</h2><p>Your subjects come from your profile. You can also type any topic.</p><div class="rw"><button class="b2 p" data-m="tab" data-v="any">Type a topic</button></div></div>';
+    if (!s) return '<div class="emp"><h2>Add a subject first</h2><p>Your subjects come from your profile. ' + (X.k === 'cards' ? '</p><div class="rw"><button class="b2 p" data-m="prof">Add my subjects</button></div></div>' : 'You can also type any topic.</p><div class="rw"><button class="b2 p" data-m="tab" data-v="any">Type a topic</button></div></div>');
     if (X.load[s]) return '<div class="emp" role="status"><span class="sp"></span><p>Getting the topics for ' + esc(s) + '…</p></div>';
     if (!l.length) return '<div class="emp"><h2>No topics for ' + esc(s) + ' yet</h2><p>Get the usual topics for your board and class, or take a photo of your own syllabus.</p><div class="rw"><button class="b2 p" data-m="fetch">Get my topics</button><button class="b2" data-m="syl">📷 Photo of my syllabus</button></div></div>';
     var all = l.every(function(t){ return full(s, t); });
@@ -86,13 +87,17 @@
         (op && p.length ? '<div class="cl"><button class="all" data-m="t" data-i="' + i + '">' + (f ? 'Clear these chapters' : 'Pick all ' + p.length + ' chapters') + '</button>' + p.map(function(c, j){ var on = !!P(s)[t] && (P(s)[t].all || (P(s)[t].c || {})[c]); return '<button role="checkbox" aria-checked="' + !!on + '" data-m="c" data-i="' + i + '" data-j="' + j + '"><span class="bw">' + box(on).replace('class="bx"', 'class="bx"' + (on ? ' style="background:var(--a);border-color:var(--a)"' : '')) + '</span><span>' + esc(c) + '</span></button>'; }).join('') + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   }
-  function anyHtml(){ return '<div class="any"><div class="hd"><h2>What should it be about?</h2></div><input id="mkAny" maxlength="100" placeholder="' + (X.k === 'cards' ? 'For example: Parts of a cell' : 'For example: Football') + '" value="' + esc(X.any) + '" aria-label="Topic"><div class="id">' + IDEAS.map(function(x){ return '<button data-m="idea" data-v="' + x[1] + '"><i>' + x[0] + '</i>' + x[1] + '</button>'; }).join('') + '</div></div>'; }
+  /* "Anything" quizzes are for fun: three a day, and every study quiz earns one more */
+  function fun(){ var d = D(), k = new Date().toDateString(); if (!d.mkFun || d.mkFun.d !== k) d.mkFun = { d: k, n: 0, s: 0 }; return d.mkFun; }
+  function funLeft(){ var f = fun(); return Math.max(0, 3 + f.s - f.n); }
+  function funDone(){ return '<div class="emp"><div style="font-size:64px;line-height:1" aria-hidden="true">🥳</div><h2 style="margin-top:12px">You had great fun today!</h2><p>Now let’s win at school too. Make one quiz from your own topics and you get another fun one.</p><div class="rw"><button class="b2 p" data-m="tab" data-v="mine">Pick my topics</button></div></div>'; }
+  function anyHtml(){ if (X.k === 'quiz' && !funLeft()) return funDone(); return '<div class="any"><div class="hd"><h2>What should it be about?</h2></div><input id="mkAny" maxlength="100" placeholder="' + (X.k === 'cards' ? 'For example: Parts of a cell' : 'For example: Football') + '" value="' + esc(X.any) + '" aria-label="Topic"><div class="id">' + IDEAS.map(function(x){ return '<button data-m="idea" data-v="' + x[1] + '"><i>' + x[0] + '</i>' + x[1] + '</button>'; }).join('') + '</div></div>'; }
   function summary(){
     if (X.tab === 'any') return X.any.trim() ? '<b>' + esc(X.any.trim()) + '</b>' : 'Type a topic or tap an idea';
     var l = chosen(), n = l.reduce(function(a, x){ return a + (x.c.length || 1); }, 0);
     return l.length ? '<b>' + l.length + (l.length === 1 ? ' topic' : ' topics') + ', ' + n + (n === 1 ? ' chapter' : ' chapters') + '</b> from ' + esc(X.s) : 'Pick a topic or a few chapters';
   }
-  function ready(){ return X.tab === 'any' ? X.any.trim().length > 1 : chosen().length > 0; }
+  function ready(){ return X.tab === 'any' ? (X.k === 'cards' || funLeft() > 0) && X.any.trim().length > 1 : chosen().length > 0; }
   function goBtn(){ var c = costText(); return '<button class="go' + (X.hint ? ' hint' : '') + '" data-m="make"' + (ready() ? '' : ' disabled') + '>' + (X.hint ? '<span class="hnd" aria-hidden="true">👇</span>' : '') + (X.k === 'cards' ? 'Create flashcards' : 'Create quiz') + (c ? '<small>' + c + '</small>' : '') + '</button>'; }
   function draw(){
     if (!root) return; var y = root.scrollTop, sj = $('.sj', root), sx = sj ? sj.scrollLeft : 0, foc = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null, fk = foc && foc.dataset ? [foc.dataset.m, foc.dataset.i, foc.dataset.j, foc.dataset.v].join('|') : '';
@@ -100,7 +105,7 @@
     if (X.st === 'making') { root.innerHTML = head + '<div class="full" role="status"><div><div class="dk" aria-hidden="true"><i>' + (cards ? 'A' : '?') + '</i><i>' + (cards ? 'B' : 'A') + '</i><i>✓</i></div><h2>' + (cards ? 'Writing your flashcards' : 'Writing your quiz') + '</h2><p id="mkSay">Reading the chapters you picked…</p><div class="pg"><b></b></div></div></div>'; return; }
     if (X.st === 'ready') { root.innerHTML = head + readyHtml(); return; }
     root.innerHTML = head + '<div class="wrap">' + (X.err ? '<div class="er" role="alert">' + esc(X.err) + (X.need ? '<div class="rw"><button data-m="plus">See Plus</button><button class="w" data-m="buy">Buy credits</button></div>' : '') + '</div>' : '') +
-      '<div class="c1"><div class="seg" style="margin-bottom:14px"><button aria-pressed="' + (X.tab === 'mine') + '" data-m="tab" data-v="mine">My topics</button><button aria-pressed="' + (X.tab === 'any') + '" data-m="tab" data-v="any">Anything</button></div>' + (X.tab === 'mine' && S.length ? '<div class="sj">' + S.map(function(s){ var n = nPicked(s); return '<button aria-pressed="' + (s === X.s) + '" data-m="s" data-v="' + esc(s) + '"><i>' + emo(s) + '</i><b>' + esc(s) + '</b>' + (n ? '<em>' + n + '</em>' : '') + '</button>'; }).join('') + '</div>' : '') + '</div>' +
+      '<div class="c1">' + (cards ? '' : '<div class="seg" style="margin-bottom:14px"><button aria-pressed="' + (X.tab === 'mine') + '" data-m="tab" data-v="mine">My topics</button><button aria-pressed="' + (X.tab === 'any') + '" data-m="tab" data-v="any">Anything</button></div>') + (X.tab === 'mine' && S.length ? '<div class="sj">' + S.map(function(s){ var n = nPicked(s); return '<button aria-pressed="' + (s === X.s) + '" data-m="s" data-v="' + esc(s) + '"><i>' + emo(s) + '</i><b>' + esc(s) + '</b>' + (n ? '<em>' + n + '</em>' : '') + '</button>'; }).join('') + '</div>' : '') + '</div>' +
       '<div class="c2">' + (X.tab === 'any' ? anyHtml() : topicsHtml()) + '</div>' +
       '<div class="c3"><div class="box"><div class="pk" style="margin-bottom:16px"><h2>Your picks</h2>' + (X.tab === 'mine' && chosen().length ? '<ul>' + chosen().map(function(x){ return '<li><b>' + esc(x.t) + '</b>' + (x.all ? 'All chapters' : esc(x.c.join(', '))) + '</li>'; }).join('') + '</ul>' : '<p style="margin:8px 0 0;font-size:14px;color:var(--mut)">' + summary() + '</p>') + '</div><div class="opts"><div><span class="lb">' + (cards ? 'How many cards?' : 'How many questions?') + '</span><div class="op">' + (cards ? [10, 15, 20, 30] : [5, 10, 15, 20]).map(function(n){ return '<button aria-pressed="' + (X.n === n) + '" data-m="n" data-v="' + n + '">' + n + '</button>'; }).join('') + '</div></div>' +
         (cards ? '' : '<div><span class="lb">How hard?</span><div class="op">' + [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(function(d){ return '<button aria-pressed="' + (X.diff === d[0]) + '" data-m="d" data-v="' + d[0] + '">' + d[1] + '</button>'; }).join('') + '</div></div>') + '</div></div>' +
@@ -112,7 +117,7 @@
   }
   function readyHtml(){
     var r = X.res, cards = X.k === 'cards';
-    return '<div class="full"><div><div class="rd" aria-hidden="true">' + (cards ? '🗂️' : '🎯') + '</div><h2 style="margin-top:14px">' + (cards ? r.list.length + ' flashcards are ready' : 'Your quiz is ready') + '</h2><p>' + esc(r.title) + (cards ? '' : ', ' + r.list.length + ' questions') + '. Saved for you.' + (r.shared ? ' Another student on your course already made this one, so it came straight away.' : '') + '</p><div class="sm">' + r.list.slice(0, 2).map(function(q){ return '<div><b>' + esc(q.front || q.question) + '</b>' + (cards ? '<span>' + esc(q.back) + '</span>' : '') + '</div>'; }).join('') + '</div><button class="go" data-m="play">' + (cards ? 'Study them now' : 'Play now') + '</button><button class="b2" data-m="more">Make another one</button></div></div>';
+    return '<div class="full"><div><div class="rd" aria-hidden="true">' + (cards ? '🗂️' : '🎯') + '</div><h2 style="margin-top:14px">' + (cards ? r.list.length + ' flashcards are ready' : 'Your quiz is ready') + '</h2><p>' + esc(r.title) + (cards ? '' : ', ' + r.list.length + ' questions') + '. Saved for you.' + (r.shared ? ' Another student on your course already made this one, so it came straight away.' : '') + '</p>' + (!cards && X.tab === 'any' && funLeft() < 2 ? '<p><b>' + (funLeft() ? 'One more fun quiz today, then let’s study together!' : 'That was your last fun one for today. Your own topics are next!') + '</b></p>' : '') + '<div class="sm">' + r.list.slice(0, 2).map(function(q){ return '<div><b>' + esc(q.front || q.question) + '</b>' + (cards ? '<span>' + esc(q.back) + '</span>' : '') + '</div>'; }).join('') + '</div><button class="go" data-m="play">' + (cards ? 'Study them now' : 'Play now') + '</button><button class="b2" data-m="more">Make another one</button></div></div>';
   }
 
   /* ---------- topics and chapters ---------- */
@@ -120,7 +125,7 @@
     if (!s) return; var c = chOf(s);
     if (!(c.list || []).length) {
       if (X.load[s]) return; X.load[s] = 1; draw(); var p = prof();
-      return post('/api/quizbank', { action: 'chapters', subject: s, syllabus: p.curriculum || p.level || '', grade: p.grade || '' }).then(function(j){ if (j.__ok && Array.isArray(j.chapters)) { c.list = j.chapters.slice(0, 30); c.src = 'suggested'; save(); } }).catch(function(){}).then(function(){ if (!X) return; X.load[s] = 0; if (!(c.list || []).length) X.err = 'Could not get the topics for ' + s + '. Check your internet, or type a topic under Anything.'; draw(); if ((c.list || []).length) load(s); });
+      return post('/api/quizbank', { action: 'chapters', subject: s, syllabus: p.curriculum || p.level || '', grade: p.grade || '' }).then(function(j){ if (j.__ok && Array.isArray(j.chapters)) { c.list = j.chapters.slice(0, 30); c.src = 'suggested'; save(); } }).catch(function(){}).then(function(){ if (!X) return; X.load[s] = 0; if (!(c.list || []).length) X.err = 'Could not get the topics for ' + s + '. Check your internet, or try again in a minute.'; draw(); if ((c.list || []).length) load(s); });
     }
     if (c.list.some(function(t){ return !parts(s, t).length; }) && !X.pl[s] && window.sfTopicChapters) { X.pl[s] = 1; draw(); sfTopicChapters(s).catch(function(){}).then(function(){ if (!X) return; X.pl[s] = 0; X.plDone = X.plDone || {}; if (!X.st) draw(); }); }
   }
@@ -138,6 +143,7 @@
       clearInterval(sayT); if (X !== me) return;
       if (!j.__ok || !Array.isArray(j.list)) { X.st = ''; X.need = !!(j.plus || j.credits || j.limit); if (j.aiquizUsed) setUsed(X.k); X.err = j.error || 'Could not make it this time. Try again.'; draw(); root.scrollTop = 0; return; }
       if (!plus()) setUsed(X.k);
+      if (X.k === 'quiz') { var F = fun(); if (pick.any) F.n++; else F.s++; }
       d.mkHave = have.concat(j.id).slice(-80);
       X.res = j; keep(j, pick); X.st = 'ready'; draw(); root.scrollTop = 0;
       try { window.sfTrack && sfTrack(X.k === 'cards' ? 'made_cards' : 'made_quiz'); } catch (e) {}
@@ -162,7 +168,7 @@
   function open(kind, o){
     o = o || {}; if (root) shut(true);
     kind = kind === 'cards' ? 'cards' : 'quiz'; var S = subs();
-    X = { k: kind, tab: o.any != null ? 'any' : S.length ? 'mine' : 'any', s: o.subject && S.indexOf(o.subject) >= 0 ? o.subject : nextSub(S), any: o.any || '', pick: {}, open: {}, load: {}, pl: {}, n: kind === 'cards' ? 15 : 10, diff: 'medium', st: '', err: '', hint: !!o.hint };
+    X = { k: kind, tab: kind === 'cards' ? 'mine' : o.any != null ? 'any' : S.length ? 'mine' : 'any', s: o.subject && S.indexOf(o.subject) >= 0 ? o.subject : nextSub(S), any: o.any || '', pick: {}, open: {}, load: {}, pl: {}, n: kind === 'cards' ? 15 : 10, diff: 'medium', st: '', err: '', hint: !!o.hint };
     root = document.createElement('div'); root.id = 'sfMk'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', kind === 'cards' ? 'Create flashcards' : 'Create a quiz');
     root.addEventListener('click', click); document.body.appendChild(root); document.body.classList.add('sfmk-on');
     try { history.pushState({ sfmk: 1 }, ''); } catch (e) {}
@@ -179,6 +185,7 @@
     if (m === 'back') { if (X.st === 'ready') { X.st = ''; X.pick = {}; return draw(); } return shut(); }
     if (m === 'tab') { X.tab = v; X.err = ''; draw(); if (v === 'mine') load(X.s); else if (innerWidth >= 720) { var a = $('#mkAny', root); a && a.focus(); } return; }
     if (m === 's') { X.s = v; X.err = ''; draw(); return load(v); }
+    if (m === 'prof') { shut(); return setTimeout(function(){ try { go('settings'); } catch (x) {} }, 120); }
     if (m === 'fetch') return load(X.s);
     if (m === 'syl') { shut(); return setTimeout(function(){ try { sfSyllabus.open(); } catch (x) {} }, 120); }
     if (m === 'open') { var k = X.s + '|' + t; if (!parts(X.s, t).length) { if (count(X.s, t)) delete P(X.s)[t]; else P(X.s)[t] = { all: true }; } else X.open[k] = !X.open[k]; return draw(); }

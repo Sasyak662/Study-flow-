@@ -70,7 +70,7 @@
       var more = navigator.share ? '<button type="button" data-more><i style="background:#0e1733">⋯</i>More apps</button>' : '<button type="button" data-copy2><i style="background:#0e1733">⧉</i>Copy message</button>';
       o.querySelector('.sb').innerHTML = head(q) +
         '<div class="ln"><input readonly aria-label="Quiz link" value="' + esc(url) + '"><button class="cp" type="button">Copy link</button></div>' +
-        '<div class="ways"><a target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '"><i style="background:#1faf5a">✆</i>WhatsApp</a>' +
+        '<div class="ways"><a target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '"><i style="background:#1faf5a">✆</i>Message</a>' +
         '<a href="mailto:?subject=' + encodeURIComponent('A quiz for you: ' + (q.title || 'Quiz')) + '&body=' + encodeURIComponent(msg) + '"><i style="background:#2456f5">✉</i>Email</a>' + more + '</div>';
       var inp = o.querySelector('input');
       function copy(t, btn, done){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(function(){ inp.select(); try { document.execCommand('copy'); } catch (e) {} }).then(function(){ if (btn) { var o2 = btn.innerHTML; btn.textContent = done; setTimeout(function(){ btn.innerHTML = o2; }, 1600); } }); }

@@ -27,23 +27,20 @@
     if (view) return lessonHtml(h);
     if (!sub || subjects().indexOf(sub) < 0) sub = subjects()[0];
     var c = chOf(sub), list = c.list, rec = mine().slice(0, 12);
-    var out = '<div class="lo-hero"><span class="lo-badge">🆘 I’m completely lost</span><h1>Start any chapter from zero</h1><p>Pick a topic, then the chapter you don’t understand. You’ll get a lesson in simple words, step by step, with a quick check at the end.</p></div>';
-    out += '<div class="lo-card"><div class="lo-step"><b>1</b><span>Pick a subject</span></div><div class="lo-subs">' + subjects().map(function (s) { return '<button type="button" data-lo="sub" data-s="' + esc(s) + '"' + (s === sub ? ' class="on"' : '') + '>' + esc(s) + '</button>'; }).join('') + '</div>';
-    out += '<div class="lo-step"><b>2</b><span>Which topic are you lost in?</span></div>';
-    if (loadingCh === sub) out += '<div class="lo-load"><i></i>Getting the chapters for ' + esc(sub) + '…</div>';
-    else if (list.length) out += '<div class="lo-chs">' + list.map(function (ch) {
-      var b = busy === sub + '|' + ch, P = (c.parts || {})[ch] || [], isOpen = openT === sub + '|' + ch;
-      var btn = '<button type="button" data-lo="topic" data-c="' + esc(ch) + '"' + (busy ? ' disabled' : '') + ' aria-expanded="' + isOpen + '"><span>' + esc(ch) + '</span>' +
-        (b ? '<u>…</u>' : P.length ? '<u class="n">' + P.length + (P.length === 1 ? ' chapter ' : ' chapters ') + (isOpen ? '▴' : '▾') + '</u>' : '<u>' + (loadT === sub + '|' + ch ? '…' : '›') + '</u>') + '</button>';
-      if (isOpen && P.length) btn += '<div class="lo-sub">' + P.map(function (x) { return '<span role="button" tabindex="0" data-lo="open" data-c="' + esc(x) + '">' + esc(x) + '</span>'; }).join('') +
-        '<span role="button" tabindex="0" class="all" data-lo="open" data-c="' + esc(ch) + '">Whole topic</span></div>';
-      return btn; }).join('') + '</div>';
-    else out += '<p class="lo-none">No chapter list yet for ' + esc(sub) + '.</p><button type="button" class="lo-b" data-lo="fetch">Get the chapter list</button>';
-    out += '<form class="lo-own" data-lo="own"><input maxlength="80" placeholder="Or type any topic" aria-label="Type a chapter"><button type="submit"' + (busy ? ' disabled' : '') + '>Teach me</button></form>';
-    if (busy) out += '<p class="lo-busy"><i></i>Writing your lesson… (about 15 seconds)</p>';
-    if (err) out += '<p class="lo-err">' + esc(err) + '</p>';
-    out += '<small class="lo-cost">Free when another student already opened this chapter. A brand-new lesson uses 1 AI question.</small></div>';
-    if (rec.length) out += '<div class="lo-card"><h2>Your lessons</h2><div class="lo-rec">' + rec.map(function (r, i) { return '<button type="button" data-lo="rec" data-i="' + i + '"><b>' + esc(r.c) + '</b><small>' + esc(r.s) + '</small></button>'; }).join('') + '</div></div>';
+    var em = window.sfEmo || function () { return '📘'; };
+    var out = '<div class="i2"><section class="i2h"><img src="/dock/lost.webp" alt=""><h1>What don’t you get?</h1><p>We teach it from zero, in easy words.</p><form data-lo="own"><input maxlength="80" placeholder="Type any topic" aria-label="Type any topic"><button type="submit"' + (busy ? ' disabled' : '') + '>Teach me</button></form></section>';
+    if (busy) out += '<p class="i2b" role="status"><i></i>Writing your lesson. It takes about 15 seconds.</p>';
+    if (err) out += '<p class="i2x" role="alert">' + esc(err) + '</p>';
+    out += '<h2>Or pick a subject</h2><div class="i2s">' + subjects().map(function (s) { return '<button type="button" data-lo="sub" data-s="' + esc(s) + '"' + (s === sub ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '><i>' + em(s) + '</i>' + esc(s) + '</button>'; }).join('') + '</div>';
+    if (loadingCh === sub) out += '<p class="i2b"><i></i>Getting the topics for ' + esc(sub) + '…</p>';
+    else if (list.length) out += '<h2>' + esc(sub) + '</h2><div class="i2t">' + list.map(function (ch, i) {
+      var P = (c.parts || {})[ch] || [], isOpen = openT === sub + '|' + ch, w = busy === sub + '|' + ch || loadT === sub + '|' + ch;
+      return '<div class="' + (isOpen ? 'on' : '') + '"><button type="button" data-lo="topic" data-c="' + esc(ch) + '"' + (busy ? ' disabled' : '') + ' aria-expanded="' + isOpen + '"><strong>' + (i + 1) + '</strong><span>' + esc(ch) + (P.length ? '<small>' + P.length + (P.length === 1 ? ' chapter' : ' chapters') + '</small>' : '') + '</span><u aria-hidden="true">' + (w ? '…' : isOpen ? '−' : '+') + '</u></button>' +
+        (isOpen && P.length ? '<p>' + P.map(function (x) { return '<button type="button" data-lo="open" data-c="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '<button type="button" class="all" data-lo="open" data-c="' + esc(ch) + '">Teach me all of it</button></p>' : '') + '</div>';
+    }).join('') + '</div>';
+    else out += '<button type="button" class="i2f" data-lo="fetch">Get the topics for ' + esc(sub) + '</button>';
+    if (rec.length) out += '<h2>Your lessons</h2><div class="i2r">' + rec.map(function (r, i) { return '<button type="button" data-lo="rec" data-i="' + i + '"><i>' + em(r.s) + '</i><b>' + esc(r.c) + '</b><small>' + esc(r.s) + '</small></button>'; }).join('') + '</div>';
+    out += '<p class="i2c">A lesson another student already opened is free. A new one uses 1 AI question.</p></div>';
     h.innerHTML = out;
   }
   function lessonHtml(h) {

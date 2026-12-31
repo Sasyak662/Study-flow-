@@ -44,39 +44,27 @@
   function tone(d) { return d <= 7 ? 'r' : d <= 21 ? 'g' : 'b'; }
 
   var tried = {}, failed = {};
-  var EMO = [['math', '📐'], ['phys', '⚛️'], ['chem', '⚗️'], ['bio', '🧬'], ['science', '🔬'], ['english', '📖'], ['lit', '📚'], ['hist', '🏛️'], ['geo', '🌍'], ['econ', '📊'], ['business', '💼'], ['account', '🧾'], ['comp', '💻'], ['ict', '💻'], ['hindi', '🇮🇳'], ['french', '🇫🇷'], ['spanish', '🇪🇸'], ['german', '🇩🇪'], ['art', '🎨'], ['music', '🎵'], ['psych', '🧠'], ['soc', '👥'], ['env', '🌱'], ['global', '🌐']];
+  var EMO = [['social', '🏛️'], ['telugu', '🪔'], ['tamil', '🪔'], ['kannada', '🪔'], ['malayalam', '🪔'], ['marathi', '🪔'], ['sanskrit', '🪔'], ['urdu', '🪔'], ['math', '📐'], ['phys', '⚛️'], ['chem', '⚗️'], ['bio', '🧬'], ['science', '🔬'], ['english', '📖'], ['lit', '📚'], ['hist', '🏛️'], ['geo', '🌍'], ['econ', '📊'], ['business', '💼'], ['account', '🧾'], ['comp', '💻'], ['ict', '💻'], ['hindi', '🇮🇳'], ['french', '🇫🇷'], ['spanish', '🇪🇸'], ['german', '🇩🇪'], ['art', '🎨'], ['music', '🎵'], ['psych', '🧠'], ['soc', '👥'], ['env', '🌱'], ['global', '🌐']];
   function emo(s) { s = String(s || '').toLowerCase(); for (var i = 0; i < EMO.length; i++) if (s.indexOf(EMO[i][0]) >= 0) return EMO[i][1]; return '📘'; }
-  var COLS = ['#1546d2', '#0e9f8a', '#f5a400', '#2f9bff', '#14a35a', '#e36414', '#0f6fb8', '#c8352c'];
+  var COLS = ['#1546d2', '#0b7d72', '#a85a00', '#0a77c4', '#0f8048', '#c24a0a', '#0f6fb8', '#c8352c'];
   function col(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return COLS[Math.abs(h) % COLS.length]; }
   function tile(act, ic, t, sub, extra) { return '<button type="button" class="ex-t' + (extra || '') + '" data-ex="' + act + '"><i>' + ic + '</i><b>' + t + '</b><small>' + sub + '</small></button>'; }
-  function card(e) {
-    var d = daysTo(e.date), s = stats(e.subject), c = chOf(e.subject), pct = s.total ? Math.round(s.done / s.total * 100) : 0, open = !!openSub[e.id];
-    var h = '<article class="ex-c" data-id="' + esc(e.id) + '" style="--sc:' + col(e.subject) + '">';
-    h += '<div class="ex-ct"><div class="ex-days ' + tone(d) + '"><b>' + (d === 0 ? '0' : d) + '</b><small>' + (d === 0 ? 'today' : d === 1 ? 'day' : 'days') + '</small></div>' +
-      '<div class="ex-cn"><h3><span class="ex-emo">' + emo(e.subject) + '</span>' + esc(e.subject) + '</h3><p>' + esc(xName(e) ? xName(e) + ' · ' : '') + '<button type="button" class="ex-date" data-ex="date" aria-label="Change the exam date">' + nice(e.date) + ' ✎</button></p></div>' +
-      '<button type="button" class="ex-del" data-ex="del" aria-label="Remove this exam">✕</button></div>';
-    if (s.total) {
-      h += '<div class="ex-bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="ex-stat"><b>' + s.done + ' of ' + s.total + ' chapters done</b><span>' + pct + '%</span></div>';
-      var td = todayTask(e);
-      if (td) h += '<button type="button" class="ex-today" data-ex="plan"><span>📌 Today</span><b>' + esc(td) + '</b><u>›</u></button>';
-    } else if (loading === e.subject) h += '<div class="ex-load"><i></i><span>Getting the chapter list for ' + esc(e.subject) + '…</span></div>';
-    else h += '<div class="ex-empty"><p>' + (failed[e.subject] ? esc(failed[e.subject]) : 'Add the chapters for ' + esc(e.subject) + ' to see how much is left.') + '</p><div class="ex-row"><button type="button" class="ex-b p" data-ex="fetch">' + (failed[e.subject] ? 'Try again' : 'Get my chapter list') + '</button><button type="button" class="ex-b" data-ex="own">Type my own</button></div></div>';
-    var rescue = d <= 3, pl = rescueState(e.id);
-    h += '<div class="ex-tools">' +
-      (rescue ? tile('plan', '🚨', 'Rescue mode', s.total ? 'What to do in the hours left' : 'Needs the chapter list', ' r')
-        : tile('plan', '🗺️', 'Study plan', pl.daily ? 'Day by day until the exam' : 'Make a day-by-day plan')) +
-      tile('predict', '🎯', 'Predicted paper' + (plus() ? '' : ' <em>PLUS</em>'), 'From past papers') +
-      tile('toggle', '✅', open ? 'Hide chapters' : 'Chapters', s.total ? s.done + ' of ' + s.total + ' done' : 'Tick them off', open ? ' on' : '') +
-      tile('practise', '⚡', 'Practise' + (plus() ? '' : ' <em>PLUS</em>'), s.weak ? 'Weak: ' + esc(s.weak) : 'Quick quiz on ' + esc(e.subject), s.weak ? ' w' : '') +
-      '</div>';
+  window.sfEmo = emo;
+  function card(e, i) {
+    var d = daysTo(e.date), s = stats(e.subject), c = chOf(e.subject), pct = s.total ? Math.round(s.done / s.total * 100) : 0, open = !!openSub[e.id], td = s.total ? todayTask(e) : '', rescue = d <= 3;
+    var h = '<article class="e2c" data-id="' + esc(e.id) + '" style="--sc:' + col(e.subject) + '"><header><div class="e2n"><b>' + (d || 'Today') + '</b>' + (d ? '<small>' + (d === 1 ? 'day left' : 'days left') + '</small>' : '') + '</div><div class="e2s"><h2>' + esc(e.subject) + '</h2><button type="button" data-ex="date" aria-label="Change the exam date">' + nice(e.date) + ' <u>Change</u></button></div><i aria-hidden="true">' + emo(e.subject) + '</i><button type="button" class="e2x" data-ex="del" aria-label="Remove this exam">✕</button></header><div class="e2b">';
+    if (s.total) h += '<div class="e2p"><span><i style="width:' + pct + '%"></i></span><b>' + s.done + ' of ' + s.total + ' chapters done</b></div>';
+    else if (loading === e.subject) h += '<p class="e2l">Getting your chapters…</p>';
+    else h += '<p class="e2l">' + (failed[e.subject] ? esc(failed[e.subject]) : 'Add your chapters to see how much is left.') + '</p><div class="e2r"><button type="button" class="e2w" data-ex="fetch">' + (failed[e.subject] ? 'Try again' : 'Get my chapters') + '</button><button type="button" class="e2w" data-ex="own">Type my own</button></div>';
+    h += '<button type="button" class="e2g" data-ex="plan"><span><b>' + (rescue ? 'Start rescue mode' : td ? esc(td) : 'Make my study plan') + '</b><small>' + (rescue ? 'The best things to do in the time left' : td ? 'Today’s study' : 'We plan every day until the exam') + '</small></span><u aria-hidden="true">▶</u></button>';
+    h += '<div class="e2t"><button type="button" data-ex="toggle" aria-expanded="' + open + '"><i>✅</i>' + (open ? 'Hide' : 'Chapters') + '</button><button type="button" data-ex="practise"><i>🎯</i>Quiz me' + (plus() ? '' : '<em>Plus</em>') + '</button><button type="button" data-ex="predict"><i>🔮</i>Likely paper' + (plus() ? '' : '<em>Plus</em>') + '</button></div>';
     if (open && s.total) {
       h += '<ul class="ex-chs">' + c.list.map(function (ch, i) {
         var on = !!c.done[ch], q = !!s.fromQuiz[ch];
         return '<li><label class="' + (on || q ? 'on' : '') + '"><input type="checkbox" data-ex="tick" data-i="' + i + '"' + (on || q ? ' checked' : '') + (q ? ' disabled' : '') + '><span><i>' + esc(ch) + '</i>' + (q ? '<em>done in quizzes</em>' : '') + '</span></label><button type="button" class="ex-lost" data-ex="lost" data-i="' + i + '" title="Start this chapter from zero">🧭 Lost?</button><button type="button" class="ex-rm" data-ex="rmch" data-i="' + i + '" aria-label="Remove chapter">✕</button></li>';
       }).join('') + '</ul><form class="ex-addch" data-ex="addch"><input maxlength="70" placeholder="Add a chapter" aria-label="Add a chapter"><button type="submit">Add</button></form>';
     }
-    return h + '</article>';
+    return h + '</div></article>';
   }
   function render() {
     var pg = document.getElementById('page-timetable'); if (!pg) return;
@@ -87,19 +75,8 @@
     var up = all.filter(function (e) { return daysTo(e.date) >= 0; }), past = all.filter(function (e) { return daysTo(e.date) < 0; });
     // chapter lists load by themselves (free and shared), one subject at a time
     if (!loading && navigator.onLine !== false) { var need = up.filter(function (e) { return !chOf(e.subject).list.length && !tried[e.subject]; })[0]; if (need) { tried[need.subject] = 1; setTimeout(function () { fetchCh(need.subject, true); }, 0); } }
-    var h = '', nx = up[0];
-    h += '<section class="ex-hero">';
-    if (nx) {
-      var nd = daysTo(nx.date), ns = stats(nx.subject), td = todayTask(nx);
-      h += '<div class="ex-hl"><span class="ex-tag">⏳ ' + (nd === 0 ? 'Exam today' : nd === 1 ? 'Exam tomorrow' : nd + ' days to go') + '</span><h1>' + (nd === 0 ? 'Your ' + esc(nx.subject) + ' exam is today' : 'Next up: ' + esc(nx.subject) + (xName(nx) ? ' · ' + esc(xName(nx)) : '')) + '</h1>' +
-        '<p>' + nice(nx.date) + (ns.total ? ' · ' + (ns.total - ns.done) + ' chapter' + (ns.total - ns.done === 1 ? '' : 's') + ' left' : '') + (up.length > 1 ? ' · ' + up.length + ' exams coming up' : '') + '</p>' +
-        '<button type="button" class="ex-hb" data-ex="plan" data-id="' + esc(nx.id) + '">' + (nd <= 3 ? '🚨 Open rescue mode' : td ? '📌 Today: ' + esc(td) : '🗺️ Make my study plan') + '</button></div>';
-      h += '<div class="ex-big" aria-hidden="true"><b>' + nd + '</b><small>' + (nd === 1 ? 'day' : 'days') + '</small></div>';
-    } else {
-      h += '<div class="ex-hl"><span class="ex-tag">⏳ Exam prep</span><h1>Get ready for your exams</h1><p>Add an exam. You’ll get the chapter list, a day-by-day plan, your weak topics and predicted papers.</p></div>';
-    }
-    h += '</section>';
-    h += '<div class="ex-grid' + (up.length === 1 ? ' one' : '') + '">' + up.map(card).join('') + '</div>';
+    var h = '<div class="e2h"><h1>' + (up.length ? up.length === 1 ? 'Your exam' : 'Your ' + up.length + ' exams' : 'Add your first exam') + '</h1><p>' + (up.length ? 'One small step a day gets you ready.' : 'You get your chapters, a plan for every day and quizzes on your weak topics.') + '</p></div>';
+    h += '<div class="e2l0' + (up.length === 1 ? ' one' : '') + '">' + up.map(card).join('') + '</div>';
     if (adding || !up.length) {
       var subs = subjects();
       h += '<form class="ex-add" data-ex="add" novalidate><h2>Add an exam</h2><div class="ex-f">' +
@@ -180,7 +157,7 @@
     if (f.dataset.ex === 'addch') {
       var e = find(f), v = String(f.querySelector('input').value || '').trim().slice(0, 70); if (!e || !v) return;
       var c = chOf(e.subject); if (c.list.indexOf(v) < 0) c.list.push(v); f.querySelector('input').value = ''; save(); render();
-      var ni = document.querySelector('#sfEx .ex-c[data-id="' + e.id + '"] .ex-addch input'); ni && ni.focus();
+      var ni = document.querySelector('#sfEx .e2c[data-id="' + e.id + '"] .ex-addch input'); ni && ni.focus();
     } else if (f.dataset.ex === 'add') {
       var sub = f.s.value === '__other' ? String(f.o.value || '').trim() : f.s.value, dt = f.d.value, nm = String(f.n.value || '').trim();
       var m = f.querySelector('.ex-msg');

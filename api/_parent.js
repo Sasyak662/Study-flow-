@@ -30,9 +30,9 @@ async function send(email, u, host, mail) {
   if (!await count('sf:parentto:' + crypto.createHash('sha1').update(c.parentEmail).digest('hex') + ':' + day, 6, 172800)) return { error: 'We already sent a few emails to that address today. Ask them to check spam too.' };
   if (!c.k) c.k = crypto.randomBytes(24).toString('hex');
   await S.cmd('SET', KEY(c.k), email, 'EX', YEAR * 2);
-  const link = 'https://' + host + '/parent.html?k=' + c.k, m = L.parent({ user: esc(who(email)), link, host: 'studystarx.app', img: IMG });
+  const link = 'https://' + host + '/parent.html?k=' + c.k, m = L.parent({ link, host: 'studystarx.app', img: IMG });
   if (mail.isTest(c.parentEmail) && (mail.isTest(email) || process.env.VERCEL_ENV !== 'production')) return { ok: true, testLink: link };
-  try { await mail.sendMail(c.parentEmail, m.subject, m.html, 'This student made a StudyStarX account to study for school: ' + who(email) + '\n\nThey are under 18, so you decide if they can use the AI study helper. It marks their answers, and makes quizzes and lessons.\n\nSee it and choose: ' + link + '\n\nIt takes a minute, and you do not need an account. If you say no, they can still use the rest of the app. Keep this email to change your answer later.\n\nDo not know this student? Ignore this email and the AI helper stays off.\n\nStudyStarX, Hyderabad, India'); if (mail.gone && await mail.gone(c.parentEmail)) { await S.cmd('DEL', KEY(c.k)); return { error: mail.GONE, gone: true }; } return { ok: true }; }
+  try { await mail.sendMail(c.parentEmail, m.subject, m.html, 'Your child made a StudyStarX account to study for school.\n\nYour child is under 18, so you decide if they can use the AI study helper. It marks their answers, and makes quizzes and lessons.\n\nSee it and choose: ' + link + '\n\nIt takes a minute, and you do not need an account. If you say no, they can still use the rest of the app. Keep this email to change your answer later.\n\nDo not know this student? Ignore this email and the AI helper stays off.\n\nStudyStarX, Hyderabad, India'); if (mail.gone && await mail.gone(c.parentEmail)) { await S.cmd('DEL', KEY(c.k)); return { error: mail.GONE, gone: true }; } return { ok: true }; }
   catch (e) { console.error('parent mail', e && e.message); return { error: e && e.full ? 'We have sent all the emails we can today. Press “Send again” tomorrow.' : 'We could not send that email. Check the address and try again.' }; }
 }
 // The student's (or grown-up's) answer to "How old are you?"
@@ -80,10 +80,10 @@ async function page(body, mail) {
     c.log = (c.log || []).concat({ t: Date.now(), say: body.say, v: c.version }).slice(-10); // kept to show who agreed and when
     await S.setJSON(S.userKey(email), u); await S.cmd('EXPIRE', KEY(k), YEAR * 2);
     if (mail && c.parentEmail && !mail.isTest(c.parentEmail) && await count('sf:parentcp:' + email + ':' + S.today(), 4, 172800)) { // a copy of the answer, to change it from later
-      const yes = body.say === 'yes', link = 'https://studystarx.app/parent.html?k=' + k, m = L.answered({ yes, user: esc(who(email)), day: day(Date.now()), link, host: 'studystarx.app', img: IMG });
-      try { await mail.sendMail(c.parentEmail, m.subject, m.html, 'You said ' + body.say + ' to the AI study helper for ' + who(email) + ' on ' + day(Date.now()) + '.\n\nChanged your mind? ' + link + '\n\nStudyStarX, Hyderabad, India'); } catch (e) { console.error('parent copy', e && e.message); }
+      const yes = body.say === 'yes', link = 'https://studystarx.app/parent.html?k=' + k, m = L.answered({ yes, day: day(Date.now()), link, host: 'studystarx.app', img: IMG });
+      try { await mail.sendMail(c.parentEmail, m.subject, m.html, 'You said ' + body.say + ' to the AI study helper for your child on ' + day(Date.now()) + '.\n\n' + (yes ? 'To turn it off later: ' + link + '&off=1' : 'Changed your mind? ' + link) + '\n\nStudyStarX, Hyderabad, India'); } catch (e) { console.error('parent copy', e && e.message); }
     }
   }
-  return { account: who(email), ok: c.parentOk || null, no: c.parentNo || null };
+  return { ok: c.parentOk || null, no: c.parentNo || null };
 }
 module.exports = { VERSION, gate, view, agree, again, recheck, page, KEY };

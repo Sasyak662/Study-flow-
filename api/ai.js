@@ -429,12 +429,24 @@ async function handler(req, res) {
       // After that, credits they bought (2 each) or Plus.
       if ((aiquiz || cardset) && plan !== 'plus' && !owner) {
         const tk = (cardset ? 'sf:aic1:' : 'sf:aiq1:') + who;
-        const first = await S.cmd('SET', tk, String(Date.now()), 'NX');
+        // the free one is a welcome offer: it can be used in the first 7 days after signing up
+        const week = !u || !u.created || Date.now() - Number(u.created) < 7 * 864e5;
+        const first = week && await S.cmd('SET', tk, String(Date.now()), 'NX');
         if (first) { firstOk = true; res.__qk = tk; }
         else {
           if (creditKey) { const left = Number(await S.cmd('DECRBY', creditKey, 2)); if (left >= 0) { res.__ck = creditKey; res.__cu = 2; planNow = 'plus'; firstOk = true; } else await S.cmd('INCRBY', creditKey, 2); }
-          if (!firstOk) return send(res, 403, { plus: true, aiquizUsed: true, plan, error: 'You have used your free AI ' + (cardset ? 'flashcards' : 'quiz') + '. Use credits (2 each) or get StudyStarX Plus to make more.' });
+          if (!firstOk) return send(res, 403, { plus: true, aiquizUsed: true, plan, error: (week ? 'You have used your free AI ' + (cardset ? 'flashcards' : 'quiz') + '. ' : 'The free AI ' + (cardset ? 'flashcards were' : 'quiz was') + ' for your first week. ') + 'Use credits (2 each) or get StudyStarX Plus to make more.' });
         }
+      }
+      // Upload & study: free users can try it once. One upload is two requests with the same id.
+      if (body.purpose === 'study' && plan !== 'plus' && !owner) {
+        const sk = 'sf:upl1:' + who, id = String(body.upload || '').replace(/[^\w-]/g, '').slice(0, 40) || 'x';
+        const first = await S.cmd('SET', sk, id, 'NX');
+        if (first || String(await S.cmd('GET', sk) || '') === id) {
+          const n = Number(await S.cmd('INCR', sk + ':n')) || 0;
+          if (n <= 6) { firstOk = true; if (first) res.__qk = sk; }
+        }
+        if (!firstOk) return send(res, 403, { plus: true, uploadUsed: true, plan, error: 'You have used your free try of Upload & study. Get StudyStarX Plus to upload more.' });
       }
       // Free users get FREE_MARKS markings a day (on the free model); after that, bought credits (2 each) or Plus.
       if (mark && plan !== 'plus' && !owner) {
@@ -486,7 +498,7 @@ async function handler(req, res) {
   const total = system.length + contents.reduce((n, c) => n + c.parts[0].text.length, 0);
   // Plus members can send long notes and past papers
   const big = planNow === 'plus' && (predict || body.purpose === 'study');
-  if (total > (big ? BIG_TEXT + 30000 : MAX_TOTAL_CHARS)) return send(res, 413, { error: 'That request is too long. Try a shorter question or fewer pasted notes.' });
+  if (total > (big ? BIG_TEXT + 30000 : MAX_TOTAL_CHARS)) return send(res, 413, { error: body.purpose === 'study' ? 'Your free try works with short notes, a photo or a few pages. Try a shorter file, or get Plus for big ones.' : 'That request is too long. Try a shorter question or fewer pasted notes.' });
 
   // Optional attachments (photos of answers, PDF pages) go into the last user turn.
   const files = Array.isArray(body.files) ? body.files.slice(0, big ? BIG_PAGES : 4) : [];

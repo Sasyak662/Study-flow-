@@ -47,14 +47,14 @@ const regNow = () => Object.assign({}, saleOn() ? REG_OLD : REG_NEW);
 // Welcome-offer prices by card won (the card shows the rupees off the yearly price; the
 // 3-month and monthly plans get the same share off). Regular is never more than ₹800 above these.
 const OFFER = {
-  800: E.floor({ monthly: 289, quarterly: 819, annual: 3199 }),
-  500: E.floor({ monthly: 309, quarterly: 849, annual: 3499 }),
-  300: E.floor({ monthly: 329, quarterly: 879, annual: 3699 })
+  800: E.floor({ monthly: 265, quarterly: 799, annual: 3199 }), // 24% off a month
+  500: E.floor({ monthly: 297, quarterly: 819, annual: 3399 }), // 15%
+  300: E.floor({ monthly: 315, quarterly: 849, annual: 3599 })  // 10%
 };
 // Christmas: the game decides the price. The star card gets the Christmas price (the best one);
 // the other cards get a smaller discount; anyone who has not played pays the normal price.
 const SALE_FIRST = { 800: { monthly: 250, quarterly: 649, annual: 2899 }, 500: { monthly: 309, quarterly: 729, annual: 3199 }, 300: { monthly: 319, quarterly: 779, annual: 3499 } };
-const SALE_NEXT = { 800: SALE.prices, 500: E.floor({ monthly: 309, quarterly: 769, annual: 3199 }), 300: E.floor({ monthly: 319, quarterly: 799, annual: 3499 }) };
+const SALE_NEXT = { 800: SALE.prices, 500: E.floor({ monthly: 279, quarterly: 765, annual: 3199 }), 300: E.floor({ monthly: 296, quarterly: 779, annual: 3399 }) }; // 24%, 15% and 10% off a month
 const firstEnd = o => (o && +o.at < LONGER_AT ? Math.max(FIRST_END, +o.at + 48 * 3600e3) : 0);
 const firstOn = u => Date.now() < firstEnd(u && u.offer);
 const offerSale = u => (firstOn(u) ? SALE_FIRST : SALE_NEXT);
