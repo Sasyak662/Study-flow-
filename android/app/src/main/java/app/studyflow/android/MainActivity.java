@@ -889,25 +889,25 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void endPause() { if (!trusted()) return; Lock.endPause(MainActivity.this); }
         @JavascriptInterface public boolean guardOn() {
-            if (BuildConfig.PLAY || !trusted()) return BuildConfig.PLAY;
+            if (!trusted()) return false;
             try {
                 android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
                 return dpm != null && dpm.isAdminActive(new android.content.ComponentName(MainActivity.this, Guard.class));
             } catch (Exception e) { return false; }
         }
         @JavascriptInterface public void askGuard() {
-            if (BuildConfig.PLAY || !trusted()) return;
+            if (!trusted()) return;
             runOnUiThread(() -> {
                 try {
                     Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                             .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, new android.content.ComponentName(MainActivity.this, Guard.class))
-                            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Stops StudyStarX being deleted while a focus lock is running. You can switch it off in Settings after your lock.");
+                            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, BuildConfig.PLAY ? "This is optional. While it is on, StudyStarX can't be deleted until you switch it off. You can switch it off at any time in Settings, or in Focus settings after your focus ends. StudyStarX can't lock, erase or change anything on your phone with this." : "Stops StudyStarX being deleted while a focus lock is running. You can switch it off in Settings after your lock.");
                     startActivity(i);
                 } catch (Exception ignored) {}
             });
         }
         @JavascriptInterface public void removeGuard() {
-            if (BuildConfig.PLAY || !trusted()) return;
+            if (!trusted()) return;
             if (Lock.active(MainActivity.this)) return;
             try {
                 android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);

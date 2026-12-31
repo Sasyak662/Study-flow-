@@ -24,6 +24,10 @@ adb shell am start -a android.intent.action.DIAL; sleep 4; shot 4-blocked
 adb shell input keyevent KEYCODE_HOME; sleep 3
 adb shell am start -n com.android.settings/.Settings; sleep 4; shot 5-not-blocked
 adb shell am start -n $ACT; sleep 4; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 6-back
+# uninstall protection: Android's own switch-on screen, then a delete must be refused, then switched off it must be allowed again
+adb shell am start -a android.app.action.ADD_DEVICE_ADMIN --ecn android.app.extra.DEVICE_ADMIN $PKG/app.studyflow.android.Guard; sleep 4; shot 7-guard-ask
+adb shell input keyevent KEYCODE_BACK
+{ echo "ON: $(adb shell dpm set-active-admin $PKG/app.studyflow.android.Guard 2>&1)"; echo "DELETE WHILE ON: $(adb shell pm uninstall $PKG 2>&1)"; echo "STILL HERE: $(adb shell pm path $PKG)"; } > shots/guard.txt
 adb shell dumpsys package $PKG | grep -E "versionName|versionCode|targetSdk|permission\." > shots/package.txt
 adb logcat -d | grep -E "AndroidRuntime|FATAL|SXLock|chromium.*ERROR" | cut -c1-240 | tail -80 > shots/log.txt || true
 exit 0
