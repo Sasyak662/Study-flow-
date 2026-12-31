@@ -20,14 +20,15 @@
     ['AI takes longer to check your marking', false, true, true],
     ['AI quizzes on any topic', '1 to try', true, true],
     ['Predicted exam papers', false, true, true],
-    ['Big past papers and notes, up to 60 MB', false, true, true],
+    ['Big past papers for predicted papers, up to 60 MB', false, true, true],
+    ['Big files in Upload & study', false, '3 a day', '3 a day'],
     ['Upload & study, practice ladders and AI session plans', false, true, true],
     ['StudyQuest worlds 6–10, Plus pets and characters', false, true, true],
     ['Focus Lock schedules', false, true, true],
     ['Quizzes, flashcards, exam countdown and I’m lost lessons', true, true, true]
   ];
   var FAQ = [
-    ['Is Yearly different from Monthly?', 'The features are the same. Yearly has no daily limit: you get all 10,950 AI credits at once and use them on any day you like. Monthly and 3 Months give you 25 credits each day.'],
+    ['Is Yearly different from Monthly?', 'The features are the same. Yearly has no daily limit on markings: you get all 10,950 AI credits at once and use them on any day you like. Monthly and 3 Months give you 25 credits each day.'],
     ['What stays free?', 'Quizzes, flashcards, StudyQuest worlds 1–5, the exam countdown, I’m lost lessons, Focus Lock and one marked answer a day. Free stays free.'],
     ['Is paying safe?', 'Payment happens on Razorpay’s secure page. StudyStarX never sees your card or UPI details.'],
     ['What happens when Plus ends?', 'You go back to the free plan. Your notes, decks, progress and StudyQuest island are all kept. Plus never renews by itself.']

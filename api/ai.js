@@ -53,7 +53,7 @@ const MAX_MESSAGES = 20;         // history turns kept
 const TIMEOUT_MS = 55000;
 const MAX_FILE_BYTES = 3200000;  // total base64 characters of attached files (Vercel caps a request at about 4.5 MB)
 // Big past papers and notes are read on the student's device: long PDFs arrive as their text or as page pictures (js: sfPapers).
-const BIG_TEXT = 130000, BIG_PAGES = 30;
+const BIG_TEXT = 130000, BIG_PAGES = 30, BIG_FILES = Number(process.env.BIG_FILES_DAILY || 3);
 function paperList(list, nFiles, own) {
   const used = [], lines = [], texts = []; let room = BIG_TEXT;
   (Array.isArray(list) ? list : []).slice(0, 30).forEach((p, i) => {
@@ -89,6 +89,8 @@ function refundUse(res) {
     if (res.__ck) { const k = res.__ck, n = res.__cu || 1; res.__ck = null; S.cmd('INCRBY', k, n).catch(() => {}); }
     if (res.__mk) { const k = res.__mk; res.__mk = null; S.cmd('DECR', k).catch(() => {}); }
     if (res.__qk) { const k = res.__qk; res.__qk = null; S.cmd('DEL', k).catch(() => {}); }
+    // a big file that could not be used does not count
+    if (res.__bk) { const [k, id] = res.__bk; res.__bk = null; S.cmd('HINCRBY', k, id, -1).then(n => Number(n) <= 0 ? S.cmd('HDEL', k, id) : 0).catch(() => {}); }
     // a failed AI answer does not count toward today's AI uses
     if (res.__uk) { const k = res.__uk, n = res.__uu || 1; res.__uk = null; S.cmd('DECRBY', k, n).catch(() => {}); }
   } catch (e) {}
@@ -473,6 +475,16 @@ async function handler(req, res) {
   // Optional attachments (photos of answers, PDF pages) go into the last user turn.
   const files = Array.isArray(body.files) ? body.files.slice(0, big ? BIG_PAGES : 4) : [];
   // Daily attachment allowance is checked on the server too (free 3/day, Plus 40/day), so it cannot be bypassed in the browser.
+  // Upload & study: 3 big files a day for Plus. One upload is two requests with the same id, counted once.
+  if (body.purpose === 'study' && planNow === 'plus' && !OWNER && S.configured() && (files.length > 4 || total > MAX_TOTAL_CHARS || files.some(f => /pdf/.test(String(f && f.mimeType)) && String(f && f.data || '').length > 1e6))) {
+    try {
+      const bk = 'sf:bigup:' + who + ':' + S.today(), id = String(body.upload || '').replace(/[^\w-]/g, '').slice(0, 40) || 'x' + Date.now() + Math.random();
+      const used = Number(await S.cmd('HINCRBY', bk, id, 1)) || 0, all = Number(await S.cmd('HLEN', bk)) || 0;
+      await S.cmd('EXPIRE', bk, 172800);
+      res.__bk = [bk, id];
+      if (all > BIG_FILES || used > 2) return send(res, 429, { limit: true, bigFiles: true, plan: planNow, error: 'You have used today\'s ' + BIG_FILES + ' big files. Small files still work, or come back tomorrow.' });
+    } catch (e) { console.error('big file check failed', e.message); }
+  }
   // the pages of one long paper count as one attachment
   const nAtt = big ? Math.min(files.length, predict ? body.nPapers || 1 : 1) : files.length;
   if (files.length && S.configured()) {
