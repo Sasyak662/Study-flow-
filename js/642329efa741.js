@@ -397,14 +397,14 @@
     if (SH.view === 'paper' && SH.paper) return paperHtml(e, SH.paper);
     h += '<div class="pp-warn">🔮 <b>A prediction for practice, not the real exam.</b> The real paper can ask anything in your syllabus.</div>';
     h += '<div class="pp-step"><b>1</b><span>Add past papers or school tests <em>optional</em></span></div>' +
-      '<p class="pp-hint">Up to 4 photos or PDFs. The more papers you add, the better it spots the topics that keep coming up.</p>';
+      '<p class="pp-hint">Up to 10 papers, as PDFs or photos. Big scanned PDFs are fine, up to 60 MB each. The more papers you add, the better it spots the topics that keep coming up.</p>';
     h += '<div class="pp-files">' + SH.files.map(function (f, i) { return '<div class="pp-f">' + (f.thumb ? '<img src="' + f.thumb + '" alt="">' : '<i>📄</i>') + '<span>' + esc(f.name) + '</span><button type="button" data-xs="rmf" data-i="' + i + '" aria-label="Remove">✕</button></div>'; }).join('') + '</div>';
-    if (SH.files.length < 4) h += '<div class="pp-btns"><label class="pp-pick p"><input type="file" accept="image/*" capture="environment" data-xs="cam">📷 Take a photo</label><label class="pp-pick"><input type="file" accept="image/*,application/pdf" multiple data-xs="gal">📁 Upload files</label></div>';
+    if (SH.files.length < 10) h += '<div class="pp-btns"><label class="pp-pick p"><input type="file" accept="image/*" capture="environment" data-xs="cam">📷 Take a photo</label><label class="pp-pick"><input type="file" accept="image/*,application/pdf" multiple data-xs="gal">📁 Upload files</label></div>';
     h += '<div class="pp-step"><b>2</b><span>How many questions?</span></div><div class="pp-n">' + [6, 10, 14].map(function (n) { return '<button type="button" data-xs="count" data-n="' + n + '"' + (SH.count === n ? ' class="on"' : '') + '>' + n + '</button>'; }).join('') + '</div>';
     var cost = SH.files.length ? 5 : 3;
-    h += '<button type="button" class="ex-b p pp-go" data-xs="make"' + (SH.busy ? ' disabled' : '') + '>' + (SH.busy ? (SH.files.length ? 'Reading your papers and writing questions…' : 'Writing your paper…') : 'Make my predicted paper') + '</button>';
+    h += '<button type="button" class="ex-b p pp-go" data-xs="make"' + (SH.busy ? ' disabled' : '') + '>' + (SH.busy ? (SH.files.length ? '<span id="ppStep">' + esc(SH.step || 'Reading your papers…') + '</span>' : 'Writing your paper…') : 'Make my predicted paper') + '</button>';
     h += '<p class="pp-cost">' + (SH.busy ? 'This takes about 30–60 seconds. Keep this open.' : 'Uses ' + cost + ' AI credits' + (SH.files.length ? '' : ' (5 with past papers)') + '.') + '</p>';
-    if (SH.err) h += '<p class="rs-err">' + esc(SH.err) + '</p>';
+    if (SH.err) h += '<p class="rs-err" role="alert">' + esc(SH.err) + '</p>';
     if (list.length) h += '<div class="pp-old"><b>Your predicted papers</b>' + list.map(function (p, i) { return '<button type="button" data-xs="openp" data-i="' + i + '"><span>' + nice(new Date(p.at).toISOString().slice(0, 10)) + ' · ' + (p.questions || []).length + ' questions</span><small>' + (p.basedOn === 'papers' ? 'From ' + p.papersRead + ' past paper' + (p.papersRead === 1 ? '' : 's') : 'From your syllabus') + '</small></button>'; }).join('') + '</div>';
     return h;
   }
@@ -412,6 +412,7 @@
   function paperHtml(e, p) {
     var marks = 0; (p.questions || []).forEach(function (q) { marks += +q.marks || 0; });
     var h = '<div class="pp-warn">🔮 <b>Predicted practice paper, not the real exam questions.</b> ' + (p.basedOn === 'papers' ? 'Based on ' + p.papersRead + ' past paper' + (p.papersRead === 1 ? '' : 's') + ' you uploaded.' : 'No past papers were used, so it follows your syllabus chapters.') + '</div>';
+    if (p.cut) h += '<p class="pp-w2">📄 ' + esc(p.cut) + '</p>';
     if (p.warning) h += '<p class="pp-w2">⚠️ ' + esc(p.warning) + '</p>';
     if ((p.topics || []).length) h += '<div class="pp-top"><b>Topics that keep coming up</b><div>' + p.topics.slice(0, 10).map(function (t) { return '<span title="' + esc(t.style || '') + '">' + esc(t.name) + ' <em>' + (+t.seen || 0) + '/' + (+t.of || p.papersRead || 0) + '</em></span>'; }).join('') + '</div></div>';
     h += '<div class="pp-meta">' + (p.questions || []).length + ' questions · ' + marks + ' marks' + (p.minutes ? ' · about ' + p.minutes + ' min' : '') + '</div>';
@@ -425,36 +426,38 @@
   }
   function shrink(file) {
     return new Promise(function (ok, no) {
-      if (/pdf/.test(file.type)) {
-        if (file.size > 2.2e6) return no(new Error(file.name + ' is too big. Use a PDF under 2 MB, or take photos of the pages.'));
-        var r = new FileReader(); r.onload = function () { ok({ name: file.name, mimeType: 'application/pdf', data: String(r.result).split(',')[1] }); }; r.onerror = function () { no(new Error('Could not read ' + file.name)); }; return r.readAsDataURL(file);
+      if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name || '')) {
+        var big = window.sfPapers ? sfPapers.check(file) : 'The file reader did not load. Refresh the page and try again.';
+        return big ? no(new Error(big)) : ok({ name: file.name, file: file });
       }
       var u = URL.createObjectURL(file), im = new Image();
-      im.onload = function () { var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); var d = c.toDataURL('image/jpeg', 0.82); ok({ name: file.name || 'Photo', mimeType: 'image/jpeg', data: d.split(',')[1], thumb: c.toDataURL('image/jpeg', 0.3) }); };
+      im.onload = function () { var k = Math.min(1, 160 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok({ name: file.name || 'Photo', file: file, thumb: c.toDataURL('image/jpeg', 0.6) }); };
       im.onerror = function () { URL.revokeObjectURL(u); no(new Error('Could not read ' + (file.name || 'that photo') + '.')); }; im.src = u;
     });
   }
   function makePaper(e) {
-    var c = chOf(e.subject), s = stats(e.subject), pr = prof(), tot = 0;
-    SH.files.forEach(function (f) { tot += f.data.length; });
-    if (tot > 3.1e6) { SH.err = 'These files are too big together. Remove one, or use photos instead of big PDFs.'; return drawSheet(); }
-    SH.busy = true; SH.err = ''; drawSheet();
-    var body = { purpose: 'predict', user: 'Predicted paper', subject: e.subject, paper: xName(e), syllabus: pr.curriculum || pr.level || '', grade: pr.grade || '', chapters: c.list, weak: s.weak ? [s.weak] : [], count: SH.count, files: SH.files.map(function (f) { return { mimeType: f.mimeType, data: f.data }; }) };
-    fetch('/api/ai', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    var c = chOf(e.subject), s = stats(e.subject), pr = prof(), my = SH, cut = '';
+    if (my.busy) return;
+    function step(m) { my.step = m; var el = document.getElementById('ppStep'); if (el && SH === my) el.textContent = m; }
+    my.busy = true; my.err = ''; my.step = 'Reading your papers…'; drawSheet();
+    (my.files.length ? sfPapers.pack(my.files.map(function (f) { return f.file; }), step) : Promise.resolve({ files: [], papers: [], note: '' })).then(function (pk) {
+    if (SH !== my) return; cut = pk.note; step('Writing your questions…');
+    var body = { purpose: 'predict', user: 'Predicted paper', subject: e.subject, paper: xName(e), syllabus: pr.curriculum || pr.level || '', grade: pr.grade || '', chapters: c.list, weak: s.weak ? [s.weak] : [], count: SH.count, files: pk.files, papers: pk.papers };
+    return fetch('/api/ai', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
-        if (!SH) return; SH.busy = false;
+        if (SH !== my) return; SH.busy = false;
         if (!x.ok) { if (x.j && x.j.plus) { drawSheet(); return gate('Predicted papers are a Plus feature', 'Get StudyStarX Plus to make predicted practice papers.'); } SH.err = (x.j && x.j.error) || 'The paper took too long to make. Try again, or pick 6 questions.'; return drawSheet(); }
         var o = parseJ(x.j.text);
         var qs = (o && Array.isArray(o.questions) ? o.questions : []).filter(function (q) { return q && q.q; }).map(function (q) { return { topic: String(q.topic || '').slice(0, 80), marks: Math.max(1, Math.min(30, parseInt(q.marks, 10) || 1)), q: String(q.q).slice(0, 1500), ms: (Array.isArray(q.ms) ? q.ms : []).map(String).slice(0, 12), why: String(q.why || '').slice(0, 140) }; });
         if (qs.length < 3) { SH.err = 'The paper came back incomplete. Try again, or pick 6 questions.'; return drawSheet(); }
-        var pp = { at: Date.now(), basedOn: o.basedOn === 'papers' && (+o.papersRead || 0) > 0 ? 'papers' : 'syllabus', papersRead: Math.max(0, parseInt(o.papersRead, 10) || 0), warning: String(o.warning || '').slice(0, 300), topics: (Array.isArray(o.topics) ? o.topics : []).filter(function (t) { return t && t.name; }), minutes: Math.max(0, parseInt(o.minutes, 10) || 0), questions: qs, advice: String(o.advice || '').slice(0, 400) };
+        var pp = { at: Date.now(), basedOn: o.basedOn === 'papers' && (+o.papersRead || 0) > 0 ? 'papers' : 'syllabus', papersRead: Math.max(0, parseInt(o.papersRead, 10) || 0), warning: String(o.warning || '').slice(0, 300), topics: (Array.isArray(o.topics) ? o.topics : []).filter(function (t) { return t && t.name; }), minutes: Math.max(0, parseInt(o.minutes, 10) || 0), questions: qs, advice: String(o.advice || '').slice(0, 400), cut: cut };
         if (pp.basedOn === 'syllabus') pp.topics = [];
         var all = ls('sf-pp-v1') || {}; all[e.id] = [pp].concat(all[e.id] || []).slice(0, 3); ls('sf-pp-v1', all);
         SH.files = []; SH.paper = pp; SH.view = 'paper'; drawSheet(); document.querySelector('#exSheet .exs-b').scrollTop = 0;
         try { window.sfTrack && sfTrack('predicted_paper'); } catch (er) {}
-      })
-      .catch(function () { if (!SH) return; SH.busy = false; SH.err = navigator.onLine === false ? 'You’re offline. Connect to the internet and try again.' : 'Could not make the paper. Try again.'; drawSheet(); });
+      });
+    }).catch(function (er) { if (SH !== my) return; SH.busy = false; SH.err = er && er.message && !/fetch|network|load failed/i.test(er.message) && er.constructor === Error ? er.message : navigator.onLine === false ? 'You’re offline. Connect to the internet and try again.' : 'Could not make the paper. Try again.'; drawSheet(); });
   }
   function sheetClick(ev) {
     var bg = document.getElementById('exSheet'); if (ev.target === bg) return closeSheet();
@@ -497,7 +500,7 @@
       rescueSave(e.id, s3); save(); drawSheet(); render();
     }
     if (t.dataset.xs === 'cam' || t.dataset.xs === 'gal') {
-      var fs = [].slice.call(t.files || []).slice(0, 4 - SH.files.length); t.value = '';
+      var fs = [].slice.call(t.files || []), left = 10 - SH.files.length; SH.err = fs.length > left ? 'You can add up to 10 papers, so only the first ' + left + ' were added.' : ''; fs = fs.slice(0, left); t.value = '';
       Promise.all(fs.map(function (f) { return shrink(f).catch(function (er) { SH.err = er.message; return null; }); })).then(function (got) { got.forEach(function (g) { if (g) SH.files.push(g); }); drawSheet(); });
     }
   }
