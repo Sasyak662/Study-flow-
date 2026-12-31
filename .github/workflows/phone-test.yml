@@ -1,0 +1,63 @@
+name: Phone app test (camera, photos, no internet, links)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/phone-test.yml'
+      - '.github/scripts/phonetest.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Build and sign with a throwaway test key
+        env: { UNSIGNED: '1', BUILD_NUMBER: '999' }
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          gradle -p android assembleRelease --no-daemon -q
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          keytool -genkeypair -keystore t.jks -storepass testtest -keypass testtest -alias t -keyalg RSA -keysize 2048 -validity 2 -dname "CN=test"
+          "$ANDROID_HOME/build-tools/$BT/zipalign" -f -p 4 $(ls android/app/build/outputs/apk/release/*.apk | head -1) aligned.apk
+          "$ANDROID_HOME/build-tools/$BT/apksigner" sign --ks t.jks --ks-pass pass:testtest --key-pass pass:testtest --out test.apk aligned.apk
+          python3 - <<'PY'
+          p='android/app/src/main/java/app/studyflow/android/MainActivity.java'; s=open(p).read()
+          h='<meta name=viewport content=width=device-width><body style=margin-top:60px><input type=file id=a accept=image/* capture=environment aria-label=CAMBTN style=display:block;width:100%;height:200px><input type=file id=b multiple accept=image/*,application/pdf aria-label=MANYBTN style=display:block;width:100%;height:200px><h1 id=o>READY</h1><script>a.onchange=b.onchange=function(e){var f=e.target.files,r=new FileReader();r.onload=function(){o.textContent=\\"GOT \\"+f.length+\\" \\"+(f[0]&&f[0].name)+\\" \\"+r.result.byteLength};r.readAsArrayBuffer(f[0])}</script>'
+          import re
+          s,n=re.subn(r'if \(b == null \|\| web\.restoreState\(b\) == null\) web\.loadUrl\(startUrl\(getIntent\(\)\)\);',lambda m:'web.loadDataWithBaseURL(SITE, "'+h.replace('\\\\','\\')+'", "text/html", "utf-8", null);',s); assert n==1
+          open(p,'w').write(s)
+          PY
+          gradle -p android assembleRelease --no-daemon -q
+          "$ANDROID_HOME/build-tools/$BT/zipalign" -f -p 4 $(ls android/app/build/outputs/apk/release/*.apk | head -1) aligned.apk
+          "$ANDROID_HOME/build-tools/$BT/apksigner" sign --ks t.jks --ks-pass pass:testtest --key-pass pass:testtest --out test2.apk aligned.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash .github/scripts/phonetest.sh
+      - name: Save the screenshots on the lock-test branch
+        if: always()
+        run: |
+          cd shots && git init -q && git config user.name bot && git config user.email bot@users.noreply.github.com
+          B=phone-test-${{ matrix.api }}; git checkout -q -b $B && git add . && git commit -q -m "phone test"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B

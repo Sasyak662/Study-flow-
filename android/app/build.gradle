@@ -12,7 +12,7 @@ android {
         targetSdk(play ? 36 : 35)
         buildConfigField 'boolean', 'PLAY', String.valueOf(play)
         buildConfigField 'String', 'HOST', '"' + site + '"'
-        manifestPlaceholders = [siteHost: site]
+        manifestPlaceholders = [oldHost: site]
         // Every GitHub build gets a higher number, so phones can install updates over the old app.
         versionCode((System.getenv('BUILD_NUMBER') ?: '1').toInteger())
         versionName((play ? '1.0.' : '1.') + (System.getenv('BUILD_NUMBER') ?: '0'))

@@ -53,12 +53,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="studystarx" android:host="auth" />
             </intent-filter>
-            <!-- Quiz share links (https://our-site/q/CODE) open straight in the app when it is installed -->
+            <!-- Quiz share links (https://studystarx.app/q/CODE) open straight in the app when it is installed -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/q/" />
+                <data android:scheme="https" android:host="studystarx.app" android:pathPrefix="/q/" />
+                <data android:scheme="https" android:host="${oldHost}" android:pathPrefix="/q/" />
             </intent-filter>
         </activity>
         <activity

@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Reminders.again(this); // a force-stop wipes the phone's alarms: set them again as soon as the app opens, even offline
         Lock.channels(this);
         root = new FrameLayout(this);
         web = new WebView(this);
@@ -104,9 +105,15 @@ public class MainActivity extends Activity {
                 Uri u = r.getUrl();
                 String host = u.getHost() == null ? "" : u.getHost();
                 String scheme = u.getScheme() == null ? "" : u.getScheme();
+                // While paying: the bank's page opens inside Razorpay's window, and UPI links open GPay, PhonePe and others.
+                if (payOn && scheme.equals("https") && !r.isForMainFrame()) return false;
+                if (!scheme.equals("https") && !scheme.equals("http")) { openApp(u.toString()); return true; }
                 boolean ours = isOurHost(host);
                 boolean payment = host.equals("accounts.google.com") || !BuildConfig.PLAY && (host.equals("razorpay.com") || host.endsWith(".razorpay.com"));
-                if (BuildConfig.PLAY && (host.endsWith("razorpay.com") || host.equals("rzp.io") || ours && u.getPath() != null && (u.getPath().startsWith("/pricing") || u.getPath().endsWith(".apk")))) return true; // nothing is sold or installed from inside the Google Play version
+                // nothing is sold or installed from inside the Google Play version
+                if (BuildConfig.PLAY && (host.endsWith("razorpay.com") || host.equals("rzp.io") || ours && u.getPath() != null && (u.getPath().startsWith("/pricing") || u.getPath().endsWith(".apk")))) return true;
+                // a link to our newer address: open it at the address this app uses, where the student is signed in
+                if (scheme.equals("https") && ours && r.isForMainFrame() && !SITE.equals("https://" + host) && (BuildConfig.PLAY || host.endsWith("studystarx.app"))) { v.loadUrl(here(u)); return true; }
                 if (scheme.equals("https") && (ours || payment)) {
                     if (u.getPath() != null && u.getPath().endsWith(".apk")) { openOutside(u); return true; }
                     return false;
@@ -114,11 +121,45 @@ public class MainActivity extends Activity {
                 openOutside(u);
                 return true;
             }
-            @Override public void onPageStarted(WebView v, String url, Bitmap f) { curUrl = url; }
+            // No internet and nothing saved yet: our own page with a "Try again" button, not the browser's error page.
+            @Override public void onReceivedError(WebView v, WebResourceRequest q, android.webkit.WebResourceError e) {
+                if (q.isForMainFrame()) { loadFailed = true; showOffline(); }
+            }
+            // The phone ran out of memory and closed the web part: open the app again instead of closing with an error.
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                if (v != web) return true;
+                dead = true; root.removeView(web); try { web.destroy(); } catch (Exception ignored) {}
+                long now = android.os.SystemClock.elapsedRealtime(); boolean again = lastGone > 0 && now - lastGone < 15000; lastGone = now;
+                if (again) finish(); else recreate();
+                return true;
+            }
+            @Override public void onPageStarted(WebView v, String url, Bitmap f) { loadFailed = false; curUrl = url; if (payOn) setPay(false); }
             @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { curUrl = url; }
-            @Override public void onPageFinished(WebView v, String url) { CookieManager.getInstance().flush(); tryAuth(); pushInsets(); }
+            @Override public void onPageFinished(WebView v, String url) { CookieManager.getInstance().flush(); tryAuth(); pushInsets(); if (!loadFailed) hideOffline(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            // Only while paying: the bank's own page (card OTP, net banking) opens in a sheet over the app and closes by itself.
+            @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gesture, android.os.Message msg) {
+                if (!payOn) return false;
+                closeBank();
+                WebView w = new WebView(MainActivity.this);
+                WebSettings ws = w.getSettings();
+                ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setAllowFileAccess(false); ws.setAllowContentAccess(false);
+                ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+                w.setWebViewClient(new WebViewClient() {
+                    @Override public boolean shouldOverrideUrlLoading(WebView x, WebResourceRequest q) {
+                        String sc = q.getUrl().getScheme();
+                        if ("https".equals(sc)) return false;
+                        if (!"http".equals(sc)) openApp(q.getUrl().toString());
+                        return true;
+                    }
+                });
+                w.setWebChromeClient(new WebChromeClient() { @Override public void onCloseWindow(WebView x) { closeBank(); } });
+                showBank(w);
+                ((WebView.WebViewTransport) msg.obj).setWebView(w);
+                msg.sendToTarget();
+                return true;
+            }
             // no grey "play" picture before the opening video starts
             @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
 
@@ -144,13 +185,13 @@ public class MainActivity extends Activity {
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
-                fileCb = cb;
-                try {
-                    startActivityForResult(withCamera(params), FILE_REQ);
-                } catch (ActivityNotFoundException e) {
-                    fileCb = null;
-                    return false;
-                }
+                fileCb = cb; camUri = null;
+                pickMany = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE; pickTypes = params.getAcceptTypes();
+                // "Take a photo" opens the camera (after asking once); every other button opens the phone's files and photos
+                if (params.isCaptureEnabled()) {
+                    if (BuildConfig.PLAY || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera(); // the Play version asks for no camera permission: the phone's own camera app takes the photo
+                    else requestPermissions(new String[]{Manifest.permission.CAMERA}, 9);
+                } else openPicker();
                 return true;
             }
         });
@@ -158,8 +199,7 @@ public class MainActivity extends Activity {
 
         // Notification permission is asked inside the StudyStarX setup survey, with an explanation.
 
-        if (b != null) web.restoreState(b);
-        else web.loadUrl(startUrl(getIntent()));
+        if (b == null || web.restoreState(b) == null) web.loadUrl(startUrl(getIntent()));
         takeAuth(getIntent());
     }
 
@@ -184,9 +224,70 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** The same page at the address this app uses. */
+    private static String here(Uri u) {
+        String p = u.getEncodedPath() == null ? "/" : u.getEncodedPath();
+        return SITE + (p.startsWith("/") ? p : "/" + p) + (u.getEncodedQuery() == null ? "" : "?" + u.getEncodedQuery());
+    }
+
+    // ---- No internet
+    private boolean loadFailed = false, dead = false; private static long lastGone = 0; private View offline;
+    private final Runnable retry = new Runnable() { @Override public void run() { if (offline == null || dead) return; if (isOnline()) again(); else root.postDelayed(this, 3000); } };
+    private void again() { if (web == null || dead) return; web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT); String u = web.getUrl(); web.loadUrl(u != null && u.startsWith(SITE) ? u : startUrl(getIntent())); }
+    private void showOffline() {
+        dropIntro();
+        if (offline != null) return;
+        float k = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL); box.setGravity(android.view.Gravity.CENTER); box.setBackgroundColor(0xFF1238A8); box.setClickable(true);
+        int g = (int) (28 * k); box.setPadding(g, g, g, g);
+        android.widget.TextView t = new android.widget.TextView(this); t.setText("No internet"); t.setTextSize(26); t.setTextColor(0xFFFFFFFF); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setGravity(android.view.Gravity.CENTER);
+        android.widget.TextView m = new android.widget.TextView(this); m.setText("StudyStarX needs the internet the first time you open it. Turn on Wi-Fi or mobile data, then try again."); m.setTextSize(16); m.setTextColor(0xFFDCE6FF); m.setGravity(android.view.Gravity.CENTER); m.setPadding(0, g / 3, 0, g);
+        android.widget.TextView b = new android.widget.TextView(this); b.setText("Try again"); b.setTextSize(17); b.setTextColor(0xFF1238A8); b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); b.setGravity(android.view.Gravity.CENTER); b.setMinHeight((int) (52 * k)); b.setPadding(g, 0, g, 0);
+        android.graphics.drawable.GradientDrawable w = new android.graphics.drawable.GradientDrawable(); w.setColor(0xFFFFFFFF); w.setCornerRadius(16 * k); b.setBackground(w);
+        b.setContentDescription("Try again"); b.setOnClickListener(v -> again());
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-2, -2);
+        box.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2)); box.addView(m, new android.widget.LinearLayout.LayoutParams(-1, -2)); box.addView(b, lp);
+        web.setVisibility(View.INVISIBLE); offline = box; root.addView(box, new FrameLayout.LayoutParams(-1, -1));
+        root.postDelayed(retry, 3000);
+    }
+    private void hideOffline() { root.removeCallbacks(retry); if (offline != null) { root.removeView(offline); offline = null; if (!dead) web.setVisibility(View.VISIBLE); } }
+
+    // ---- Photos and files
+    private Uri camUri; private boolean pickMany = false; private String[] pickTypes;
+    private void noFile() { ValueCallback<Uri[]> c = fileCb; fileCb = null; camUri = null; if (c != null) c.onReceiveValue(null); }
+    private void openCamera() {
+        try {
+            java.io.File dir = FilesProvider.dir(this), old[] = dir.listFiles();
+            if (old != null) for (java.io.File f : old) if (f.getName().startsWith("cam_") && System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
+            String n = "cam_" + System.currentTimeMillis() + ".jpg";
+            camUri = Uri.parse("content://" + FilesProvider.AUTH + "/" + n);
+            Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri);
+            i.setClipData(android.content.ClipData.newRawUri("", camUri));
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(i, FILE_REQ);
+        } catch (Exception e) { camUri = null; openPicker(); } // no camera app: choose a photo instead
+    }
+    private void openPicker() {
+        try {
+            java.util.LinkedHashSet<String> t = new java.util.LinkedHashSet<>();
+            if (pickTypes != null) for (String x : pickTypes) for (String y : String.valueOf(x).split(",")) {
+                y = y.trim().toLowerCase(Locale.ROOT); if (y.isEmpty()) continue;
+                if (y.startsWith(".")) y = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(y.substring(1));
+                if (y != null && y.contains("/")) t.add(y);
+            }
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(t.size() == 1 ? t.iterator().next() : "*/*");
+            if (t.size() > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, t.toArray(new String[0]));
+            if (pickMany) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            startActivityForResult(i, FILE_REQ);
+        } catch (Exception e) { noFile(); }
+    }
+
     private String startUrl(Intent i) {
         Uri d = i == null ? null : i.getData();
-        if (d != null && d.toString().startsWith(SITE)) return d.toString();
+        if (d != null && "https".equals(d.getScheme()) && isOurHost(d.getHost() == null ? "" : d.getHost())) return here(d);
         return SITE + "/?app=android";
     }
 
@@ -197,31 +298,62 @@ public class MainActivity extends Activity {
         if (i != null && i.getData() != null) web.loadUrl(startUrl(i));
     }
 
-    /** Choosing a picture also offers the phone's camera app, so handwritten work can be photographed straight away. */
-    private Intent withCamera(WebChromeClient.FileChooserParams params) {
-        Intent pick = params.createIntent();
-        boolean image = false;
-        String[] types = params.getAcceptTypes();
-        if (types != null) for (String t : types) if (t != null && (t.contains("image") || t.contains(".jpg") || t.contains(".png"))) image = true;
-        if (!image) return pick;
-        try {
-            java.io.File f = new java.io.File(FilesProvider.dir(this), "photo.jpg");
-            f.delete(); f.createNewFile();
-            Uri out = Uri.parse("content://" + FilesProvider.AUTH + "/photo.jpg");
-            Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, out)
-                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            cam.setClipData(android.content.ClipData.newRawUri("photo", out));
-            if (params.isCaptureEnabled()) return cam;
-            return Intent.createChooser(pick, "Add a photo").putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
-        } catch (Exception e) { return pick; }
-    }
-
     private boolean isOnline() {
         ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         if (cm == null) return true;
         NetworkInfo n = cm.getActiveNetworkInfo();
         return n != null && n.isConnected();
     }
+
+    // ---- Paying inside the app
+    volatile boolean payOn = false;
+    private android.app.Dialog bank; private WebView bankWeb;
+    private void showBank(WebView w) {
+        android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Material_Light_NoActionBar);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL); box.setBackgroundColor(0xFFFFFFFF); box.setFitsSystemWindows(true);
+        android.widget.TextView x = new android.widget.TextView(this);
+        x.setText("✕   Close payment page"); x.setTextSize(16); x.setTextColor(0xFFFFFFFF); x.setBackgroundColor(0xFF1D4ED8);
+        int g = (int) (16 * getResources().getDisplayMetrics().density); x.setPadding(g, g, g, g);
+        x.setOnClickListener(v -> closeBank());
+        box.addView(x, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        box.addView(w, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+        d.setContentView(box);
+        d.setOnKeyListener((di, code, ev) -> {
+            if (code != android.view.KeyEvent.KEYCODE_BACK) return false;
+            if (ev.getAction() == android.view.KeyEvent.ACTION_UP) { if (w.canGoBack()) w.goBack(); else closeBank(); }
+            return true;
+        });
+        d.setOnDismissListener(di -> { if (bankWeb == w) { bankWeb = null; bank = null; } w.post(() -> { try { box.removeView(w); w.destroy(); } catch (Exception ignored) {} }); });
+        bank = d; bankWeb = w;
+        try { d.show(); if (d.getWindow() != null) { d.getWindow().setLayout(-1, -1); d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE); } } catch (Exception ignored) {}
+    }
+    private void closeBank() { android.app.Dialog d = bank; if (d != null) try { d.dismiss(); } catch (Exception ignored) {} }
+    void setPay(boolean want) {
+        final boolean on = want && !BuildConfig.PLAY;
+        payOn = on;
+        runOnUiThread(() -> { try { web.getSettings().setSupportMultipleWindows(on); web.getSettings().setJavaScriptCanOpenWindowsAutomatically(on); } catch (Exception ignored) {} if (!on) closeBank(); });
+    }
+    /** Opens another app from a link (upi://, phonepe://, intent://...). A web page can only start a normal, public screen of that app. */
+    private void openApp(String url) {
+        try {
+            Intent i;
+            if (url.startsWith("intent:")) {
+                i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                i.addCategory(Intent.CATEGORY_BROWSABLE); i.setComponent(null); i.setSelector(null);
+                i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                String back = i.getStringExtra("browser_fallback_url");
+                try { startActivity(i); }
+                catch (ActivityNotFoundException e) { if (back != null && back.startsWith("https://")) openOutside(Uri.parse(back)); else noApp(); }
+                return;
+            }
+            Uri u = Uri.parse(url); String sc = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
+            if (sc.equals("file") || sc.equals("content") || sc.equals("javascript") || sc.equals("data")) return;
+            i = new Intent(Intent.ACTION_VIEW, u); i.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(i);
+        } catch (ActivityNotFoundException e) { noApp(); } catch (Exception ignored) {}
+    }
+    private void noApp() { if (payOn) android.widget.Toast.makeText(this, "That app isn't on this phone. Please choose another way to pay.", android.widget.Toast.LENGTH_LONG).show(); }
 
     private void openOutside(Uri u) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
@@ -231,16 +363,18 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == FILE_REQ && fileCb != null) {
-            Uri[] got = WebChromeClient.FileChooserParams.parseResult(res, data);
-            // the camera app gives back no file name: its photo is in our own file
-            java.io.File shot = new java.io.File(FilesProvider.dir(this), "photo.jpg");
-            if (res == RESULT_OK && (got == null || got.length == 0) && shot.length() > 0) got = new Uri[]{Uri.parse("content://" + FilesProvider.AUTH + "/photo.jpg?" + shot.lastModified())};
-            fileCb.onReceiveValue(got);
-            fileCb = null;
+            java.util.List<Uri> got = new java.util.ArrayList<>();
+            if (res == RESULT_OK) {
+                if (camUri != null) { java.io.File f = new java.io.File(FilesProvider.dir(this), String.valueOf(camUri.getLastPathSegment())); if (f.length() > 0) got.add(camUri); }
+                else if (data != null && data.getClipData() != null) for (int n = 0; n < data.getClipData().getItemCount(); n++) { Uri u = data.getClipData().getItemAt(n).getUri(); if (u != null) got.add(u); }
+                else if (data != null && data.getData() != null) got.add(data.getData());
+            }
+            ValueCallback<Uri[]> c = fileCb; fileCb = null; camUri = null;
+            c.onReceiveValue(got.isEmpty() ? null : got.toArray(new Uri[0]));
         }
     }
 
-    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
+    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); if (!dead) web.saveState(o); }
 
     @Override
     public void onBackPressed() {
@@ -248,23 +382,28 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); if (Lock.active(this)) WatchService.start(this); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (!dead) web.onResume(); if (Lock.active(this)) WatchService.start(this); }
+    @Override protected void onPause() { if (!dead) web.onPause(); super.onPause(); }
 
     /** Methods the website can call as window.SFNative.*  */
     volatile String curUrl = "";
     PermissionRequest pendingMedia; String[] pendingWant;
-    static boolean isOurHost(String h) { return h.equals(BuildConfig.HOST); }
+    static boolean isOurHost(String h) { return h.equals("studystarx.app") || h.equals("www.studystarx.app") || h.equals("study-flow-app-ecru.vercel.app") || h.equals("studystarx-app.vercel.app"); }
     /** The JavaScript bridge only works while our own website is open (never on payment or other pages). */
     int appBuild() {
         try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode; } catch (Exception e) { return 28; }
     }
     boolean trusted() {
+        if (payOn) return false; // the bank's and Razorpay's pages are on the screen now
+        return onOurPage();
+    }
+    boolean onOurPage() {
         try { Uri u = Uri.parse(curUrl); return "https".equals(u.getScheme()) && isOurHost(u.getHost() == null ? "" : u.getHost()); } catch (Exception e) { return false; }
     }
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == 9 && fileCb != null) { if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) openCamera(); else openPicker(); return; }
         if (code == 8 && pendingMedia != null) {
             boolean ok = true; for (int r : res) if (r != PackageManager.PERMISSION_GRANTED) ok = false;
             if (ok) pendingMedia.grant(pendingWant); else pendingMedia.deny();
@@ -500,7 +639,7 @@ public class MainActivity extends Activity {
                 } else if ("overlay".equals(which)) {
                     i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me);
                 } else if ("battery".equals(which)) {
-                    i = BuildConfig.PLAY ? new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me) : new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me);
+                    i = new Intent(BuildConfig.PLAY ? android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS : android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me);
                 } else if ("popup".equals(which)) {
                     i = new Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", getPackageName());
                 } else if ("media".equals(which)) {
@@ -681,7 +820,10 @@ public class MainActivity extends Activity {
             if (!trusted()) return false;
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
             android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            return nm == null || Build.VERSION.SDK_INT < 24 || nm.areNotificationsEnabled();
+            if (nm == null || Build.VERSION.SDK_INT < 24) return true;
+            if (!nm.areNotificationsEnabled()) return false;
+            if (Build.VERSION.SDK_INT >= 26) { android.app.NotificationChannel ch = nm.getNotificationChannel(Lock.CH_NUDGE); if (ch != null && ch.getImportance() == android.app.NotificationManager.IMPORTANCE_NONE) return false; }
+            return true;
         }
         @JavascriptInterface public void askNotify() {
             if (!trusted()) return;
@@ -776,6 +918,9 @@ public class MainActivity extends Activity {
             if (!trusted()) return;
             Lock.nudge(MainActivity.this, title == null ? "StudyStarX" : title, body == null ? "" : body);
         }
+        /** The website tells the app when its payment window opens and closes. */
+        @JavascriptInterface public void payOpen(boolean on) { if (onOurPage()) setPay(on); }
+        @JavascriptInterface public String remindInfo() { return trusted() ? Reminders.info(MainActivity.this) : "{}"; }
         @JavascriptInterface public void scheduleReminders(String json) {
             if (!trusted()) return; Reminders.schedule(MainActivity.this, json); }
         @JavascriptInterface public void updateWidget(int mins, String status) {
