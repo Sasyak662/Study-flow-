@@ -24,5 +24,18 @@
   };
   /* wait until the student is signed in and the survey is done */
   function free(){ return typeof window.go === 'function' && !document.querySelector('#sfSv,#sfOb2,#sfJoin,#sfHold') && !document.documentElement.classList.contains('sf-setup') && D() && D().profile; }
-  window.sfOpen = function(t){ t = String(t || '').replace(/[^a-z]/g, ''); if (!t) return; later(function(){ try { window.sfMake && sfMake.close(); } catch (e) {} setTimeout(function(){ (T[t] || function(){ page(t); })(); }, 60); }, free); };
+  /* whatever is still open on top (a Study Run, the welcome tour, a quiz window) closes first, so the right page is really seen */
+  function clear(){
+    try { window.sfMake && sfMake.close(); } catch (e) {}
+    try { D().profile.ptour = 1; } catch (e) {}
+    var m = document.getElementById('kqModal'); if (m && !m.hidden) m.hidden = true;
+    for (var i = 0; i < 5; i++) {
+      var e = document.elementFromPoint(innerWidth / 2, innerHeight / 2), o = null;
+      for (; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed' && e.offsetWidth > innerWidth * .9 && e.offsetHeight > innerHeight * .85) o = e;
+      if (!o || (o.id || '').indexOf('page-') === 0 || o.querySelector('[id^=page-]')) break;
+      var x = [].filter.call(o.querySelectorAll('button'), function(b){ return b.offsetWidth && (/^(close|exit|skip|back|leave)/i.test(b.getAttribute('aria-label') || '') || /^(✕|×|✖|skip|exit)/i.test(b.textContent.trim()) || /exit$/i.test(b.textContent.trim())); })[0];
+      if (!x) break; try { x.click(); } catch (z) { break; }
+    }
+  }
+  window.sfOpen = function(t){ t = String(t || '').replace(/[^a-z]/g, ''); if (!t) return; later(function(){ clear(); setTimeout(function(){ (T[t] || function(){ page(t); })(); }, 320); }, free); };
 })();
