@@ -1,0 +1,74 @@
+name: Build the Google Play app (unsigned)
+
+# Builds app.studystarx.android as an .aab, unsigned: the owner's own computer signs it, so the key never leaves it.
+# Then installs a throwaway-signed copy on emulators and saves pictures of it.
+on:
+  push:
+    branches: [play]
+    paths: ['android/**', '.github/workflows/play.yml', '.github/scripts/playtest.sh']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Build
+        env: { UNSIGNED: '1', PLAY: '1' }
+        run: |
+          export BUILD_NUMBER=$((1000 + ${{ github.run_number }}))
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
+          gradle -p android bundleRelease assembleRelease --no-daemon
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/*.aab out/StudyStarX-play-unsigned.aab
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/aapt2" dump badging "$APK" > out/badging.txt
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" > out/manifest.txt
+          unzip -l "$APK" > out/files.txt
+          echo "$BUILD_NUMBER" > out/BUILD_NUMBER.txt
+          keytool -genkeypair -keystore t.jks -storepass testtest -keypass testtest -alias t -keyalg RSA -keysize 2048 -validity 2 -dname "CN=test"
+          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+          "$BT/apksigner" sign --ks t.jks --ks-pass pass:testtest --key-pass pass:testtest --out test.apk aligned.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: test-apk, path: test.apk, retention-days: 3 }
+      - name: Put the files on the play-build branch
+        run: |
+          cd out && git init -q && git config user.name bot && git config user.email bot@users.noreply.github.com
+          git checkout -q -b play-build && git add . && git commit -q -m "Play build $(cat BUILD_NUMBER.txt)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" play-build
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { api: [30, 36] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: test-apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash .github/scripts/playtest.sh
+      - name: Save the pictures
+        if: always()
+        run: |
+          mkdir -p shots && cd shots && git init -q && git config user.name bot && git config user.email bot@users.noreply.github.com
+          B=play-test-${{ matrix.api }}; git checkout -q -b $B && git add . && git commit -q --allow-empty -m "play test ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B

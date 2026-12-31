@@ -10,13 +10,14 @@ import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 
 /**
- * "Pause blocked videos" switch (Notification access). StudyStarx never reads or stores notifications: the switch is
+ * "Pause blocked videos" switch (Notification access). StudyStarX never reads or stores notifications: the switch is
  * only how Android lets an app see which app is playing a video, so that during focus a blocked app's video in a
  * pop-up (floating) window can be paused, while everything else (study music, calls, UPI apps) keeps working.
  */
 public class MediaWatch extends NotificationListenerService {
 
     static boolean enabled(Context c) {
+        if (BuildConfig.PLAY) return false;
         try {
             String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
             return s != null && s.contains(new ComponentName(c, MediaWatch.class).flattenToString());

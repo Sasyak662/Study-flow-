@@ -27,13 +27,14 @@
         </intent>
     </queries>
     <application
-        android:label="StudyStarx"
+        android:label="StudyStarX"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
+        android:enableOnBackInvokedCallback="false"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"
@@ -52,12 +53,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="studystarx" android:host="auth" />
             </intent-filter>
-            <!-- Quiz share links (https://study-flow-app-ecru.vercel.app/q/CODE) open straight in the app when it is installed -->
+            <!-- Quiz share links (https://our-site/q/CODE) open straight in the app when it is installed -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="study-flow-app-ecru.vercel.app" android:pathPrefix="/q/" />
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/q/" />
             </intent-filter>
         </activity>
         <activity
@@ -65,7 +66,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
-            android:taskAffinity="app.studyflow.guide"
+            android:taskAffinity="${applicationId}.guide"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
@@ -79,7 +80,7 @@
         <service
             android:name=".BlockService"
             android:exported="false"
-            android:label="StudyStarx Focus Lock"
+            android:label="StudyStarX Focus Lock"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -96,7 +97,7 @@
         <service
             android:name=".MediaWatch"
             android:exported="true"
-            android:label="StudyStarx: pause blocked videos"
+            android:label="StudyStarX: pause blocked videos"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -112,19 +113,19 @@
         <receiver
             android:name=".Guard"
             android:exported="true"
-            android:label="StudyStarx uninstall protection"
+            android:label="StudyStarX uninstall protection"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".StudyWidget" android:exported="false" android:label="StudyStarx today">
+        <receiver android:name=".StudyWidget" android:exported="false" android:label="StudyStarX today">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/study_widget" />
         </receiver>
-        <provider android:name=".FilesProvider" android:authorities="app.studyflow.android.files" android:exported="false" android:grantUriPermissions="true" />
+        <provider android:name=".FilesProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>

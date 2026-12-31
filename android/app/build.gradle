@@ -1,14 +1,21 @@
 plugins { id 'com.android.application' }
+// PLAY=1 builds the Google Play version: its own ID, studystarx.app, fewer permissions, no buying inside, no strict lock or uninstall protection.
+def play = System.getenv('PLAY') == '1'
+def site = play ? 'studystarx.app' : 'study-flow-app-ecru.vercel.app'
 android {
     namespace 'app.studyflow.android'
-    compileSdk 35
+    compileSdk 36
+    buildFeatures { buildConfig true }
     defaultConfig {
-        applicationId 'app.studyflow.android'
+        applicationId(play ? 'app.studystarx.android' : 'app.studyflow.android')
         minSdk 24
-        targetSdk 35
+        targetSdk(play ? 36 : 35)
+        buildConfigField 'boolean', 'PLAY', String.valueOf(play)
+        buildConfigField 'String', 'HOST', '"' + site + '"'
+        manifestPlaceholders = [siteHost: site]
         // Every GitHub build gets a higher number, so phones can install updates over the old app.
         versionCode((System.getenv('BUILD_NUMBER') ?: '1').toInteger())
-        versionName '1.' + (System.getenv('BUILD_NUMBER') ?: '0')
+        versionName((play ? '1.0.' : '1.') + (System.getenv('BUILD_NUMBER') ?: '0'))
     }
     signingConfigs {
         release {
@@ -19,6 +26,7 @@ android {
             keyPassword System.getenv('KS_PASS') ?: ''
         }
     }
+    if (play) sourceSets { release { manifest.srcFile 'src/play/AndroidManifest.xml'; res.srcDirs += 'src/play/res' } }
     buildTypes {
         // UNSIGNED=1: GitHub builds without the key; the owner signs it on their own computer so the key never leaves it.
         release { minifyEnabled false; signingConfig(System.getenv('UNSIGNED') ? null : signingConfigs.release) }

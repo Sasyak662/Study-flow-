@@ -33,7 +33,7 @@ public class GuideView extends View {
     static final int SCROLL = 0, TAP = 1, SWITCH = 2;
 
     final List<Step> steps = new ArrayList<>();
-    String tAll = "All", tYes = "Allowed", tNo = "Not allowed", appName = "StudyStarx", version = "";
+    String tAll = "All", tYes = "Allowed", tNo = "Not allowed", appName = "StudyStarX", version = "";
     Drawable appIcon;
     boolean dark, small, done; // small: the floating window (bigger letters, only what matters)
     int freeze = -1; float freezeAt; // tests: hold one moment still

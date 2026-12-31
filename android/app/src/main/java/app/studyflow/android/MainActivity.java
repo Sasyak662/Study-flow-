@@ -30,9 +30,9 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 
-/** StudyStarx website inside a WebView, plus a JavaScript bridge (window.SFNative) for native features. */
+/** StudyStarX website inside a WebView, plus a JavaScript bridge (window.SFNative) for native features. */
 public class MainActivity extends Activity {
-    static final String SITE = "https://study-flow-app-ecru.vercel.app";
+    static final String SITE = "https://" + BuildConfig.HOST;
     private static final int FILE_REQ = 41;
     private WebView web;
     private FrameLayout root;
@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(Math.max(85, Math.min(115, Math.round(fontScale * 100))));
         s.setUseWideViewPort(true);
         s.setCacheMode(isOnline() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
-        s.setUserAgentString(s.getUserAgentString() + " StudyFlowAndroid/1.0 StudyFlowLaunch/purple StudyFlowApp/" + appBuild());
+        s.setUserAgentString(s.getUserAgentString() + (BuildConfig.PLAY ? " StudyStarXPlay/1" : "") + " StudyFlowAndroid/1.0 StudyFlowLaunch/purple StudyFlowApp/" + appBuild());
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(), "SFNative");
@@ -105,7 +105,8 @@ public class MainActivity extends Activity {
                 String host = u.getHost() == null ? "" : u.getHost();
                 String scheme = u.getScheme() == null ? "" : u.getScheme();
                 boolean ours = isOurHost(host);
-                boolean payment = host.equals("razorpay.com") || host.endsWith(".razorpay.com") || host.equals("accounts.google.com");
+                boolean payment = host.equals("accounts.google.com") || !BuildConfig.PLAY && (host.equals("razorpay.com") || host.endsWith(".razorpay.com"));
+                if (BuildConfig.PLAY && (host.endsWith("razorpay.com") || host.equals("rzp.io") || ours && u.getPath() != null && (u.getPath().startsWith("/pricing") || u.getPath().endsWith(".apk")))) return true; // nothing is sold or installed from inside the Google Play version
                 if (scheme.equals("https") && (ours || payment)) {
                     if (u.getPath() != null && u.getPath().endsWith(".apk")) { openOutside(u); return true; }
                     return false;
@@ -145,7 +146,7 @@ public class MainActivity extends Activity {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
                 try {
-                    startActivityForResult(params.createIntent(), FILE_REQ);
+                    startActivityForResult(withCamera(params), FILE_REQ);
                 } catch (ActivityNotFoundException e) {
                     fileCb = null;
                     return false;
@@ -155,7 +156,7 @@ public class MainActivity extends Activity {
         });
         web.setDownloadListener((url, ua, cd, mime, len) -> openOutside(Uri.parse(url)));
 
-        // Notification permission is asked inside the StudyStarx setup survey, with an explanation.
+        // Notification permission is asked inside the StudyStarX setup survey, with an explanation.
 
         if (b != null) web.restoreState(b);
         else web.loadUrl(startUrl(getIntent()));
@@ -196,6 +197,25 @@ public class MainActivity extends Activity {
         if (i != null && i.getData() != null) web.loadUrl(startUrl(i));
     }
 
+    /** Choosing a picture also offers the phone's camera app, so handwritten work can be photographed straight away. */
+    private Intent withCamera(WebChromeClient.FileChooserParams params) {
+        Intent pick = params.createIntent();
+        boolean image = false;
+        String[] types = params.getAcceptTypes();
+        if (types != null) for (String t : types) if (t != null && (t.contains("image") || t.contains(".jpg") || t.contains(".png"))) image = true;
+        if (!image) return pick;
+        try {
+            java.io.File f = new java.io.File(FilesProvider.dir(this), "photo.jpg");
+            f.delete(); f.createNewFile();
+            Uri out = Uri.parse("content://" + FilesProvider.AUTH + "/photo.jpg");
+            Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, out)
+                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            cam.setClipData(android.content.ClipData.newRawUri("photo", out));
+            if (params.isCaptureEnabled()) return cam;
+            return Intent.createChooser(pick, "Add a photo").putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+        } catch (Exception e) { return pick; }
+    }
+
     private boolean isOnline() {
         ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         if (cm == null) return true;
@@ -211,7 +231,11 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == FILE_REQ && fileCb != null) {
-            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            Uri[] got = WebChromeClient.FileChooserParams.parseResult(res, data);
+            // the camera app gives back no file name: its photo is in our own file
+            java.io.File shot = new java.io.File(FilesProvider.dir(this), "photo.jpg");
+            if (res == RESULT_OK && (got == null || got.length == 0) && shot.length() > 0) got = new Uri[]{Uri.parse("content://" + FilesProvider.AUTH + "/photo.jpg?" + shot.lastModified())};
+            fileCb.onReceiveValue(got);
             fileCb = null;
         }
     }
@@ -230,7 +254,7 @@ public class MainActivity extends Activity {
     /** Methods the website can call as window.SFNative.*  */
     volatile String curUrl = "";
     PermissionRequest pendingMedia; String[] pendingWant;
-    static boolean isOurHost(String h) { return h.equals("study-flow-app-ecru.vercel.app"); }
+    static boolean isOurHost(String h) { return h.equals(BuildConfig.HOST); }
     /** The JavaScript bridge only works while our own website is open (never on payment or other pages). */
     int appBuild() {
         try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode; } catch (Exception e) { return 28; }
@@ -410,6 +434,8 @@ public class MainActivity extends Activity {
 
     class Bridge {
         @JavascriptInterface public boolean isApp() { return true; }
+        /** "play" in the Google Play version: the website then shows nothing for sale. */
+        @JavascriptInterface public String store() { return BuildConfig.PLAY ? "play" : ""; }
         /** true while this app plays the opening animation itself (the website then skips its own). */
         @JavascriptInterface public boolean nativeIntro() { return introOn; }
         /** the website is drawn and ready: the opening animation can fade away once it has finished. */
@@ -456,7 +482,7 @@ public class MainActivity extends Activity {
             try {
                 org.json.JSONObject o = new org.json.JSONObject();
                 o.put("usage", Lock.hasUsage(a)); o.put("overlay", Lock.hasOverlay(a)); o.put("acc", Lock.serviceEnabled(a));
-                o.put("battery", Lock.batteryOk(a)); o.put("media", MediaWatch.enabled(a)); o.put("xiaomi", Lock.isXiaomi()); o.put("ready", Lock.ready(a));
+                o.put("battery", BuildConfig.PLAY || Lock.batteryOk(a)); o.put("media", MediaWatch.enabled(a)); o.put("xiaomi", Lock.isXiaomi()); o.put("ready", Lock.ready(a));
                 o.put("sdk", Build.VERSION.SDK_INT); o.put("v", 8);
                 o.put("watch", WatchService.running && System.currentTimeMillis() - WatchService.lastPoll < 8000);
                 o.put("events", WatchService.events); o.put("blocks", WatchService.blocks);
@@ -474,7 +500,7 @@ public class MainActivity extends Activity {
                 } else if ("overlay".equals(which)) {
                     i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me);
                 } else if ("battery".equals(which)) {
-                    i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me);
+                    i = BuildConfig.PLAY ? new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me) : new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me);
                 } else if ("popup".equals(which)) {
                     i = new Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", getPackageName());
                 } else if ("media".equals(which)) {
@@ -691,7 +717,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void openAccessibility() {
-            if (!trusted()) return;
+            if (BuildConfig.PLAY || !trusted()) return;
             runOnUiThread(() -> {
                 if (GuideActivity.open(MainActivity.this, "acc", new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))) return;
                 try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
@@ -712,7 +738,7 @@ public class MainActivity extends Activity {
             });
         }
         /** Strict mode's floating-window cover (Accessibility) is switched on right now */
-        @JavascriptInterface public boolean strictCoverOn() { return Lock.serviceEnabled(MainActivity.this); }
+        @JavascriptInterface public boolean strictCoverOn() { return BuildConfig.PLAY || Lock.serviceEnabled(MainActivity.this); }
         @JavascriptInterface public void pauseBlock(int minutes) {
             if (!trusted()) return;
             Activity a = MainActivity.this;
@@ -721,25 +747,25 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void endPause() { if (!trusted()) return; Lock.endPause(MainActivity.this); }
         @JavascriptInterface public boolean guardOn() {
-            if (!trusted()) return false;
+            if (BuildConfig.PLAY || !trusted()) return BuildConfig.PLAY;
             try {
                 android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
                 return dpm != null && dpm.isAdminActive(new android.content.ComponentName(MainActivity.this, Guard.class));
             } catch (Exception e) { return false; }
         }
         @JavascriptInterface public void askGuard() {
-            if (!trusted()) return;
+            if (BuildConfig.PLAY || !trusted()) return;
             runOnUiThread(() -> {
                 try {
                     Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                             .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, new android.content.ComponentName(MainActivity.this, Guard.class))
-                            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Stops StudyStarx being deleted while a focus lock is running. You can switch it off in Settings after your lock.");
+                            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Stops StudyStarX being deleted while a focus lock is running. You can switch it off in Settings after your lock.");
                     startActivity(i);
                 } catch (Exception ignored) {}
             });
         }
         @JavascriptInterface public void removeGuard() {
-            if (!trusted()) return;
+            if (BuildConfig.PLAY || !trusted()) return;
             if (Lock.active(MainActivity.this)) return;
             try {
                 android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
@@ -748,7 +774,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void notify(String title, String body) {
             if (!trusted()) return;
-            Lock.nudge(MainActivity.this, title == null ? "StudyStarx" : title, body == null ? "" : body);
+            Lock.nudge(MainActivity.this, title == null ? "StudyStarX" : title, body == null ? "" : body);
         }
         @JavascriptInterface public void scheduleReminders(String json) {
             if (!trusted()) return; Reminders.schedule(MainActivity.this, json); }
@@ -776,7 +802,7 @@ public class MainActivity extends Activity {
                         android.content.ContentValues v = new android.content.ContentValues();
                         v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, n);
                         v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
-                        v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/StudyStarx");
+                        v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/StudyStarX");
                         Uri d = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                         if (d != null) { try (java.io.OutputStream o = getContentResolver().openOutputStream(d)) { o.write(bytes); saved = true; } }
                     } catch (Exception ignored) {}

@@ -205,7 +205,7 @@ public final class Lock {
         for (String w : k) if (p.contains(w)) return true;
         return p.endsWith(".pay");
     }
-    static boolean strict(Context c) { return active(c) && p(c).getBoolean("strict", false); }
+    static boolean strict(Context c) { return !BuildConfig.PLAY && active(c) && p(c).getBoolean("strict", false); }
 
     /** Finds installed apps whose package name or app name contains one of the given words. */
     static Set<String> resolve(Context c, String json) {
@@ -283,6 +283,7 @@ public final class Lock {
     static boolean ready(Context c) { return hasUsage(c) && hasOverlay(c); }
 
     static boolean serviceEnabled(Context c) {
+        if (BuildConfig.PLAY) return false;
         String on = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (TextUtils.isEmpty(on)) return false;
         String me = new ComponentName(c, BlockService.class).flattenToString();
@@ -324,7 +325,7 @@ public final class Lock {
         }
         Notification.Builder b = builder(c, CH_FOCUS)
                 .setContentTitle("Focus lock is on")
-                .setContentText(n == 0 ? "No apps chosen yet — open StudyStarx to pick apps to block." : n + (n == 1 ? " app" : " apps") + " blocked until your session ends")
+                .setContentText(n == 0 ? "No apps chosen yet — open StudyStarX to pick apps to block." : n + (n == 1 ? " app" : " apps") + " blocked until your session ends")
                 .setOngoing(true).setAutoCancel(false)
                 .setWhen(end).setShowWhen(true);
         if (Build.VERSION.SDK_INT >= 24) b.setUsesChronometer(true).setChronometerCountDown(true);
@@ -375,7 +376,7 @@ public final class Lock {
               java.io.File f = new java.io.File(c.getFilesDir(), "lock.log"); if (f.length() > 60000) { java.io.FileWriter o = new java.io.FileWriter(f, false); for (String l : LOG) o.write(l + "\n"); o.close(); } } catch (Exception ignored) {}
     }
     static synchronized String report(Context c) {
-        StringBuilder b = new StringBuilder("StudyStarx Focus Lock report\n");
+        StringBuilder b = new StringBuilder("StudyStarX Focus Lock report\n");
         try { b.append("app build ").append(c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName).append('\n'); } catch (Exception ignored) {}
         b.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" Android ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\n");
         b.append("lock active=").append(active(c)).append(" strict=").append(strict(c)).append(" paused=").append(pausedUntil(c) > 0)

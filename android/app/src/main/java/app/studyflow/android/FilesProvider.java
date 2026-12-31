@@ -10,9 +10,9 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Lets a PDF viewer open papers the app saved (only files in the app's own cache "files" folder). */
+/** Lets a PDF viewer open papers the app saved, and the phone's camera app save the photo it takes for us (only files in the app's own cache "files" folder). */
 public class FilesProvider extends ContentProvider {
-    static final String AUTH = "app.studyflow.android.files";
+    static final String AUTH = BuildConfig.APPLICATION_ID + ".files";
     static File dir(android.content.Context c) { File d = new File(c.getCacheDir(), "files"); d.mkdirs(); return d; }
     private File file(Uri u) throws FileNotFoundException {
         String n = u.getLastPathSegment();
@@ -23,11 +23,11 @@ public class FilesProvider extends ContentProvider {
     }
     @Override public boolean onCreate() { return true; }
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
-        return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY);
+        return ParcelFileDescriptor.open(file(u), "photo.jpg".equals(u.getLastPathSegment()) && mode.contains("w") ? ParcelFileDescriptor.MODE_READ_WRITE | ParcelFileDescriptor.MODE_TRUNCATE : ParcelFileDescriptor.MODE_READ_ONLY);
     }
     @Override public String getType(Uri u) {
         String n = String.valueOf(u.getLastPathSegment()).toLowerCase();
-        return n.endsWith(".pdf") ? "application/pdf" : n.endsWith(".csv") ? "text/csv" : "text/plain";
+        return n.endsWith(".jpg") ? "image/jpeg" : n.endsWith(".pdf") ? "application/pdf" : n.endsWith(".csv") ? "text/csv" : "text/plain";
     }
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
         try {
