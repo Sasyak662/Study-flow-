@@ -25,7 +25,7 @@
   function render() {
     var h = host(); if (!h) return;
     if (view) return lessonHtml(h);
-    if (!sub) sub = subjects()[0];
+    if (!sub || subjects().indexOf(sub) < 0) sub = subjects()[0];
     var c = chOf(sub), list = c.list, rec = mine().slice(0, 12);
     var out = '<div class="lo-hero"><span class="lo-badge">🆘 I’m completely lost</span><h1>Start any chapter from zero</h1><p>Pick a topic, then the chapter you don’t understand. You’ll get a lesson in simple words, step by step, with a quick check at the end.</p></div>';
     out += '<div class="lo-card"><div class="lo-step"><b>1</b><span>Pick a subject</span></div><div class="lo-subs">' + subjects().map(function (s) { return '<button type="button" data-lo="sub" data-s="' + esc(s) + '"' + (s === sub ? ' class="on"' : '') + '>' + esc(s) + '</button>'; }).join('') + '</div>';
