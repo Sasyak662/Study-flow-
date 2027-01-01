@@ -791,6 +791,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void leaveApp() { runOnUiThread(() -> moveTaskToBack(true)); }
         /** Floating timer on/off (Focus settings). */
         @JavascriptInterface public void setPill(boolean on) { if (!trusted()) return; Lock.p(MainActivity.this).edit().putBoolean("pillOff", !on).apply(); }
+        /** Focus settings, "Study videos only": a blocked video app may be used while the video that is playing is a lesson. */
+        @JavascriptInterface public void setStudyVideos(boolean on) { if (!trusted()) return; Lock.p(MainActivity.this).edit().putBoolean("svid", on).apply(); }
+        @JavascriptInterface public boolean hasStudyVideos() { return !BuildConfig.PLAY; }
+        /** The student's own subjects and chapters, so their lessons are recognised too. */
+        @JavascriptInterface public void setStudyWords(String words) { if (!trusted()) return; String w = words == null ? "" : words.toLowerCase(java.util.Locale.ROOT); Lock.p(MainActivity.this).edit().putString("svidWords", w.length() > 8000 ? w.substring(0, 8000) : w).apply(); }
         @JavascriptInterface public String limits() { return Lock.limits(MainActivity.this); }
         @JavascriptInterface public void setLimits(String json) { if (!trusted()) return; Lock.setLimits(MainActivity.this, json); }
         @JavascriptInterface public String schedules() { return Lock.schedules(MainActivity.this); }

@@ -38,7 +38,7 @@ adb exec-out screencap -p > shots/2-blocked-app-opened.png
 sleep 9
 adb exec-out screencap -p > shots/2b-after-12s.png
 # tap the shield button (centre, a bit below middle) to dismiss, then stay on home 6 s: must NOT block again
-SZ=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1); TX=$(( ${SZ%x*} / 2 )); TY=$(( ${SZ#*x} * 54 / 100 ))
+SZ=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1); TX=$(( ${SZ%x*} / 2 )); TY=$(( ${SZ#*x} * 92 / 100 ))
 adb shell input tap $TX $TY; sleep 6
 adb exec-out screencap -p > shots/2c-after-dismiss.png
 adb shell log -t SXTest REOPEN_SETTINGS
@@ -71,5 +71,7 @@ adb shell am start -n com.android.settings/.Settings; sleep 4
 adb exec-out screencap -p > shots/4-unblocked-app.png
 echo "=== unblocked app ===" | tee -a shots/result.txt
 adb shell dumpsys window | grep -E "mCurrentFocus" | tee -a shots/result.txt
+for a in "usage 0" "overlay 2"; do set -- $a; adb shell am start -S -n $PKG/.GuideActivity --es which $1 --es style oplus --ei freeze $2 --ef at 0.5; sleep 3; adb exec-out screencap -p > shots/5-guide-$1.png; done
+adb logcat -d | grep -E "FATAL|E AndroidRuntime" | tail -20 > shots/crashes.txt || true
 adb logcat -d | grep -E "SXWatch|SXTest|START u0|BAL_" | cut -c1-220 | tail -80 > shots/log.txt || true
 exit 0

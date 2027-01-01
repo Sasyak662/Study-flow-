@@ -44,7 +44,7 @@ public class GuideView extends View {
     private long t0 = SystemClock.uptimeMillis();
     private float W, H;
     private int bg, card, ink, dim, line;
-    static final int BLUE = 0xFF2F6BFF, GOLD = 0xFFFFC21A, GREEN = 0xFF1FA765;
+    static final int BLUE = 0xFFE85D1F, GOLD = 0xFFFF7A3C, GREEN = 0xFF1FA765;
 
     GuideView(Context c) { super(c); }
     void restart() { t0 = SystemClock.uptimeMillis(); invalidate(); }
@@ -110,7 +110,7 @@ public class GuideView extends View {
             float ry = y - sc + i * rh; if (ry > h || ry + rh < y) continue;
             App a = g.apps.get(i);
             boolean hot = a.me && (s.act != SCROLL || f > .7f);
-            if (hot) { box(c, m + 2, ry + 2, W - m - 2, ry + rh - 2, 13, dark ? 0xFF16305F : 0xFFE3ECFF); ring(c, m + 2, ry + 2, W - m - 2, ry + rh - 2, 13); }
+            if (hot) { box(c, m + 2, ry + 2, W - m - 2, ry + rh - 2, 13, dark ? 0xFF4A2413 : 0xFFFFEADF); ring(c, m + 2, ry + 2, W - m - 2, ry + rh - 2, 13); }
             float ic = small ? 28 : 32; icon(c, a.icon, m + 12, ry + rh / 2 - ic / 2, ic);
             boolean on = a.me && s.act == SWITCH && f > .55f;
             float right = W - m - 12;
@@ -147,7 +147,7 @@ public class GuideView extends View {
         box(c, m, y, W - m, y + g.rows.size() * rh, 16, card);
         for (int i = 0; i < g.rows.size(); i++) {
             float ry = y + i * rh; boolean hot = i == g.row;
-            if (hot) { box(c, m + 2, ry + 2, W - m - 2, ry + rh - 2, 13, dark ? 0xFF16305F : 0xFFE3ECFF); ring(c, m + 2, ry + 2, W - m - 2, ry + rh - 2, 13); tgt.set(m + 70, ry, W * .7f, ry + rh); }
+            if (hot) { box(c, m + 2, ry + 2, W - m - 2, ry + rh - 2, 13, dark ? 0xFF4A2413 : 0xFFFFEADF); ring(c, m + 2, ry + 2, W - m - 2, ry + rh - 2, 13); tgt.set(m + 70, ry, W * .7f, ry + rh); }
             text(c, g.rows.get(i), m + 16, ry + rh / 2, small ? 15 : 16, hot ? ink : dim, hot, W - 2 * m - 46); chevron(c, W - m - 16, ry + rh / 2);
         }
     }
@@ -204,7 +204,7 @@ public class GuideView extends View {
         if (done) { center(c, "Done ✓", W / 2, y + cap / 2, 22, 0xFFFFFFFF, true, W); return; }
         p.setColor(0xFFFFFFFF); c.drawCircle(21, y + cap / 2, 12.5f, p); center(c, String.valueOf(i + 1), 21, y + cap / 2, 16, BLUE, true, 30);
         tx.setTextSize(16.5f); tx.setTypeface(Typeface.DEFAULT_BOLD); boolean sub = !s.sub.isEmpty(); List<String> ls = wrap(s.text, W - 46, sub ? 1 : 2);
-        if (sub) { text(c, ls.get(0), 40, y + cap / 2 - 10, 16.5f, 0xFFFFFFFF, true, W - 44); text(c, s.sub, 40, y + cap / 2 + 11, 13, 0xFFE3ECFF, false, W - 44); }
+        if (sub) { text(c, ls.get(0), 40, y + cap / 2 - 10, 16.5f, 0xFFFFFFFF, true, W - 44); text(c, s.sub, 40, y + cap / 2 + 11, 13, 0xFFFFEADF, false, W - 44); }
         else for (int j = 0; j < ls.size(); j++) text(c, ls.get(j), 40, y + cap / 2 + (j - (ls.size() - 1) / 2f) * 20, 16.5f, 0xFFFFFFFF, true, W - 44);
     }
 

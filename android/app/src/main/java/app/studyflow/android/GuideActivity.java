@@ -170,22 +170,23 @@ public class GuideActivity extends Activity {
         build();
 
         root = new FrameLayout(this); root.setBackgroundColor(DIM);
-        card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setBackground(round(0xFF0F1B45, dp(28))); card.setClipToOutline(true);
+        card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setBackground(round(0xFF1B1147, dp(28))); card.setClipToOutline(true);
         holder = new FrameLayout(this); card.addView(holder, new LinearLayout.LayoutParams(-1, 0, 1f));
-        holder.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        view.setClipToOutline(true); view.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), view.small ? 0 : dp(22)); } });
+        holder.addView(view, picture());
         list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(dp(20), dp(18), dp(20), dp(4));
         for (int i = 0; i < view.steps.size(); i++) {
             GuideView.Step s = view.steps.get(i);
             LinearLayout r = new LinearLayout(this); r.setPadding(0, 0, 0, dp(12)); r.setGravity(Gravity.CENTER_VERTICAL);
-            TextView n = tv(String.valueOf(i + 1), 0xFF17181C, 15, true); n.setGravity(Gravity.CENTER); n.setBackground(round(0xFFFFC21A, dp(14))); r.addView(n, new LinearLayout.LayoutParams(dp(28), dp(28)));
+            TextView n = tv(String.valueOf(i + 1), 0xFF2B0D00, 15, true); n.setGravity(Gravity.CENTER); n.setBackground(round(0xFFFF7A3C, dp(14))); r.addView(n, new LinearLayout.LayoutParams(dp(28), dp(28)));
             LinearLayout w = new LinearLayout(this); w.setOrientation(LinearLayout.VERTICAL); w.setPadding(dp(14), 0, 0, 0);
-            w.addView(tv(s.text, 0xFFFFFFFF, 18, true)); if (!s.sub.isEmpty()) w.addView(tv(s.sub, 0xFFB9C7F2, 14.5f, false));
+            w.addView(tv(s.text, 0xFFFFFFFF, 18, true)); if (!s.sub.isEmpty()) w.addView(tv(s.sub, 0xFFE0D8F5, 14.5f, false));
             r.addView(w, new LinearLayout.LayoutParams(0, -2, 1f)); list.addView(r);
         }
         card.addView(list);
-        TextView go = tv("Got it", 0xFF17181C, 18, true); go.setGravity(Gravity.CENTER); go.setBackground(round(0xFFFFC21A, dp(28))); go.setClickable(true); go.setFocusable(true); go.setOnClickListener(v -> shrink());
+        TextView go = tv("Got it", 0xFF2B0D00, 18, true); go.setGravity(Gravity.CENTER); go.setBackground(round(0xFFFF7A3C, dp(28))); go.setClickable(true); go.setFocusable(true); go.setOnClickListener(v -> shrink());
         LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, dp(56)); gp.setMargins(dp(20), dp(4), dp(20), 0); card.addView(go, gp);
-        TextView no = tv("Not now", 0xFFB9C7F2, 16, false); no.setGravity(Gravity.CENTER); no.setClickable(true); no.setFocusable(true); no.setOnClickListener(v -> back());
+        TextView no = tv("Not now", 0xFFE0D8F5, 16, false); no.setGravity(Gravity.CENTER); no.setClickable(true); no.setFocusable(true); no.setOnClickListener(v -> back());
         card.addView(no, new LinearLayout.LayoutParams(-1, dp(50)));
         root.addView(card, new FrameLayout.LayoutParams(-1, -1));
         root.setOnApplyWindowInsetsListener((v, x) -> { if (!floating) margins(x.getSystemWindowInsetTop(), x.getSystemWindowInsetBottom()); return x; });
@@ -207,11 +208,14 @@ public class GuideActivity extends Activity {
         if (finished) return; int c = view.current(); for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setAlpha(i == c ? 1f : .5f); h.postDelayed(this, 150);
     } };
 
+    /** The picture sits inside the card like a phone screen, with room around it. */
+    private FrameLayout.LayoutParams picture() { FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-1, -1); l.setMargins(dp(20), dp(20), dp(20), 0); return l; }
+
     /** Big card or small floating picture. */
     private void look() {
         view.small = floating; ViewGroup was = (ViewGroup) view.getParent(); if (was != null) was.removeView(view);
         card.setVisibility(floating ? View.GONE : View.VISIBLE); root.setBackgroundColor(floating ? 0 : DIM);
-        (floating ? root : holder).addView(view, new FrameLayout.LayoutParams(-1, -1)); view.restart();
+        (floating ? root : holder).addView(view, floating ? new FrameLayout.LayoutParams(-1, -1) : picture()); view.invalidateOutline(); view.restart();
     }
 
     /** The real page is already open behind this card: get out of the way and stay as a small floating picture. */
