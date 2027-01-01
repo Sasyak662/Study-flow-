@@ -36,5 +36,5 @@ adb shell am start -a android.app.action.ADD_DEVICE_ADMIN --ecn android.app.extr
 adb shell input keyevent KEYCODE_BACK
 { echo "ON: $(adb shell dpm set-active-admin $PKG/app.studyflow.android.Guard 2>&1)"; echo "DELETE WHILE ON: $(adb shell pm uninstall $PKG 2>&1)"; echo "STILL HERE: $(adb shell pm path $PKG)"; } > shots/guard.txt
 adb shell dumpsys package $PKG | grep -E "versionName|versionCode|targetSdk|permission\." > shots/package.txt
-adb logcat -d | grep -E "AndroidRuntime|FATAL|SXLock|chromium.*ERROR" | cut -c1-240 | tail -80 > shots/log.txt || true
+adb logcat -d | grep -E "AndroidRuntime|FATAL|SXLock|chromium.*(ERROR|CONSOLE)" | cut -c1-240 | tail -80 > shots/log.txt || true
 exit 0
