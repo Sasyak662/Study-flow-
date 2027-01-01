@@ -1,0 +1,78 @@
+01-01 09:05:50.221  2092  2228 E chromium: [ERROR:simple_version_upgrade.cc(151)] Failed to write a new fake index.
+01-01 09:05:52.010  2092  2092 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'payment'.", source:  (0)
+01-01 09:05:56.143  2457  2457 E chromium: [0101/090556.143446:ERROR:aw_component_update_service.cc(285)] No directory found for component llkgjffcdpffmhiakmfcdcblohccpfmo
+01-01 09:06:17.688  2092  2092 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'payment'.", source:  (0)
+01-01 09:06:19.359  2241  2241 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 09:06:24.934  3634  3666 E chromium: [0101/090624.934403:ERROR:variations_seed_loader.cc(39)] Seed missing signature.
+01-01 09:06:27.173  3634  3802 I SXLock  : ev app.studystarx.android paused
+01-01 09:06:27.177  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+01-01 09:06:27.177  3634  3802 I SXLock  : front=app.studystarx.android t=1798794384632 lag=2495
+01-01 09:06:27.575  3634  3802 I SXLock  : ev app.studystarx.android resumed
+01-01 09:06:29.339  3634  3634 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'payment'.", source:  (0)
+01-01 09:06:38.829  3634  3802 I SXLock  : ev app.studystarx.android paused
+01-01 09:06:38.994  3634  3802 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794398723 lag=59
+01-01 09:06:39.744  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher resumed
+01-01 09:06:41.009  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+01-01 09:06:41.010  3634  3802 I SXLock  : ev com.google.android.dialer resumed
+01-01 09:06:41.010  3634  3802 I SXLock  : front=com.google.android.dialer t=1798794400949 lag=58
+01-01 09:06:41.159  3634  3802 I SXLock  : BLOCK com.google.android.dialer
+01-01 09:06:42.236  3634  3802 I SXLock  : BLOCK com.google.android.dialer
+01-01 09:06:43.460  3634  3802 I SXLock  : BLOCK com.google.android.dialer
+01-01 09:06:44.720  3634  3802 I SXLock  : BLOCK com.google.android.dialer
+01-01 09:06:45.666  3634  3802 I SXLock  : ev com.google.android.dialer paused
+01-01 09:06:45.708  3634  3802 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794405640 lag=25
+01-01 09:06:45.963  3634  3634 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'payment'.", source:  (0)
+01-01 09:06:46.231  3634  3802 I SXLock  : ev com.google.android.dialer stopped
+01-01 09:06:46.439  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+01-01 09:06:46.439  3634  3802 I SXLock  : front=app.studystarx.android t=1798794406364 lag=34
+01-01 09:06:46.519  3634  3802 I SXLock  : ev app.studystarx.android resumed
+01-01 09:06:46.519  3634  3802 I SXLock  : ev app.studystarx.android paused
+01-01 09:06:46.519  3634  3802 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794406476 lag=25
+01-01 09:06:46.612  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher resumed
+01-01 09:06:46.612  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+01-01 09:06:46.614  3634  3802 I SXLock  : front=app.studystarx.android t=1798794406564 lag=47
+01-01 09:06:46.678  3634  3802 I SXLock  : ev app.studystarx.android resumed
+01-01 09:06:46.708  3634  3802 I SXLock  : ev app.studystarx.android paused
+01-01 09:06:46.729  3634  3802 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794406622 lag=55
+01-01 09:06:46.790  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+01-01 09:06:46.791  3634  3802 I SXLock  : ev app.studystarx.android paused
+01-01 09:06:46.791  3634  3802 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794406754 lag=36
+01-01 09:06:47.015  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+01-01 09:06:47.015  3634  3802 I SXLock  : front=app.studystarx.android t=1798794407007 lag=8
+01-01 09:06:47.373  3634  3802 I SXLock  : ev app.studystarx.android resumed
+01-01 09:06:48.980  3634  3802 I SXLock  : ev app.studystarx.android paused
+01-01 09:06:49.013  3634  3802 I SXLock  : front=com.android.settings t=1798794408912 lag=55
+01-01 09:06:49.140  3634  3802 I SXLock  : ev com.android.settings resumed
+01-01 09:06:50.572  3634  3634 I chromium: [INFO:CONSOLE(0)] "The resource https://studystarx.app/intro-bg-p2.jpg was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an ap
+01-01 09:06:53.535  3634  3802 I SXLock  : ev com.android.settings paused
+01-01 09:06:53.557  3634  3802 I SXLock  : front=app.studystarx.android t=1798794413510 lag=18
+01-01 09:06:53.680  3634  3802 I SXLock  : ev app.studystarx.android resumed
+01-01 09:06:57.049  3634  3802 I SXLock  : ev app.studystarx.android stopped
+01-01 09:06:57.049  3634  3802 I SXLock  : ev app.studystarx.android stopped
+01-01 09:06:57.677  3634  3802 I SXLock  : ev app.studystarx.android paused
+01-01 09:06:57.684  3634  3802 I SXLock  : front=com.android.settings t=1798794417641 lag=35
+01-01 09:06:57.698  3634  3802 I SXLock  : ev com.android.settings resumed
+01-01 09:06:58.780  3634  3634 I chromium: [INFO:CONSOLE(0)] "The resource https://studystarx.app/intro-bg-p2.jpg was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an ap
+01-01 09:07:00.224  3634  3802 I SXLock  : ev com.android.settings paused
+01-01 09:07:00.264  3634  3802 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794420135 lag=89
+01-01 09:07:00.428  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher resumed
+01-01 09:07:07.647  4698  4698 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 09:07:07.678  4698  4698 I AndroidRuntime: Using default boot image
+01-01 09:07:07.678  4698  4698 I AndroidRuntime: Leaving lock profiling enabled
+01-01 09:07:08.361  4698  4698 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 09:07:19.069  4698  4698 D AndroidRuntime: Shutting down VM
+01-01 09:07:20.401  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+01-01 09:07:20.449  3634  3802 I SXLock  : front=app.studystarx.android t=1798794440413 lag=17
+01-01 09:07:20.542  3634  3802 I SXLock  : ev app.studystarx.android resumed
+01-01 09:07:22.082  3634  3634 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'payment'.", source:  (0)
+01-01 09:07:27.207  3634  3634 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'payment'.", source:  (0)
+01-01 09:07:31.002  3634  3802 I SXLock  : ev app.studystarx.android paused
+01-01 09:07:31.003  3634  3802 I SXLock  : front=com.android.settings t=1798794450997 lag=1
+01-01 09:07:31.142  3634  3802 I SXLock  : ev com.android.settings resumed
+01-01 09:07:31.142  3634  3802 I SXLock  : ev com.android.settings paused
+01-01 09:07:31.142  3634  3802 I SXLock  : front=app.studystarx.android t=1798794451128 lag=13
+01-01 09:07:31.230  3634  3802 I SXLock  : ev app.studystarx.android resumed
+01-01 09:07:34.495  3634  3634 I chromium: [INFO:CONSOLE(0)] "The resource https://studystarx.app/intro-bg-p2.jpg was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an ap
+01-01 09:07:35.219  3634  3802 I SXLock  : ev app.studystarx.android paused
+01-01 09:07:35.220  3634  3802 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794455174 lag=45
+01-01 09:07:35.353  3634  3802 I SXLock  : ev com.google.android.apps.nexuslauncher resumed

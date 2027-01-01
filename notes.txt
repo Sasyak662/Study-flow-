@@ -1,0 +1,8 @@
+                android.text=String (2 apps blocked until your session ends)
+                android.text=String (Keyboard layout set to English (US). Tap to change.)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.text=String (Your device volume and alerts are reduced automatically for up to 2 minutes when you get too many notifications at once.)
+                android.title=String (AT Translated Set 2 keyboard configured)
+                android.title=String (Focus lock is on)
+                android.title=String (Notification cooldown is now on)
+                android.title=String (Serial console enabled)
