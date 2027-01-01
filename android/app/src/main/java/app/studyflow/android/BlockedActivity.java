@@ -32,7 +32,8 @@ public class BlockedActivity extends Activity {
     }
     private void goHome() {
         try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
-        finish();
+        // not finished here: StudyStarX is right behind this screen and would show for a moment. onStop closes it once home is there.
+        h.postDelayed(() -> { if (!isFinishing() && hasWindowFocus()) moveTaskToBack(true); }, 1200);
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String p = i.getStringExtra("pkg"); String o = getIntent().getStringExtra("pkg"); setIntent(i); if (p != null && !p.equals(o)) recreate(); }
     @Override protected void onResume() { super.onResume(); h.post(tick); WatchService.blockedScreenShowing(); h.postDelayed(cover, 420); }

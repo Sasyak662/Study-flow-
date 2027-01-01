@@ -41,7 +41,7 @@ final class ShieldUi {
         root = new LinearLayout(c) {
             private float y0 = -1; private boolean gone = false;
             private boolean up(android.view.MotionEvent e) {
-                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { y0 = e.getY() > getHeight() * .5f ? e.getY() : -1; gone = false; }
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { y0 = e.getY() > getHeight() * .5f && e.getY() < getHeight() - dp(40) ? e.getY() : -1; /* the bottom edge belongs to the phone's own swipe */ gone = false; }
                 else if (!gone && y0 >= 0 && y0 - e.getY() > dp(90)) { gone = true; y0 = -1; a.stay(); }
                 return gone;
             }
