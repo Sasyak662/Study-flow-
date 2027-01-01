@@ -3,7 +3,7 @@
 (function(){
   function D(){ try { return data; } catch (e) { return window.data || {}; } }
   function later(f, ok, n){ n = n || 0; if (ok()) return f(); if (n < 40) setTimeout(function(){ later(f, ok, n + 1); }, 250); }
-  function page(p){ try { go(p); } catch (e) {} }
+  function page(p){ if (!document.getElementById('page-' + p)) p = p === 'exams' ? 'timetable' : 'dashboard'; try { go(p); } catch (e) {} }
   function mineQ(){ try { return (customQuizzes || []).filter(function(q){ return q.questions && q.questions.length >= 4; }); } catch (e) { return []; } }
   /* one of their own quizzes, a different one each day; the making of the first ones can take a few seconds */
   function quick(){
