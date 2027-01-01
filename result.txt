@@ -1,0 +1,17 @@
+=== after opening blocked app ===
+  mCurrentFocus=Window{288591d u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mFocusedApp=ActivityRecord{3c84ee5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+    mOwnerUid=10168 showForAllUsers=true package=com.android.systemui appop=NONE
+  Window #4 Window{7a4b505 u0 app.studyflow.android}:
+    mOwnerUid=10192 showForAllUsers=false package=app.studyflow.android appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(0,288)(wrapxwrap) gr=TOP START CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT surfaceInsets=Rect(16, 16 - 16, 16)
+--
+    mOwnerUid=10169 showForAllUsers=false package=com.google.android.apps.nexuslauncher appop=NONE
+  Window #9 Window{83fa5dc u0 app.studyflow.android/app.studyflow.android.MainActivity}:
+    mOwnerUid=10192 showForAllUsers=false package=app.studyflow.android appop=NONE
+  Window #10 Window{d885362 u0 com.google.android.dialer/com.android.dialer.main.impl.MainActivity}:
+    topResumedActivity=ActivityRecord{a1d24e4 u0 app.studyflow.android/.MainActivity t9}
+  ResumedActivity: ActivityRecord{a1d24e4 u0 app.studyflow.android/.MainActivity t9}
+    topResumedActivity=ActivityRecord{a1d24e4 u0 app.studyflow.android/.MainActivity t9}
+=== unblocked app ===
+  mCurrentFocus=Window{82f3458 u0 com.android.settings/com.android.settings.Settings}
