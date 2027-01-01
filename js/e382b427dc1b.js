@@ -1,5 +1,12 @@
 /* The moving picture that shows how to allow Focus Lock. Used in the first questions and in Focus Lock's own set-up.
    sfPermShow(kind, list): kind = usage | overlay | battery | media | guard; list = the phone opens a list of apps first. */
+/* The app's own voice (the same one that reads lessons aloud), never the phone's robot voice. clip = a line that was recorded before. */
+(function(){
+  if (window.sfVoice) return; var A = null;
+  function who(){ try { return localStorage.getItem('sx-voice') === 'boy' ? 'boy' : 'girl'; } catch (e) { return 'girl'; } }
+  window.sfVoice = function(t, clip, vol){ sfVoice.stop(); A = new Audio(clip ? '/say-' + clip + '-' + who() + '.mp3' : '/api/voice?v=' + who() + '&t=' + encodeURIComponent(String(t).slice(0, 420))); A.volume = vol || 1; return A.play(); };
+  window.sfVoice.stop = function(){ try { A && A.pause(); } catch (e) {} A = null; };
+})();
 (function(){
   if (window.sfPermShow) return;
   var T = { usage: ['Usage access', 'Allow usage access'], overlay: ['Display over other apps', 'Allow over other apps'], media: ['Notification access', 'Allow notification access'], battery: ['StudyStarX', 'Let StudyStarX run in the background?'], guard: ['StudyStarX', 'Turn on uninstall protection?'] };
