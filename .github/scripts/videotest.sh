@@ -26,6 +26,11 @@ vid "Minecraft_episode_12"; sleep 5; say "game video" blocked 06-game
 SZ=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); X=$(( ${SZ%x*} / 2 )); H=${SZ#*x}
 film(){ adb shell rm -f /sdcard/v.mp4; adb shell screenrecord --time-limit 6 /sdcard/v.mp4 & sleep 1.5; }
 save(){ wait %% 2>/dev/null; sleep 2; adb pull /sdcard/v.mp4 shots/$1.mp4; }
+# control: the very same first swipe on a normal app (Settings) that we have nothing to do with
+adb shell input keyevent KEYCODE_HOME; sleep 3
+if [ "${CONTROL:-1}" = 1 ]; then for d in 280 280 200 280; do adb shell am start -n com.android.settings/.Settings; sleep 5; film; adb shell input swipe $X $((H-8)) $X $((H*45/100)) $d; sleep 5; save ctl; say "CONTROL normal app, swipe $d ms" home ctl; adb shell input keyevent KEYCODE_HOME; sleep 2; done; fi
+for d in 280 280 200 280 400; do vid "Minecraft_episode_12"; sleep 5; film; adb shell input swipe $X $((H-8)) $X $((H*45/100)) $d; sleep 5; save blk; say "blocked screen, swipe $d ms" home blk; adb shell input keyevent KEYCODE_HOME; sleep 2; done
+vid "Minecraft_episode_12"; sleep 5
 film; adb shell input swipe $X $((H-8)) $X $((H*45/100)) 280; sleep 5; save out-swipe; say "swipe up from the edge" home 07-swipe
 sleep 5; say "still home 5 s later" home 08-still
 vid "Minecraft_episode_12"; sleep 5; film; adb shell input swipe $X $((H*80/100)) $X $((H*30/100)) 250; sleep 5; save out-swipe-inside; say "swipe up on the picture" home 09-inside
