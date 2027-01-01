@@ -1,13 +1,21 @@
 (function(){var r=function(t,e){return(e||document).querySelector(t)},l=function(t){return String(t??"").replace(/[&<>"']/g,function(e){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[e]})};function g(){try{return data}catch{return null}}function Y(){try{persist()}catch{}}function w(){var t=new Date;return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}function O(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}var q={"physical sci":"⚛️","biological sci":"🧬","physical ed":"🏃",social:"🗺️",civic:"🏛️",telugu:"🗣️",tamil:"🗣️",kannada:"🗣️",malayalam:"🗣️",marathi:"🗣️",bengali:"🗣️",gujarati:"🗣️",punjabi:"🗣️",odia:"🗣️",sanskrit:"🕉️",evs:"🌱",evm:"🌱","general know":"💡",math:"📐",phys:"⚛️",chem:"🧪",bio:"🧬",hist:"🏛️",geo:"🌍",eng:"📖",lit:"📖",econ:"📈",bus:"💼",acc:"🧾",comp:"💻",psych:"🧠",art:"🎨",music:"🎵",fren:"🇫🇷",span:"🇪🇸",hind:"🗣️",ger:"🇩🇪",sci:"🔬",pol:"🗳️",env:"🌱"};function L(t){t=String(t).toLowerCase();var e=Object.keys(q).find(function(o){return t.indexOf(o)>=0});return e?q[e]:"📚"}
 /* The first questions, in the same starry look as the sign-up: one easy question on each screen. */
 var a={step:0,p:{},subs:[],exams:{},mins:0,aim:""},KEEP="sf-setup-v3";
-var LIST=["name","board","state","other","class","subs","exams","time","block","remind"];
+var LIST=["name","board","state","other","class","subs","exams","time","block","focus","remind"];
 var BOARDS=[["CBSE","📘"],["ICSE","📗"],["State board","🏫"],["Cambridge","🎓"],["IB","🌍"],["College","🏛️"],["Other","✏️"]];
 function on(k){ // is this question needed?
   if(k==="state")return a.p.kind==="State board";
   if(k==="other")return a.p.kind==="College"||a.p.kind==="Other";
+  if(k==="focus")return!!a.fp||lockNeeds().length>0;
   if(k==="remind"||k==="block"&&!p())return k==="remind"?D()==="default":!1;
   return !0}
+/* Focus Lock's own switches (Android only). They are asked for here once, one by one; "Do this later" skips them. */
+function lockState(){try{var n=p();if(!n||!n.permState||window.SFiOS||!window.sfPermShow)return null;var s=JSON.parse(n.permState()||"null");return s&&"usage"in s?s:null}catch{return null}}
+function guardOff(){try{var n=p();return!!(n&&n.askGuard&&n.guardOn&&n.guardOn()===!1)}catch{return!1}}
+function lockNeeds(){var s=lockState();if(!s)return[];var o=[];s.usage||o.push("usage");s.overlay||o.push("overlay");s.battery===!1&&o.push("battery");s.media===!1&&o.push("media");guardOff()&&o.push("guard");return o}
+var LK={usage:["Usage access","To see which app is open. Nothing leaves your phone."],overlay:["Display over other apps","To cover a blocked app when you open it."],battery:["Keep it running","So your phone doesn’t switch it off."],media:["Pause blocked videos","So a video in a small window stops too. We never read your messages."],guard:["Uninstall protection","So you can’t delete StudyStarX in a weak moment."]};
+function lockBack(){if(document.hidden||a.k!=="focus"||!r("#sfOb2"))return;askQ(a.step)}
+document.addEventListener("visibilitychange",lockBack);window.addEventListener("focus",function(){setTimeout(lockBack,150)});
 function T(){
   if(r("#sfOb2"))return;var t=g()||{},e=t.profile||{},was=null;try{was=JSON.parse(sessionStorage.getItem(KEEP)||"null")}catch{}
   a=was||{step:0,p:{name:e.name||"",lang:e.lang||"English"},subs:(e.subjects||[]).slice(),exams:{},mins:0,aim:""};a.ph&&Object.keys(a.ph).forEach(function(k){a.ph[k].busy=0});
@@ -49,6 +57,8 @@ exams:function(){a.ph=a.ph||{};return ht("When are your exams?","Add the dates y
   return'<div class="xr x2'+(a.exams[s]||h1.L?" on":"")+'"><i>'+L(s)+"</i><b>"+l(s)+(h1.busy||h1.err||h1.L?"<small>"+(h1.busy?"Reading your photo…":h1.err?l(h1.err):h1.L.length+(h1.L.length===1?" topic":" topics")+(n?", "+n+(n===1?" chapter":" chapters"):""))+"</small>":"")+'</b><input type="date" data-ex="'+l(s)+'" min="'+w()+'" value="'+l(a.exams[s]||"")+'" aria-label="'+l(s)+' exam date"><label class="ph1">'+(h1.busy?'<span class="sb"></span>':h1.L?"✓":"📷")+'<input type="file" accept="image/*" multiple data-ph="'+i+'" aria-label="Photo of the '+l(s)+' chapters"></label></div>'}).join("")+btn("Next")+"</form>"},
 block:function(){var S1=a.block||[];return ht("What stops you from studying?","Tap all that do. Focus Lock can keep them away.")+'<form><div class="g2">'+NICHE.map(function(x){return tile("block",x[0],x[1],0,S1.indexOf(x[0])>=0)}).join("")+"</div>"+btn("Next")+"</form>"},
 time:function(){var here=TIMES.some(function(x){return x[0]===a.mins}),m=here?0:a.mins;return ht("How long can you study each day?","Tap one, or type your own time.")+'<div class="g3">'+TIMES.map(function(x){return tile("mins",x[0],x[1],x[2],a.mins===x[0])}).join("")+"</div>"+own("My own time")+'<form><div class="hm">'+fld("svH","Hours","0",m?Math.floor(m/60)||"":"",'type="text" inputmode="numeric" maxlength="2"')+"<b>hours</b>"+fld("svM","Minutes","0",m?m%60||"":"",'type="text" inputmode="numeric" maxlength="3"')+"<b>minutes</b></div>"+btn("Next")+"</form>"},
+focus:function(){var N1=lockNeeds(),k=N1[0],s=lockState()||{},all=a.fp||(a.fp=N1.slice());if(!k)return ht("Focus Lock is ready!","Blocked apps now stay closed while you study.")+'<div class="fkok" aria-hidden="true">✓</div>'+'<button type="button" class="go" data-fnext>Next</button>';
+  return ht("Turn on Focus Lock","It keeps other apps closed while you study.")+sfPermShow(k,k==="overlay"?(+s.sdk||0)>=30:k==="usage"&&(+s.sdk||99)<29)+'<div class="fkw"><b>'+LK[k][0]+"</b><span>"+LK[k][1]+'</span></div><button type="button" class="go" data-fk="'+k+'">'+(all.length>1?"Allow "+(all.length-N1.length+1)+" of "+all.length:"Allow")+'</button><button type="button" class="fkl" data-fnext>Do this later</button>'},
 remind:function(){return ht("Turn on your reminders","So you never miss a study day or an exam. You choose what you get later.")+'<div class="how"><div><span aria-hidden="true">⏰</span>“Five quick questions and today is a win”</div><div><span aria-hidden="true">📅</span>“Maths in 3 days. You’ve got this”</div></div><div class="er" id="svErr"></div><button type="button" class="go" data-ok>Turn on reminders</button>'}};
 /* reads the topics and the chapters under them from a photo of the syllabus */
 function pic(s,F){if(!s||!F.length)return;var me=a,h1=a.ph[s]=a.ph[s]||{};h1.busy=1;h1.err="";var show=function(){a===me&&a.k==="exams"&&askQ(a.step)};show();
@@ -80,6 +90,7 @@ var wait1=0;
 function tap(e){var b=e.target.closest("button");if(!b)return;var d=b.dataset;
   if("back"in d)return askQ(a.step-1);if("add"in d)return addSub();if(d.fix){r("#svAdd").value=d.fix;return addSub()}
   if("ok"in d){var end=function(){if(a.k==="remind"){a.k="";askQ(99)}};try{if(p()&&p().askNotify){p().askNotify();setTimeout(end,1200)}else Notification.requestPermission().then(end,end)}catch{end()}return}
+  if("fnext"in d)return askQ(a.step+1);if(d.fk){try{d.fk==="guard"?p().askGuard():p().openPerm(d.fk)}catch{}return}
   if(!d.k||wait1)return;var v=d.v;
   if(d.k==="sub"){var i=a.subs.findIndex(function(x){return same(x,v)});i>=0?a.subs.splice(i,1):a.subs.push(v);b.classList.toggle("on",i<0);b.setAttribute("aria-pressed",i<0);h("");return}
   if(d.k==="block"){a.block=a.block||[];var z9=/^Nothing/.test(v),x9=a.block.indexOf(v);if(z9)a.block=x9<0?[v]:[];else{a.block=a.block.filter(function(y){return!/^Nothing/.test(y)&&y!==v});x9<0&&a.block.push(v)}b.parentNode.querySelectorAll(".t").forEach(function(y){var o9=a.block.indexOf(y.dataset.v)>=0;y.classList.toggle("on",o9);y.setAttribute("aria-pressed",o9)});h("");return}

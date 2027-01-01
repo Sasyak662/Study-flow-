@@ -1,4 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#s-setup .body{align-content:center;text-align:center;color:#fff}#s-setup .prog{position:absolute;left:20px;right:20px;top:calc(18px + env(safe-area-inset-top))}#s-setup .prog i{height:6px;background:#ffffff40}#s-setup .prog i.on{background:#ffc83d}#pl{display:grid;gap:8px;justify-items:center}#pl h1{font-size:27px;line-height:1.12;margin:0}#pl p{max-width:320px;margin:0 0 12px;font-size:16.5px;line-height:1.4;color:#fff}#pl .warn{margin:10px 0 0;padding:12px 16px;border-radius:16px;background:#ffe3cf;color:#5a1f00}
+</style></head><body>
 <title>Focus Lock</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap">
@@ -579,7 +580,7 @@ html.ios [data-j=limits],html.ios [data-j=sched]{display:none}</style><div class
       <button class="core9" data-sheet="time"><span class="lbl">Ready for</span><b class="rt" id="bigT">45:00</b><span class="lbl2"><span id="subjN">Maths</span> ▾</span></button>
     </div>
     <button class="friends" data-j="run"><div class="fc"><i style="background:linear-gradient(135deg,#ffb36b,#ff6a3d)">R</i><i style="background:linear-gradient(135deg,#7fe3b5,#1fb57f)">K</i><i style="background:linear-gradient(135deg,#8fd0ff,#3d7bff)">A</i><i style="background:linear-gradient(135deg,#ffe08a,#e0a92e)">M</i></div><div class="ft"><b><span class="live"></span>Riya, Karthik and 36 others</b><span>are studying right now · tap to join</span></div></button>
-    <div class="foot f9f"><button class="go9" data-go="start"><span>Start focus</span><small><span id="appsSum">4 apps</span> will be blocked<span class="dot9"> · </span><span class="pill9"><svg class="i"><use href="#i-flame"/></svg>day 6</span></small></button></div>
+    <div class="foot f9f"><button class="go9" data-go="start"><span>Start focus</span><small><span id="appsSum">4 apps</span><span class="dot9"> · </span><span class="pill9"><svg class="i"><use href="#i-flame"/></svg>day 6</span></small></button></div>
     <span id="appsStack" hidden></span><i id="subjI" hidden></i><span id="sndN" hidden>Rain</span><span id="strictN" hidden>Off</span><div id="dur" hidden></div>
   </section>
 
@@ -587,9 +588,7 @@ html.ios [data-j=limits],html.ios [data-j=sched]{display:none}</style><div class
   <section class="scr setup" id="s-setup" hidden>
     <div class="body">
       <div class="prog" id="prog"><i></i><i></i><i></i><i class="p4"></i></div>
-      <div class="hero2"><span class="orb"><svg class="i"><use href="#i-lock"/></svg></span><div><h1 style="font-size:23px;margin:0">Set up Focus Lock</h1><span style="color:var(--mut);font-size:14px"><span id="permN">Three</span> switches. About a minute.</span></div></div>
-      <div id="pl" style="display:grid;gap:8px"></div>
-      <div style="display:flex;gap:10px;color:var(--mut);font-size:12.5px;line-height:1.5;margin:4px 2px"><svg class="i"><use href="#i-shield"/></svg><span>We only check which app is open. Nothing leaves your phone.</span></div>
+      <div id="pl"></div>
     </div>
     <div class="foot"><button class="btn" id="permGo">Turn on usage access</button></div>
   </section>
@@ -694,6 +693,9 @@ function subjects(){var s=(profile().subjects||[]).map(function(x){return typeof
 var ST=L('fl-st',{mins:45,subj:null,snd:'Rain',strict:false,float:true,homeb:false});
 if(!ST.subj||subjects().indexOf(ST.subj)<0)ST.subj=subjects()[0];
 function save(){S('fl-st',ST)}
+if(!IOS&&ST.homeb){ST.homeb=false;save()}
+/* 'Study videos only' needs the newer app, which can read the title of the video that is playing */
+var SVID=false;try{SVID=!IOS&&!!N&&!!N.setStudyVideos&&'media' in JSON.parse(N.permState()||'{}')}catch(e){}
 var HIST=L('fl-hist',[]);// [{d:'2026-12-09',m:45,s:'Maths',x:3}]
 function day(t){var d=new Date(t||Date.now());return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function fmt(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=function(n){return(n<10?'0':'')+n};return h?h+':'+p(m)+':'+p(x):p(m)+':'+p(x)}
@@ -718,7 +720,7 @@ if(!ST.study)ST.study=[];
 function studyOK(a){return ST.study.indexOf(a.pkg)>=0}
 function studyBlocks(){return apps().filter(function(a){return !essential(a)&&!studyOK(a)})}
 function blockedApps(){if(IOS)return Array.apply(null,Array(is().count||0)).map(function(){return{pkg:'ios',on:true}});return apps().filter(function(a){return a.on})}
-function appsSum(){if(ST.homeb){$('#appsSum').textContent='Everything but your study apps';return}var n=blockedApps().length;if(IOS&&is().cats){$('#appsSum').textContent='Your chosen apps';return}if(IOS&&!n){$('#appsSum').textContent='The apps you choose';return}$('#appsSum').textContent=n?n+(n===1?' app':' apps'):'No apps chosen'}
+function appsSum(){if(ST.homeb){$('#appsSum').textContent='All but your study apps blocked';return}var n=blockedApps().length;if(IOS&&is().cats){$('#appsSum').textContent='Your chosen apps will be blocked';return}if(IOS&&!n){$('#appsSum').textContent='Choose which apps to block';return}$('#appsSum').textContent=n?n+(n===1?' app':' apps')+' will be blocked':'Choose which apps to block'}
 /* ---- focus page ---- */
 function renderFocus(){var h=new Date().getHours();$('#hiT').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
  var nm=(profile().name||'').trim().split(/\s+/)[0];$('#s-focus h1').textContent=nm||'Ready to focus';
@@ -749,7 +751,7 @@ function wheel(){var h=Math.floor(ST.mins/60),m=ST.mins%60,col=function(id,n,v,l
 function wheelSet(){var a=document.getElementById('wH'),b=document.getElementById('wM');if(!a||!b)return;var h=Math.round(a.scrollTop/WH),m=Math.round(b.scrollTop/WH),t=h*60+m;
  if(t<5){t=5;b.scrollTo({top:5*WH,behavior:'smooth'})}if(t>480){t=480;b.scrollTo({top:0,behavior:'smooth'})}ST.mins=t;save();$('#bigT').textContent=fmt(ST.mins*60)}
 var SH={
- opts:function(){return '<h2>Focus settings</h2>'+[['strict','i-lock',GRAD[0],'Strict mode',IOS?'No pausing, ending early or deleting apps':'No pausing or ending early'],['float','i-bolt',GRAD[1],'Floating timer','Time left, on top of every app'],['homeb','i-school',GRAD[3],'Study apps only',IOS?'Every app is blocked except the ones you allow':'Every app is blocked except your study apps. Calls, messages, clock and payments still work.'],['guard','i-shield',GRAD[4],'Uninstall protection','StudyStarX can’t be removed during focus'+(isPlus()?'':' <span class="pl">PLUS</span>')]].filter(function(o){return !IOS||o[0]==='strict'||o[0]==='homeb'}).map(function(o){var on=o[0]==='guard'?!!(N&&N.guardOn&&N.guardOn()):ST[o[0]];return '<div class="opt"><span class="ic" style="background:linear-gradient(150deg,'+o[2]+')">'+ico(o[1])+'</span><div><b>'+o[3]+'</b><span>'+o[4]+'</span></div>'+tog(o[0],on)+'</div>'}).join('')+(IOS?'':'<button class="row8" data-rem><b>Reminders</b><span>Pause or choose ›</span></button><button class="row8" data-rep><b>Blocking not working right?</b><span>Send a report ›</span></button>')+'<div style="height:12px"></div><button class="btn" data-close>Done</button>'},
+ opts:function(){return '<h2>Focus settings</h2>'+[['strict','i-lock',GRAD[0],'Strict mode',IOS?'No pausing, ending early or deleting apps':'No pausing or ending early'],['float','i-bolt',GRAD[1],'Floating timer','Time left, on top of every app'],IOS?['homeb','i-school',GRAD[3],'Study apps only','Every app is blocked except the ones you allow']:['svid','i-film',GRAD[3],'Study videos only','Lesson videos play. Other videos stay blocked. Calls, clock and payments still work.'],['guard','i-shield',GRAD[4],'Uninstall protection','StudyStarX can’t be removed during focus']].filter(function(o){return IOS?o[0]==='strict'||o[0]==='homeb':o[0]!=='svid'||SVID}).map(function(o){var on=o[0]==='guard'?!!(N&&N.guardOn&&N.guardOn()):ST[o[0]];return '<div class="opt"><span class="ic" style="background:linear-gradient(150deg,'+o[2]+')">'+ico(o[1])+'</span><div><b>'+o[3]+'</b><span>'+o[4]+'</span></div>'+tog(o[0],on)+'</div>'}).join('')+(IOS?'':'<button class="row8" data-rem><b>Reminders</b><span>Pause or choose ›</span></button><button class="row8" data-rep><b>Blocking not working right?</b><span>Send a report ›</span></button>')+'<div style="height:12px"></div><button class="btn" data-close>Done</button>'},
  apps:function(){var a=apps();return '<h2>Blocked apps</h2><p style="color:var(--mut);font-size:13px;margin:0 0 6px">'+(a.some(function(x){return x.mins})?'Sorted by how much you used them this week.':'Choose the apps that distract you.')+'</p>'+a.map(function(x,i){return '<div class="sd">'+tile(x.label,x.pkg)+'<div style="min-width:0"><b style="font-size:14.5px;font-weight:600">'+esc(x.label)+'</b><span style="display:block;color:var(--mut);font-size:12.5px">'+(x.mins?hm(x.mins)+' this week':'&nbsp;')+'</span></div><div class="seg"><button class="r'+(x.on?' on':'')+'" data-ap="'+i+'" data-v="b">Block</button><button class="'+(x.on?'':'on')+'" data-ap="'+i+'" data-v="a">Allow</button></div></div>'}).join('')+'<div style="height:12px"></div><button class="btn" data-close>Done</button>'},
  study:function(){var a=apps().filter(function(x){return !essential(x)}).slice().sort(function(x,y){return (studyOK(y)?1:0)-(studyOK(x)?1:0)||(x.label>y.label?1:-1)});return '<h2>Study apps</h2><p style="color:var(--mut);font-size:13px;margin:0 0 6px">These stay open during focus. Every other app is blocked. Calls, messages, clock and payment apps always work.</p>'+a.map(function(x){var ok=studyOK(x);return '<div class="sd">'+tile(x.label,x.pkg)+'<div style="min-width:0"><b style="font-size:14.5px;font-weight:600">'+esc(x.label)+'</b></div><div class="seg"><button class="'+(ok?'on':'')+'" data-sa="'+esc(x.pkg)+'" data-v="a">Allow</button><button class="r'+(ok?'':' on')+'" data-sa="'+esc(x.pkg)+'" data-v="b">Block</button></div></div>'}).join('')+'<div style="height:12px"></div><button class="btn" data-close>Done</button>'},
  sound:function(){return '<h2>Focus sounds</h2><div class="snd">'+[['Rain','i-rain'],['Lofi','i-music'],['Ocean','i-wave'],['White noise','i-wave'],['Library','i-school'],['Off','i-x']].map(function(s){return '<button data-snd="'+s[0]+'" class="'+(ST.snd===s[0]?'on':'')+'">'+ico(s[1])+s[0]+'</button>'}).join('')+'</div><div style="height:8px"></div><button class="btn" data-close>Done</button>'},
@@ -796,11 +798,16 @@ var PERM=[['usage','Usage access','Lets StudyStarX see which app is open'],['ove
 function perms(){return N&&N.permState?J(N.permState(),{}):{}}
 /* build 56+: 'Pause blocked videos' switch, so a blocked app's video in a pop-up window gets paused (the window itself still moves, resizes and closes) */
 try{if('media' in perms())PERM.push(['media','Pause blocked videos','If a blocked app is open in a pop-up window, its video stays paused. StudyStarX never reads your notifications.'])}catch(e){}
-if(IOS){PERM=[['screen','Screen Time','Lets StudyStarX block the apps you choose']];$('#permN').parentNode.textContent='One switch. A few seconds.';$$('#s-setup .i').forEach(function(x){var u=x.querySelector('use');if(u&&u.getAttribute('href')==='#i-shield')x.nextElementSibling.textContent='StudyStarX can’t see which apps you choose or what you do in them.'})}
+if(IOS){PERM=[['screen','Screen Time','Lets StudyStarX block the apps you choose']];PERM[0][2]='Lets StudyStarX block the apps you choose. It can’t see what you do in them.'}
 function nextPerm(){var p=perms();for(var i=0;i<PERM.length;i++)if(!p[PERM[i][0]]&&!(PERM[i][0]==='media'&&(missed.media||0)>=3))return PERM[i];return null}
 var missed={},asked=null;
-function renderPerm(){var p=perms(),n=nextPerm();$('#pl').innerHTML=PERM.map(function(x,i){var d=p[x[0]],now=n&&n[0]===x[0],w=missed[x[0]]&&!d;return '<div class="pi'+(d?' done':'')+(now?' now':'')+'"><span class="st">'+(d?ico('i-check'):(i+1))+'</span><div><b>'+x[1]+'</b><span'+(w?' class="warn"':'')+'>'+(w?((x[0]==='acc'||x[0]==='media')?'Still off. If it said “Restricted setting”: tap below, then ⋮ (top right) → Allow restricted settings, then try again.':'Still off. Tap below and we’ll show you again.'):d?'On':x[2])+'</span></div></div>'}).join('');
- $$('#prog i').forEach(function(x,i){if(!PERM[i]){x.style.display='none';return}x.classList.toggle('on',!!p[PERM[i][0]])});var pn=$('#permN');if(pn)pn.textContent=PERM.length===4?'Four':'Three';$('#permGo').textContent=n?(IOS?'Allow Screen Time':'Turn on '+n[1].toLowerCase()):'Start focus'}
+var SHOWN='';
+function renderPerm(){var p=perms(),n=nextPerm(),done=PERM.filter(function(x){return p[x[0]]}).length;
+ if(n){var k=n[0],w=missed[k],sdk=+p.sdk||99,show=k==='screen'?'battery':k,key=k+'|'+(w||0);
+  if(key!==SHOWN){SHOWN=key;var P=null;try{P=window.sfPermShow||parent.sfPermShow;if(P&&!window.sfPermShow&&!$('#pvcss')){var c=document.createElement('style');c.id='pvcss';c.textContent=parent.sfPermCss;document.head.appendChild(c)}}catch(e){}
+   $('#pl').innerHTML='<h1>'+n[1]+'</h1><p>'+n[2]+(k==='usage'?'. Nothing leaves your phone.':/[.]$/.test(n[2])?'':'.')+'</p>'+(P?P(show,k==='overlay'?sdk>=30:k==='usage'&&sdk<29):'')+(w?'<p class="warn">'+((k==='acc'||k==='media')?'Still off. If it said “Restricted setting”: tap below, then ⋮ (top right), then Allow restricted settings, and try again.':'It’s still off. Tap below to try again.')+'</p>':'')}}
+ else SHOWN='';
+ $$('#prog i').forEach(function(x,i){if(!PERM[i]){x.style.display='none';return}x.classList.toggle('on',i<done)});$('#permGo').textContent=n?(IOS?'Allow Screen Time':'Allow'):'Start focus'}
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;APPS=null;if(!$('#s-setup').hidden){if(asked){var p=perms();if(!p[asked])missed[asked]=(missed[asked]||0)+1;else toast(PERM.filter(function(x){return x[0]===asked})[0][1]+' is on');asked=null}renderPerm();if(!nextPerm()){show('focus');toast('All set. Start your first session.')}}else if(!$('#s-limits').hidden)renderLims();syncRun()});
 /* ---- session ---- */
 var timer=null,info=null,startBlocks=0;
@@ -820,9 +827,10 @@ function start(){var n=nextPerm();if(N&&n){show('setup');renderPerm();return}
  if(!bl.length&&!ST.homeb){sheet(SH.apps());toast('Choose at least one app to block');return}
  var names=ST.homeb?studyBlocks().map(function(a){return a.pkg}):bl.map(function(a){return a.pkg});
  if(ST.strict&&!start.ok){ask('Start strict mode?','You won’t be able to pause or end this session for '+ST.mins+' minutes.','Start focus',function(){start.ok=1;start();start.ok=0});return}
- /* Plus: get uninstall protection ready before the first session. Asked once; it stays in Focus settings */
- if(!IOS&&isPlus()&&N.askGuard&&N.guardOn&&!N.guardOn()&&!L('fl-gask',0)){S('fl-gask',1);sheet('<h2>Get uninstall protection ready?</h2><p style="color:var(--mut);font-size:14.5px;line-height:1.5;margin:4px 0 14px">So you can’t delete StudyStarX in a weak moment while you focus. Android asks you to allow it. You can switch it off later in Focus settings.</p><button class="btn blue" data-gon>Turn it on</button><button class="btn ghost" data-gno>Not now, start focus</button>');return}
+ /* get uninstall protection ready before the first session. Asked once; it stays in Focus settings */
+ if(!IOS&&N.askGuard&&N.guardOn&&!N.guardOn()&&!L('fl-gask',0)){S('fl-gask',1);sheet('<h2>Get uninstall protection ready?</h2><p style="color:var(--mut);font-size:14.5px;line-height:1.5;margin:4px 0 14px">So you can’t delete StudyStarX in a weak moment while you focus. Android asks you to allow it. You can switch it off later in Focus settings.</p><button class="btn blue" data-gon>Turn it on</button><button class="btn ghost" data-gno>Not now, start focus</button>');return}
  N.startBlockNames(ST.mins,JSON.stringify(names),!!ST.strict);
+ if(SVID&&ST.svid)try{N.setStudyVideos(true);var D1=L('studyflow-data',{})||{},X1=D1.exCh||{},A1=((D1.profile||{}).subjects||[]).slice();Object.keys(X1).forEach(function(k){A1=A1.concat((X1[k]&&X1[k].list)||[])});N.setStudyWords&&N.setStudyWords(A1.join('\n'))}catch(e){}
  S('fl-run',{mins:ST.mins,subj:ST.subj,snd:ST.snd,start:Date.now(),end:Date.now()+ST.mins*60e3,b0:perms().blocks||0});
  if(signedIn())api('/api/league',{action:'focus',mins:ST.mins,subj:ST.subj});
  try{if(N.askGuard&&ST.guard&&!N.guardOn())N.askGuard()}catch(e){}
@@ -883,7 +891,8 @@ document.addEventListener('click',function(e){var t=e.target,b;
  if((b=t.closest('[data-t]'))){var k=b.dataset.t;
   if(k==='scAll'){b.classList.toggle('on');return}
   if(/^sc\d+$/.test(k)){var a3=scheds(),i3=+k.slice(2);a3[i3].off=!a3[i3].off;setScheds(a3);b.classList.toggle('on',!a3[i3].off);return}
-  if(k==='guard'){if(!isPlus()){needPlus('Uninstall protection');return}if(N&&N.guardOn&&N.guardOn()){N.removeGuard&&N.removeGuard()}else N&&N.askGuard&&N.askGuard();closeSheet();return}
+  if(k==='svid'){var nv=!ST.svid;if(nv&&!perms().media){ST.svid=true;save();N.setStudyVideos(true);closeSheet();N.openPerm('media');return}ST.svid=nv;save();N.setStudyVideos(nv);b.classList.toggle('on',nv);b.setAttribute('aria-checked',nv);return}
+  if(k==='guard'){if(N&&N.guardOn&&N.guardOn()){N.removeGuard&&N.removeGuard()}else N&&N.askGuard&&N.askGuard();closeSheet();return}
   ST[k]=!ST[k];save();if(k==='float'&&N&&N.setPill)N.setPill(!!ST.float);b.classList.toggle('on',!!ST[k]);b.setAttribute('aria-checked',!!ST[k]);if(k==='homeb'){appsSum();if(ST.homeb)setTimeout(function(){IOS?post({a:'pick',k:'study'}):sheet(SH.study())},250)}return}
  if(t.closest('.add')){if(t.closest('#s-limits')){sheet(SH.limit());return}if(!isPlus()){needPlus('Focus Lock schedules');return}sheet(SH.sched(null));return}
  if(t.closest('[data-go=start]')||t.closest('#permGo')&&!nextPerm()){start();return}

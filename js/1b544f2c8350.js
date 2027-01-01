@@ -40,19 +40,19 @@
   }
   function av(n, c) { return '<span class="l2a" style="--c:' + c + '">' + esc(String(n || '?').charAt(0).toUpperCase()) + '</span>'; }
   function page() {
-    var EARN = [['🐉', 'StudyQuest'], ['🗂️', 'Flashcards'], ['✅', 'Finish a chapter']].concat(window.SFNative ? [['🔒', 'Focus Lock']] : [], [['⏱️', '5-minute study']]);
-    var earn = '<section class="l2c"><h2>How to win points</h2><div class="l2e">' + EARN.map(function (x) { return '<span><i>' + x[0] + '</i>' + x[1] + '</span>'; }).join('') + '</div><p>1 coin is 1 point, up to 600 a day.</p></section>';
+    var EARN = ['StudyQuest', 'Flashcards', 'Finish a chapter'].concat(window.SFNative ? ['Focus Lock'] : [], ['5-minute study']);
+    var earn = '<section class="l3e"><h2>How to win points</h2><div class="l2e">' + EARN.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div><p>1 coin is 1 point, up to 600 a day.</p></section>';
     if (!signedIn()) return '<div class="l2"><section class="l2h"><h1>Who studied the most this week?</h1><p>Play with your friends. A new race starts every Monday.</p><button type="button" class="l2y" data-lg="signin">Sign in to play</button></section>' + earn + '</div>';
     if (!B) return '<div class="l2"><section class="l2h"><h1>Weekly league</h1>' + (err ? '<p>' + esc(err) + '</p><button type="button" class="l2y" data-lg="reload">Try again</button>' : '<p>Loading your league…</p>') + '</section></div>';
-    var R = B.rows, k = myRank(), me = R[k - 1] || { pts: 0, name: name() }, up = R[k - 2], C = ['#ffc83d', '#5cc8ff', '#ff9a5c'];
-    var pod = [1, 0, 2].map(function (i) {
-      var r = R[i];
-      return '<div class="l2p p' + (i + 1) + '">' + (r ? (i === 0 && r.pts > 0 ? '<em aria-hidden="true">👑</em>' : '') + av(r.name, C[i]) + '<b>' + (r.me ? 'You' : esc(r.name)) + '</b>' : '<button type="button" class="l2i" data-lg="copy" aria-label="Invite a friend">+</button><b>Invite</b>') + '<div><strong>' + (i + 1) + '</strong>' + (r ? '<small>' + r.pts + (r.pts === 1 ? ' point' : ' points') + '</small>' : '') + '</div></div>';
+    var R = B.rows, k = myRank(), me = R[k - 1] || { pts: 0, name: name() }, up = R[k - 2], C = ['#ffc83d', '#5cc8ff', '#ff9a5c', '#7fe39a', '#ff8fa3', '#c9d8ff'];
+    var top = Math.max(50, R[0] ? R[0].pts * 1.12 : 0);
+    var lanes = R.map(function (r, i) {
+      return '<li class="' + (r.me ? 'me' : '') + '"><p><b>' + (r.me ? 'You' : esc(r.name)) + '</b><span>' + r.pts + (r.pts === 1 ? ' point' : ' points') + '</span>' + (r.code ? '<button type="button" class="l3x" data-lg="rm" data-c="' + esc(r.code) + '" data-n="' + esc(r.name) + '" aria-label="Remove ' + esc(r.name) + '">✕</button>' : '') + '</p><div class="l3t"><u style="--at:' + (Math.min(1, r.pts / top)).toFixed(3) + ';--c:' + C[i % 6] + '">' + av(r.me ? me.name || name() || 'Y' : r.name, C[i % 6]) + '</u></div></li>';
     }).join('');
-    var line = R.length < 2 ? 'Invite a friend and race them to the top.' : k === 1 ? 'You’re in first place. Keep going!' : (up.pts - me.pts + 1) + ' more points to pass ' + esc(up.name) + '.';
-    var out = '<div class="l2"><section class="l2h"><div class="l2t"><h1>' + (R.length > 1 ? 'You’re number ' + k : 'Weekly league') + '</h1><span>' + left() + '</span></div><p>' + line + '</p><div class="l2o">' + pod + '</div></section>';
-    if (R.length > 1) out += '<section class="l2c"><h2>Everyone</h2><ol>' + R.map(function (r, i) { return '<li class="' + (r.me ? 'me' : '') + '"><strong>' + (i + 1) + '</strong>' + av(r.name, C[i] || '#c9d8ff') + '<b>' + esc(r.name) + (r.me ? ' (you)' : '') + '</b><span>' + r.pts + '</span>' + (r.code ? '<button type="button" class="l2x" data-lg="rm" data-c="' + esc(r.code) + '" data-n="' + esc(r.name) + '" aria-label="Remove ' + esc(r.name) + '">✕</button>' : '') + '</li>'; }).join('') + '</ol></section>';
-    out += '<section class="l2c l2f"><h2>Play with friends</h2><p>Your code</p><div class="l2k">' + esc(B.code) + '</div><button type="button" class="l2y" data-lg="copy">Share my code</button><form data-lg="add"><input maxlength="6" placeholder="Friend’s code" aria-label="Friend’s code" autocomplete="off" autocapitalize="characters"><button type="submit"' + (busy ? ' disabled' : '') + '>Add</button></form>' + (msg ? '<p class="l2m" role="status">' + esc(msg) + '</p>' : '') + '</section>';
+    for (var e = R.length; e < 3; e++) lanes += '<li class="no"><button type="button" data-lg="copy"><i>+</i>Invite a friend</button></li>';
+    var line = R.length < 2 ? 'Invite a friend and race them. Study to move ahead.' : k === 1 ? 'You’re in front. Keep going!' : (up.pts - me.pts + 1) + ' more points to pass ' + esc(up.name) + '.';
+    var out = '<div class="l2"><section class="l2h l3"><div class="l2t"><h1>' + (R.length > 1 ? 'You’re number ' + k : 'This week’s race') + '</h1><span>' + left() + '</span></div><p>' + line + '</p><ol>' + lanes + '</ol><button type="button" class="l2y" data-lg="copy">Invite friends</button></section>';
+    out += '<section class="l3j"><h2>Got a friend’s code?</h2><form data-lg="add"><input maxlength="6" placeholder="6 letters" aria-label="Friend’s code" autocomplete="off" autocapitalize="characters"><button type="submit"' + (busy ? ' disabled' : '') + '>Add</button></form>' + (msg ? '<p class="l2m" role="status">' + esc(msg) + '</p>' : '') + '</section>';
     if (B.lastWinner) out += '<section class="l2c l2w"><i>👑</i><div><h2>' + (B.lastWinner.me ? 'You' : esc(B.lastWinner.name)) + ' won last week</h2><p>' + B.lastWinner.pts + ' points</p></div></section>';
     return out + earn + '</div>';
   }
@@ -69,13 +69,30 @@
     }
 
   }
+  /* Invite sheet: works everywhere, also where the phone's own share menu does not open */
+  function words() { return 'Join my study race on StudyStarX! My friend code is ' + (B && B.code) + '. https://studystarx.app'; }
+  function copy(t) {
+    function old() { var i = document.createElement('textarea'); i.value = t; i.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); } catch (er) {} i.remove(); }
+    try { return navigator.clipboard.writeText(t).catch(old); } catch (er) { old(); return Promise.resolve(); }
+  }
+  function shut() { var s = document.getElementById('l3S'); if (s) s.remove(); }
+  function invite() {
+    if (!B || !B.code) return; shut();
+    var s = document.createElement('div'); s.id = 'l3S'; s.setAttribute('data-lg', 'ixx'); s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', 'Invite friends');
+    s.innerHTML = '<div class="l3s" data-lg="in"><h2>Invite friends</h2><p>They type this code in Weekly league.</p><strong>' + esc(B.code) + '</strong><a href="https://wa.me/?text=' + encodeURIComponent(words()) + '" target="_blank" rel="noopener">Send on WhatsApp</a><div><button type="button" data-lg="icopy">Copy</button>' + (navigator.share ? '<button type="button" data-lg="imore">More apps</button>' : '') + '</div><button type="button" class="l3c" data-lg="ixx">Close</button></div>';
+    document.body.appendChild(s); try { s.querySelector('a').focus({ preventScroll: true }); } catch (er) {}
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-lg]'); if (!b || b.tagName === 'FORM') return;
     var a = b.dataset.lg;
     if (a === 'open') { try { go('league'); } catch (er) {} }
     else if (a === 'signin') { try { window.sfOpenLogin ? sfOpenLogin() : go('settings'); } catch (er) {} }
     else if (a === 'reload') load(true);
-    else if (a === 'copy') { var code = B && B.code; if (!code) return; var t = 'Join my StudyStarX league! My friend code is ' + code; if (navigator.share) return navigator.share({ text: t }).catch(function () {}); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { msg = ''; try { sfNotify('Copied. Send it to your friends.'); } catch (er) {} }).catch(function () { window.sfAskText('Copy this and send it to your friends', t, { title: 'Your friend code', readonly: true, ok: 'Done', cancel: null }); }); }
+    else if (a === 'copy') invite();
+    else if (a === 'ixx' || b.id === 'l3S') shut();
+    else if (a === 'icopy') { var c2 = b; copy(words()).then(function () { c2.textContent = 'Copied'; setTimeout(function () { c2.textContent = 'Copy'; }, 1800); }); }
+    else if (a === 'imore') { try { navigator.share({ text: words() }).catch(function () {}); } catch (er) {} }
     else if (a === 'rm') { window.sfAsk('Remove ' + b.dataset.n + ' from your league? You’ll also leave theirs.', { title: 'Remove friend?', ok: 'Yes, remove', danger: true }).then(function (ok) { if (!ok) return; api({ action: 'remove', code: b.dataset.c }).then(function (x) { if (x.ok) B = x.j; draw(); }); }); }
   });
   document.addEventListener('submit', function (e) {
