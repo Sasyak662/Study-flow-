@@ -1,0 +1,33 @@
+restarting adbd as root
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1389 ms
+PASS own page when there is no internet
+PASS no browser error page on top
+PASS opens by itself when the internet is back
+page text: text="StudyStarX — Study Coach" text="Open menu" text="Open cart" text="S" text="Friday, January 1" text="Good morning, there" text="2 tasks left for today" text="&#127183; Study now: Learn 4 new flashcards About 2 min · 4 not studied yet →" 
+app 3367 web part 3406 
+PASS app stays open when the web part is closed (3367 3367)
+PASS app is on the screen
+page text: text="StudyStarX — Study Coach" text="Open menu" text="Open cart" text="S" text="Friday, January 1" text="Good morning, there" text="2 tasks left for today" text="&#127183; Study now: Learn 4 new flashcards About 2 min · 4 not studied yet →" 
+PASS studystarx.app quiz links belong to the app
+PASS study-flow-app-ecru.vercel.app quiz links belong to the app
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 450 ms
+Result: Bundle[{}]
+density 160
+    mResumedActivity: ActivityRecord{9ea4992 u0 com.android.camera2/com.android.camera.CaptureActivity t10}
+PASS Take a photo opens the camera
+camera result: GOT 1 cam_1798781999636.jpg 71754
+PASS photo arrives in the page
+      intent={flg=0x10000000 cmp=app.studyflow.android/.MainActivity}
+      intent={act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10010000 pkg=com.google.android.apps.nexuslauncher cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity}
+files seen: p1.png p2.png p3.png 
+many result: 
+FAIL several photos at once
+crashes 0
