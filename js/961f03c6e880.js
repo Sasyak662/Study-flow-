@@ -4,7 +4,7 @@
 (function(){
   if (window.sfVoice) return; var A = null;
   function who(){ try { return localStorage.getItem('sx-voice') === 'boy' ? 'boy' : 'girl'; } catch (e) { return 'girl'; } }
-  window.sfVoice = function(t, clip, vol){ sfVoice.stop(); A = new Audio(clip ? '/say-' + clip + '-' + who() + '.mp3' : '/api/voice?v=' + who() + '&t=' + encodeURIComponent(String(t).slice(0, 420))); A.volume = vol || 1; return A.play(); };
+  window.sfVoice = function(t, clip, vol){ sfVoice.stop(); A = new Audio(clip ? 'say-' + clip + '-' + who() + '.mp3' : '/api/voice?v=' + who() + '&t=' + encodeURIComponent(String(t).slice(0, 420))); A.volume = vol || 1; return A.play(); };
   window.sfVoice.stop = function(){ try { A && A.pause(); } catch (e) {} A = null; };
 })();
 (function(){
