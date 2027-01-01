@@ -1,5 +1,5 @@
 // StudyStarX read-aloud voice: Supertonic 3 (Supertone, OpenRAIL-M) run here with sherpa-onnx (Apache-2.0).
-// GET /api/voice?v=girl|boy&t=<text>  ->  audio/wav. Same text = same audio, so the CDN caches it.
+// GET /api/voice?t=<text>  ->  audio/wav. Same text = same audio, so the CDN caches it.
 const path = require('path');
 let tts = null;
 function engine() {
@@ -50,7 +50,7 @@ module.exports = async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x');
     let text = String(u.searchParams.get('t') || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 420);
-    const sid = u.searchParams.get('v') === 'boy' ? 6 : 1;
+    const sid = 1; // the girl voice, the only one
     if (!text) { res.statusCode = 400; res.setHeader('Content-Type', 'application/json'); return res.end('{"error":"no text"}'); }
     if (await tooMany(req)) { res.statusCode = 429; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); return res.end('{"error":"The voice is resting. Your device’s own voice will read instead."}'); }
     const a = engine().generate({ text, sid, speed: 1, generationConfig: { sid, speed: 1, numSteps: Math.max(3, Math.min(8, Number(u.searchParams.get('s')) || 8)), extra: { lang: 'en' } } });
