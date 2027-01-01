@@ -1,0 +1,31 @@
+restarting adbd as root
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1699 ms
+PASS own page when there is no internet
+PASS no browser error page on top
+PASS opens by itself when the internet is back
+page text: text="StudyStarX — Study Coach" text="Open menu" text="Open cart" text="S" text="Friday, January 1" text="Good morning, there" text="2 tasks left for today" text="&#127183; Study now: Learn 4 new flashcards About 2 min · 4 not studied yet →" 
+app 4012 web part 3031 4081 4789 5070 
+PASS app stays open when the web part is closed (4012 4012)
+PASS app is on the screen
+page text: text="StudyStarX — Study Coach" text="Open menu" text="Open cart" text="S" text="Friday, January 1" text="Good morning, there" text="2 tasks left for today" text="&#127183; Study now: Learn 4 new flashcards About 2 min · 4 not studied yet →" 
+PASS studystarx.app quiz links belong to the app
+PASS study-flow-app-ecru.vercel.app quiz links belong to the app
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 826 ms
+Result: Bundle[{}]
+density 160
+    topResumedActivity=ActivityRecord{800be18 u0 com.android.camera2/com.android.camera.CaptureActivity t9}
+PASS Take a photo opens the camera
+camera result: 
+FAIL photo arrives in the page
+files seen: p1.png p2.png p3.png 
+many result: 
+FAIL several photos at once
+crashes 0
