@@ -20,7 +20,7 @@ final class ShieldUi {
     final TextView timer;
 
     private final Context c;
-    private final boolean small;
+    private final boolean shortPhone;
     private int dp(float v) { return (int) (v * c.getResources().getDisplayMetrics().density); }
     private GradientDrawable round(int color, float r) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(r)); return g; }
     private TextView text(String s, int color, float size, boolean bold) {
@@ -35,7 +35,7 @@ final class ShieldUi {
         try { android.content.pm.PackageManager pm = c.getPackageManager(); app = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); icon = pm.getApplicationIcon(pkg); } catch (Exception ignored) {}
         int W = c.getResources().getDisplayMetrics().widthPixels;
         // short phones: less empty space, so everything and the button fit
-        small = c.getResources().getDisplayMetrics().heightPixels < dp(740);
+        shortPhone = c.getResources().getDisplayMetrics().heightPixels < dp(740);
         // swiping up anywhere on the lower part of the screen also leaves, like closing an app, even when the swipe starts on a button
         root = new LinearLayout(c) {
             private float y0 = -1; private boolean gone = false;
@@ -49,7 +49,7 @@ final class ShieldUi {
         };
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(20), dp(small ? 34 : 64), dp(20), dp(small ? 24 : 34));
+        root.setPadding(dp(20), dp(shortPhone ? 34 : 64), dp(20), dp(shortPhone ? 24 : 34));
         root.setBackgroundColor(0xFF090C16);
         root.setClickable(true);
         // the button below always keeps its place: with very big letters only this part scrolls
@@ -65,10 +65,10 @@ final class ShieldUi {
         TextView no = text("⊘", 0xFFFFFFFF, 16f, true);
         GradientDrawable lb = new GradientDrawable(); lb.setShape(GradientDrawable.OVAL); lb.setColor(0xFFFF9F43); lb.setStroke(dp(3), 0xFF090C16); no.setBackground(lb);
         badgeWrap.addView(no, new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.END | Gravity.BOTTOM));
-        LinearLayout.LayoutParams bwp = new LinearLayout.LayoutParams(dp(76), dp(76)); bwp.topMargin = dp(small ? 18 : 52); bwp.bottomMargin = dp(small ? 14 : 22);
+        LinearLayout.LayoutParams bwp = new LinearLayout.LayoutParams(dp(76), dp(76)); bwp.topMargin = dp(shortPhone ? 18 : 52); bwp.bottomMargin = dp(shortPhone ? 14 : 22);
         top.addView(badgeWrap, bwp);
         top.addView(text(app + " is blocked\nduring focus", 0xFFFFFFFF, 27f, true));
-        timer = text("", 0xFF8E99BD, 14f, false); timer.setPadding(0, dp(8), 0, dp(small ? 14 : 24)); top.addView(timer);
+        timer = text("", 0xFF8E99BD, 14f, false); timer.setPadding(0, dp(8), 0, dp(shortPhone ? 14 : 24)); top.addView(timer);
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL); card.setPadding(0, dp(16), 0, dp(18)); card.setBackground(round(0xFF131A2E, 24));
         HorizontalScrollView hs = new HorizontalScrollView(c); hs.setHorizontalScrollBarEnabled(false); hs.setClipToPadding(false); hs.setPadding(dp(16), 0, dp(6), 0);
@@ -101,7 +101,7 @@ final class ShieldUi {
         TextView b = text(title, 0xFFFFFFFF, 16f, true); b.setGravity(Gravity.START);
         t.addView(b, new LinearLayout.LayoutParams(-1, -2));
         t.setOnClickListener(v -> a.open(page));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, dp(small ? 112 : 140)); lp.setMargins(0, 0, dp(10), 0); t.setLayoutParams(lp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, dp(shortPhone ? 112 : 140)); lp.setMargins(0, 0, dp(10), 0); t.setLayoutParams(lp);
         return t;
     }
 
