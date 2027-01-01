@@ -37,15 +37,22 @@ final class ShieldUi {
         // short phones: less empty space, so everything and the button fit
         shortPhone = c.getResources().getDisplayMetrics().heightPixels < dp(740);
         // swiping up anywhere on the lower part of the screen also leaves, like closing an app, even when the swipe starts on a button
+        final android.widget.ScrollView sc = new android.widget.ScrollView(c);
         root = new LinearLayout(c) {
             private float y0 = -1; private boolean gone = false;
             private boolean up(android.view.MotionEvent e) {
-                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { y0 = e.getY() > getHeight() * .5f && e.getY() < getHeight() - dp(40) ? e.getY() : -1; /* the bottom edge belongs to the phone's own swipe */ gone = false; }
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { y0 = !sc.canScrollVertically(1) && e.getY() > getHeight() * .5f && e.getY() < getHeight() - dp(40) ? e.getY() : -1; /* the bottom edge belongs to the phone's own swipe */ gone = false; }
                 else if (!gone && y0 >= 0 && y0 - e.getY() > dp(90)) { gone = true; y0 = -1; a.stay(); }
                 return gone;
             }
-            @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) { return up(e); }
-            @Override public boolean onTouchEvent(android.view.MotionEvent e) { up(e); return true; }
+            // looked at before the buttons and the scrolling part get the touch, so neither can swallow the swipe
+            @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+                boolean was = gone;
+                if (!up(e)) return super.dispatchTouchEvent(e);
+                if (!was) { android.view.MotionEvent x = android.view.MotionEvent.obtain(e); x.setAction(android.view.MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(x); x.recycle(); }
+                return true;
+            }
+            @Override public boolean onTouchEvent(android.view.MotionEvent e) { return true; }
         };
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -53,7 +60,7 @@ final class ShieldUi {
         root.setBackgroundColor(0xFF090C16);
         root.setClickable(true);
         // the button below always keeps its place: with very big letters only this part scrolls
-        android.widget.ScrollView sc = new android.widget.ScrollView(c); sc.setVerticalScrollBarEnabled(false); sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sc.setVerticalScrollBarEnabled(false); sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout top = new LinearLayout(c); top.setOrientation(LinearLayout.VERTICAL); top.setGravity(Gravity.CENTER_HORIZONTAL);
         sc.addView(top, new FrameLayout.LayoutParams(-1, -2)); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1f); sp.bottomMargin = dp(12); root.addView(sc, sp);
         top.addView(text("★ StudyStarX", 0xFFC4CBE3, 15f, true));
