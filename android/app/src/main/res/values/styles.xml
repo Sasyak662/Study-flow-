@@ -8,7 +8,7 @@
         <item name="android:windowBackground">@color/launch_bg</item>
     </style>
     <style name="BlockedTheme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#14513F</item>
+        <item name="android:statusBarColor">#150F45</item>
         <item name="android:windowBackground">@drawable/blocked_bg</item>
     </style>
     <style name="GuideTheme" parent="android:Theme.Material.NoActionBar">
