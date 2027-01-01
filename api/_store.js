@@ -102,9 +102,12 @@ async function cmd(...args) {
 const LIFETIME = new Set(['58e0f93855fc063f8d5d16a7887f9ea9aba7180bb5413ffb2ac8ba78fae1d9f3']);
 const FOREVER = 4102444800000; // 1 Jan 2100
 const isLifetime = email => LIFETIME.has(crypto.createHash('sha256').update(String(email || '').trim().toLowerCase()).digest('hex'));
+// Free Plus (and nothing else) for the app store checkers' test account. Never add it to LIFETIME: that also opens the owner's pages and backups.
+const CHECKER = new Set(['c9444dada46d0ee9e0e429a464d578952619e5b07f60ebcffa5fc4810dcb4416']);
+const isChecker = email => CHECKER.has(crypto.createHash('sha256').update(String(email || '').trim().toLowerCase()).digest('hex'));
 async function getJSON(key) {
   const v = await cmd('GET', key); const o = v ? JSON.parse(v) : null;
-  if (o && typeof o === 'object' && typeof key === 'string' && key.startsWith('sf:user:') && isLifetime(key.slice(8))) o.plusUntil = Math.max(+o.plusUntil || 0, FOREVER);
+  if (o && typeof o === 'object' && typeof key === 'string' && key.startsWith('sf:user:') && (isLifetime(key.slice(8)) || isChecker(key.slice(8)))) o.plusUntil = Math.max(+o.plusUntil || 0, FOREVER);
   return o;
 }
 async function setJSON(key, value) { return cmd('SET', key, JSON.stringify(value)); }
