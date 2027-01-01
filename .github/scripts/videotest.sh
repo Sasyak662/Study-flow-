@@ -38,7 +38,7 @@ vid "Minecraft_episode_12"; sleep 5; film; adb shell input swipe $X $((H*80/100)
 vid "Minecraft_episode_12"; sleep 5; film; adb shell input keyevent KEYCODE_BACK; sleep 5; save out-back; say "back" home 10-back
 vid "Minecraft_episode_12"; sleep 5; film; adb shell input tap $X $((H*90/100)); sleep 5; save out-close; say "Stay in focus button" home 11-close
 vid "Minecraft_episode_12"; sleep 5; film; tap "Open StudyStarX"; sleep 5; save out-study; say "Open StudyStarX" app 12-study
-vid "Minecraft_episode_12"; sleep 5; tap "Flashcards"; sleep 5; say "Flashcards tile" app 12-tile
+vid "Minecraft_episode_12"; sleep 5; tap "Test yourself"; sleep 5; say "Quiz tile" app 12-tile
 for n in 1 2 3; do
   vid "Minecraft_episode_12"; sleep 5; adb shell input swipe $X $((H-8)) $X $((H*45/100)) $((120+n*90)); sleep 4; say "edge swipe again $n" home r-edge$n
   vid "Minecraft_episode_12"; sleep 5; adb shell input tap $X $((H*90/100)); sleep 4; say "Stay again $n" home r-close$n

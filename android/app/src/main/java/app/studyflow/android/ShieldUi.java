@@ -20,6 +20,7 @@ final class ShieldUi {
     final TextView timer;
 
     private final Context c;
+    private final boolean small;
     private int dp(float v) { return (int) (v * c.getResources().getDisplayMetrics().density); }
     private GradientDrawable round(int color, float r) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(r)); return g; }
     private TextView text(String s, int color, float size, boolean bold) {
@@ -33,6 +34,8 @@ final class ShieldUi {
         android.graphics.drawable.Drawable icon = null;
         try { android.content.pm.PackageManager pm = c.getPackageManager(); app = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); icon = pm.getApplicationIcon(pkg); } catch (Exception ignored) {}
         int W = c.getResources().getDisplayMetrics().widthPixels;
+        // short phones: less empty space, so everything and the button fit
+        small = c.getResources().getDisplayMetrics().heightPixels < dp(740);
         // swiping up anywhere on the lower part of the screen also leaves, like closing an app, even when the swipe starts on a button
         root = new LinearLayout(c) {
             private float y0 = -1; private boolean gone = false;
@@ -46,10 +49,14 @@ final class ShieldUi {
         };
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(20), dp(64), dp(20), dp(34));
+        root.setPadding(dp(20), dp(small ? 34 : 64), dp(20), dp(small ? 24 : 34));
         root.setBackgroundColor(0xFF090C16);
         root.setClickable(true);
-        root.addView(text("★ StudyStarX", 0xFFC4CBE3, 15f, true));
+        // the button below always keeps its place: with very big letters only this part scrolls
+        android.widget.ScrollView sc = new android.widget.ScrollView(c); sc.setVerticalScrollBarEnabled(false); sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout top = new LinearLayout(c); top.setOrientation(LinearLayout.VERTICAL); top.setGravity(Gravity.CENTER_HORIZONTAL);
+        sc.addView(top, new FrameLayout.LayoutParams(-1, -2)); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1f); sp.bottomMargin = dp(12); root.addView(sc, sp);
+        top.addView(text("★ StudyStarX", 0xFFC4CBE3, 15f, true));
         FrameLayout badgeWrap = new FrameLayout(c);
         FrameLayout circle = new FrameLayout(c);
         GradientDrawable cb = new GradientDrawable(); cb.setShape(GradientDrawable.OVAL); cb.setColor(0xFFFFFFFF); circle.setBackground(cb);
@@ -58,10 +65,10 @@ final class ShieldUi {
         TextView no = text("⊘", 0xFFFFFFFF, 16f, true);
         GradientDrawable lb = new GradientDrawable(); lb.setShape(GradientDrawable.OVAL); lb.setColor(0xFFFF9F43); lb.setStroke(dp(3), 0xFF090C16); no.setBackground(lb);
         badgeWrap.addView(no, new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.END | Gravity.BOTTOM));
-        LinearLayout.LayoutParams bwp = new LinearLayout.LayoutParams(dp(76), dp(76)); bwp.topMargin = dp(52); bwp.bottomMargin = dp(22);
-        root.addView(badgeWrap, bwp);
-        root.addView(text(app + " is blocked\nduring focus", 0xFFFFFFFF, 27f, true));
-        timer = text("", 0xFF8E99BD, 14f, false); timer.setPadding(0, dp(8), 0, dp(24)); root.addView(timer);
+        LinearLayout.LayoutParams bwp = new LinearLayout.LayoutParams(dp(76), dp(76)); bwp.topMargin = dp(small ? 18 : 52); bwp.bottomMargin = dp(small ? 14 : 22);
+        top.addView(badgeWrap, bwp);
+        top.addView(text(app + " is blocked\nduring focus", 0xFFFFFFFF, 27f, true));
+        timer = text("", 0xFF8E99BD, 14f, false); timer.setPadding(0, dp(8), 0, dp(small ? 14 : 24)); top.addView(timer);
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL); card.setPadding(0, dp(16), 0, dp(18)); card.setBackground(round(0xFF131A2E, 24));
         HorizontalScrollView hs = new HorizontalScrollView(c); hs.setHorizontalScrollBarEnabled(false); hs.setClipToPadding(false); hs.setPadding(dp(16), 0, dp(6), 0);
@@ -75,8 +82,7 @@ final class ShieldUi {
         TextView open = text("Open StudyStarX ›", 0xFF79DCB0, 14.5f, true);
         open.setOnClickListener(v -> a.open("focuslock"));
         card.addView(open);
-        root.addView(card, new LinearLayout.LayoutParams(-1, -2));
-        root.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
+        top.addView(card, new LinearLayout.LayoutParams(-1, -2));
         Button stay = new Button(c); stay.setText("Stay in focus"); stay.setAllCaps(false); stay.setTextColor(0xFF0B1022); stay.setTextSize(17); stay.setTypeface(Typeface.DEFAULT_BOLD);
         stay.setBackground(round(0xFFFFFFFF, 22)); stay.setPadding(dp(26), dp(16), dp(26), dp(16)); stay.setStateListAnimator(null);
         stay.setOnClickListener(v -> a.stay());
@@ -95,7 +101,7 @@ final class ShieldUi {
         TextView b = text(title, 0xFFFFFFFF, 16f, true); b.setGravity(Gravity.START);
         t.addView(b, new LinearLayout.LayoutParams(-1, -2));
         t.setOnClickListener(v -> a.open(page));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, dp(140)); lp.setMargins(0, 0, dp(10), 0); t.setLayoutParams(lp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, dp(small ? 112 : 140)); lp.setMargins(0, 0, dp(10), 0); t.setLayoutParams(lp);
         return t;
     }
 
