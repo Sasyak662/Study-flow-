@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     private static final int FILE_REQ = 41;
     private WebView web;
     private FrameLayout root;
-    private int satDp = 0, sabDp = 0;
+    private int satDp = 0, sabDp = 0, salDp, sarDp;
     private TextToSpeech tts; private boolean ttsOk = false;
     private ProgressBar bar;
     private ValueCallback<Uri[]> fileCb;
@@ -466,26 +466,27 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
         root.setOnApplyWindowInsetsListener((v, ins) -> {
             float d = getResources().getDisplayMetrics().density;
-            int top, bottom, ime = 0;
+            int top, bottom, left, right, ime = 0;
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets b = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
-                top = b.top; bottom = b.bottom; ime = ins.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+                top = b.top; bottom = b.bottom; left = b.left; right = b.right; ime = ins.getInsets(android.view.WindowInsets.Type.ime()).bottom;
             } else {
-                top = ins.getSystemWindowInsetTop(); bottom = ins.getSystemWindowInsetBottom();
+                top = ins.getSystemWindowInsetTop(); bottom = ins.getSystemWindowInsetBottom(); left = ins.getSystemWindowInsetLeft(); right = ins.getSystemWindowInsetRight();
                 if (bottom > 120 * d) { ime = bottom; }          // the keyboard is open
             }
             // keyboard open: shrink the page above it (adjustResize does not do this once edge to edge)
             int pad = ime > 0 ? ime : 0;
             if (root.getPaddingBottom() != pad) root.setPadding(0, 0, 0, pad);
             int t = Math.round(top / d), b2 = ime > 0 ? 0 : Math.round(bottom / d);
-            if (t != satDp || b2 != sabDp) { satDp = t; sabDp = b2; pushInsets(); }
+            int l = Math.round(left / d), r2 = Math.round(right / d); // a camera at the side of a tablet held sideways
+            if (t != satDp || b2 != sabDp || l != salDp || r2 != sarDp) { satDp = t; sabDp = b2; salDp = l; sarDp = r2; pushInsets(); }
             return ins;
         });
         root.requestApplyInsets();
     }
     private void pushInsets() {
         if (web == null) return;
-        final String js = "(function(){var r=document.documentElement;r.style.setProperty('--sat','" + satDp + "px');r.style.setProperty('--sab','" + sabDp + "px');r.classList.add('sf-edge')})()";
+        final String js = "(function(){var r=document.documentElement;r.style.setProperty('--sat','" + satDp + "px');r.style.setProperty('--sab','" + sabDp + "px');r.style.setProperty('--sal','" + salDp + "px');r.style.setProperty('--sar','" + sarDp + "px');r.classList.add('sf-edge')})()";
         runOnUiThread(() -> { try { web.evaluateJavascript(js, null); } catch (Exception ignored) {} });
     }
     /** The page says whether the area under the clock bar / gesture bar is light, so the icons there stay readable. */
