@@ -44,7 +44,7 @@ public class WatchService extends Service {
         return true;
     }
     /** The focus screen as a normal app screen on top of the home screen, so the usual swipe up / Home / Back
-     *  gestures close it . The overlay covers the blocked app at once and is removed the moment
+     *  gestures close it. The overlay covers the blocked app at once and is removed the moment
      *  this screen is showing; if the phone refuses to open it, the overlay simply stays. */
     void openBlocked(String pkg) {
         try {
@@ -329,16 +329,31 @@ public class WatchService extends Service {
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
         box.setGravity(android.view.Gravity.CENTER);
         box.setPadding(dp(32), dp(32), dp(32), dp(32));
-        box.setBackground(new ShieldUi.Sky());
+        box.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xF20C1636, 0xF2050A1A}));
         box.setClickable(true);
-        android.graphics.drawable.Drawable pic = null; try { pic = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) {}
-        box.addView(new ShieldUi.Sleeper(this, pic), new android.widget.LinearLayout.LayoutParams(dp(210), dp(190)));
-        android.widget.TextView t = text(name + " is asleep", 0xFFFFFFFF, 28f, true); t.setPadding(0, dp(16), 0, dp(6)); box.addView(t);
-        android.widget.TextView s2 = text("It\u2019s open in a small window. Close that window to go on.", 0xFFFFFFFF, 17f, false); s2.setPadding(0, 0, 0, dp(26)); box.addView(s2);
-        android.widget.TextView b = text("Close the small window", 0xFF1B1147, 18f, true); b.setPadding(dp(28), dp(17), dp(28), dp(17)); b.setBackground(round(0xFFFFFFFF, 20));
+        android.widget.TextView lock = new android.widget.TextView(this);
+        lock.setText("\uD83D\uDD12"); lock.setTextSize(44); lock.setGravity(android.view.Gravity.CENTER);
+        box.addView(lock);
+        android.widget.TextView t = new android.widget.TextView(this);
+        t.setText(name + " is blocked during focus");
+        t.setTextColor(0xFFFFFFFF); t.setTextSize(22); t.setGravity(android.view.Gravity.CENTER);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setPadding(0, dp(14), 0, 0);
+        box.addView(t);
+        android.widget.TextView s2 = new android.widget.TextView(this);
+        s2.setText("It\u2019s open in a pop-up window. Close it to get your screen back.");
+        s2.setTextColor(0xFFB8C4E6); s2.setTextSize(15); s2.setGravity(android.view.Gravity.CENTER); s2.setPadding(0, dp(8), 0, dp(26));
+        box.addView(s2);
+        android.widget.TextView b = new android.widget.TextView(this);
+        b.setText("Close or move the pop-up");
+        b.setTextColor(0xFF0C1636); b.setTextSize(16); b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        b.setGravity(android.view.Gravity.CENTER); b.setPadding(dp(26), dp(14), dp(26), dp(14));
+        android.graphics.drawable.GradientDrawable bb = new android.graphics.drawable.GradientDrawable(); bb.setColor(0xFFFFFFFF); bb.setCornerRadius(dp(26)); b.setBackground(bb);
         b.setOnClickListener(vv -> { peekUntil = System.currentTimeMillis() + 6000; Lock.log(this, "pop-up cover lifted for 6 s: " + pkg); hideFloatBanner(); hushMedia(); });
         box.addView(b);
-        android.widget.TextView s3 = text("You get 6 seconds to close it.", 0xFFFFFFFF, 15f, false); s3.setPadding(0, dp(12), 0, 0); box.addView(s3);
+        android.widget.TextView s3 = new android.widget.TextView(this);
+        s3.setText("You get 6 seconds to close, move or resize it.");
+        s3.setTextColor(0xFF8794BA); s3.setTextSize(13); s3.setGravity(android.view.Gravity.CENTER); s3.setPadding(0, dp(10), 0, 0);
+        box.addView(s3);
         android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-1, -1,
                 Build.VERSION.SDK_INT >= 26 ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : android.view.WindowManager.LayoutParams.TYPE_PHONE,
                 android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -461,7 +476,7 @@ public class WatchService extends Service {
         try { for (int i = 0; i < root.getChildCount(); i++) { android.view.View c = root.getChildAt(i); c.setAlpha(0f); c.setTranslationY(dp(18)); c.animate().alpha(1f).translationY(0f).setStartDelay(40L * i).setDuration(320).setInterpolator(new android.view.animation.DecelerateInterpolator()).start(); } } catch (Exception ignored) {}
     }
 
-    // ---- Floating focus timer : a small pill on the edge of the screen while a lock runs and you are
+    // ---- Floating focus timer: a small pill on the edge of the screen while a lock runs and you are
     // outside StudyStarX. Drag it up or down; it snaps to the nearest side. Tap it to go back to StudyStarX.
     private android.view.View pill;
     private android.widget.TextView pillTime;
@@ -484,10 +499,10 @@ public class WatchService extends Service {
         android.widget.LinearLayout p = new android.widget.LinearLayout(this);
         p.setOrientation(android.widget.LinearLayout.HORIZONTAL); p.setGravity(android.view.Gravity.CENTER_VERTICAL);
         p.setPadding(dp(10), dp(8), dp(14), dp(8));
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF3A1C6B, 0xFF1B1147});
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF2459E0, 0xFF13308A});
         bg.setCornerRadii(pillCorners()); p.setBackground(bg); p.setElevation(dp(8));
-        android.widget.TextView ic = text("\u2605", 0xFF2B0D00, 17f, true);
-        android.graphics.drawable.GradientDrawable ib = new android.graphics.drawable.GradientDrawable(); ib.setShape(android.graphics.drawable.GradientDrawable.OVAL); ib.setColor(0xFFFF7A3C); ic.setBackground(ib);
+        android.widget.TextView ic = text("\uD83D\uDD12", 0xFFFFFFFF, 15f, false);
+        android.graphics.drawable.GradientDrawable ib = new android.graphics.drawable.GradientDrawable(); ib.setShape(android.graphics.drawable.GradientDrawable.OVAL); ib.setColor(0x33FFFFFF); ic.setBackground(ib);
         p.addView(ic, new android.widget.LinearLayout.LayoutParams(dp(34), dp(34)));
         android.widget.LinearLayout col = new android.widget.LinearLayout(this); col.setOrientation(android.widget.LinearLayout.VERTICAL); col.setPadding(dp(10), 0, 0, 0);
         pillTime = text("", 0xFFFFFFFF, 19f, true); pillTime.setGravity(android.view.Gravity.START); col.addView(pillTime);

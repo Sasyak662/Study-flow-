@@ -15,7 +15,7 @@ public class BlockedActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        try { getWindow().setStatusBarColor(0xFF150F45); getWindow().setNavigationBarColor(0xFF26154F); } catch (Exception ignored) {}
+        try { getWindow().setStatusBarColor(0xFF090C16); getWindow().setNavigationBarColor(0xFF090C16); } catch (Exception ignored) {}
         String pkg = getIntent().getStringExtra("pkg");
         ui = new ShieldUi(this, pkg == null ? "" : pkg, new ShieldUi.Actions() {
             @Override public void stay() { goHome(); }

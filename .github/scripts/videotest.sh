@@ -25,6 +25,7 @@ adb shell input keyevent KEYCODE_HOME; sleep 4; say "home after block" home 05-h
 vid "Minecraft_episode_12"; sleep 5; say "game video" blocked 06-game
 SZ=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); X=$(( ${SZ%x*} / 2 )); H=${SZ#*x}
 film(){ adb shell rm -f /sdcard/v.mp4; adb shell screenrecord --time-limit 6 /sdcard/v.mp4 & sleep 1.5; }
+tap(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -m1 "text=\"$1" | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' '); set -- $B; [ -n "$4" ] && adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); }
 save(){ wait %% 2>/dev/null; sleep 2; adb pull /sdcard/v.mp4 shots/$1.mp4; }
 # control: the very same first swipe on a normal app (Settings) that we have nothing to do with
 adb shell input keyevent KEYCODE_HOME; sleep 3
@@ -35,11 +36,12 @@ film; adb shell input swipe $X $((H-8)) $X $((H*45/100)) 280; sleep 5; save out-
 sleep 5; say "still home 5 s later" home 08-still
 vid "Minecraft_episode_12"; sleep 5; film; adb shell input swipe $X $((H*80/100)) $X $((H*30/100)) 250; sleep 5; save out-swipe-inside; say "swipe up on the picture" home 09-inside
 vid "Minecraft_episode_12"; sleep 5; film; adb shell input keyevent KEYCODE_BACK; sleep 5; save out-back; say "back" home 10-back
-vid "Minecraft_episode_12"; sleep 5; film; adb shell input tap $X $((H*90/100)); sleep 5; save out-close; say "Close button" home 11-close
-vid "Minecraft_episode_12"; sleep 5; film; adb shell input tap $X $((H*80/100)); sleep 5; save out-study; say "Back to studying" app 12-study
+vid "Minecraft_episode_12"; sleep 5; film; adb shell input tap $X $((H*90/100)); sleep 5; save out-close; say "Stay in focus button" home 11-close
+vid "Minecraft_episode_12"; sleep 5; film; tap "Open StudyStarX"; sleep 5; save out-study; say "Open StudyStarX" app 12-study
+vid "Minecraft_episode_12"; sleep 5; tap "Flashcards"; sleep 5; say "Flashcards tile" app 12-tile
 for n in 1 2 3; do
   vid "Minecraft_episode_12"; sleep 5; adb shell input swipe $X $((H-8)) $X $((H*45/100)) $((120+n*90)); sleep 4; say "edge swipe again $n" home r-edge$n
-  vid "Minecraft_episode_12"; sleep 5; adb shell input tap $X $((H*90/100)); sleep 4; say "Close again $n" home r-close$n
+  vid "Minecraft_episode_12"; sleep 5; adb shell input tap $X $((H*90/100)); sleep 4; say "Stay again $n" home r-close$n
   vid "Minecraft_episode_12"; sleep 5; adb shell input keyevent KEYCODE_BACK; sleep 4; say "back again $n" home r-back$n
 done
 # straight after the block appears, as a quick student would do it
