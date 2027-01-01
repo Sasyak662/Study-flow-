@@ -1,0 +1,3 @@
+ON: Success: Active admin set to component {app.studystarx.android/app.studyflow.android.Guard}
+DELETE WHILE ON: Failure [DELETE_FAILED_DEVICE_POLICY_MANAGER]
+STILL HERE: package:/data/app/~~x2Ep92c-1wcFm6fhU2swLQ==/app.studystarx.android-IiTWA1A0ubU0oSR5HjrFwg==/base.apk

@@ -1,0 +1,2 @@
+      intent={act=android.intent.action.VIEW dat=https://studystarx.app/?go=makecards flg=0x30000000 cmp=app.studystarx.android/app.studyflow.android.MainActivity}
+          Intent { act=android.intent.action.VIEW dat=https://studystarx.app/?go=makecards flg=0x30000000 cmp=app.studystarx.android/app.studyflow.android.MainActivity (has extras) }

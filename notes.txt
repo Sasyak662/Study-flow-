@@ -1,0 +1,8 @@
+          android.text=String (2 apps blocked until your session ends)
+          android.text=String (Performance is impacted. To disable, check bootloader.)
+          android.text=String (Tap-me)
+          android.text=String (The hard half is behind you. 15 minutes to go.)
+          android.title=String (Flashcards-test)
+          android.title=String (Focus lock is on)
+          android.title=String (Serial console enabled)
+          android.title=String (💪 Halfway! You can do this)

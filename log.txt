@@ -1,0 +1,80 @@
+01-01 09:06:32.922  6196  6196 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+01-01 09:06:32.926  6196  6196 D AndroidRuntime: Shutting down VM
+01-01 09:06:32.930  5797  5858 I SXLock  : ev app.studystarx.android paused
+01-01 09:06:32.997  5797  5858 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794392928 lag=67
+01-01 09:06:36.442  5797  5858 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+01-01 09:06:36.442  5797  5858 I SXLock  : front=com.android.settings t=1798794396421 lag=19
+01-01 09:06:36.504  5797  5858 I SXLock  : ev com.android.settings resumed
+01-01 09:06:40.641  5797  5858 I SXLock  : ev com.android.settings paused
+01-01 09:06:40.641  5797  5858 I SXLock  : front=app.studystarx.android t=1798794400624 lag=15
+01-01 09:06:44.703  6388  6388 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 09:06:44.705  6388  6388 I AndroidRuntime: Using default boot image
+01-01 09:06:44.705  6388  6388 I AndroidRuntime: Leaving lock profiling enabled
+01-01 09:06:44.765  6388  6388 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+01-01 09:06:44.770  6388  6388 D AndroidRuntime: Shutting down VM
+01-01 09:06:44.788  5797  5858 I SXLock  : ev app.studystarx.android paused
+01-01 09:06:44.789  5797  5858 I SXLock  : front=com.android.settings t=1798794404777 lag=8
+01-01 09:06:44.850  5797  5858 I SXLock  : ev com.android.settings resumed
+01-01 09:06:47.305  6407  6407 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 09:06:47.306  6407  6407 I AndroidRuntime: Using default boot image
+01-01 09:06:47.306  6407  6407 I AndroidRuntime: Leaving lock profiling enabled
+01-01 09:06:47.354  6407  6407 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+01-01 09:06:47.356  6407  6407 D AndroidRuntime: Shutting down VM
+01-01 09:06:47.408  5797  5858 I SXLock  : ev com.android.settings paused
+01-01 09:06:47.409  5797  5858 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794407361 lag=46
+01-01 09:06:47.470  5797  5858 I SXLock  : ev com.google.android.apps.nexuslauncher resumed
+01-01 09:06:53.955  6443  6443 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 09:06:53.956  6443  6443 I AndroidRuntime: Using default boot image
+01-01 09:06:53.956  6443  6443 I AndroidRuntime: Leaving lock profiling enabled
+01-01 09:06:54.016  6443  6443 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 09:07:04.896  6443  6443 D AndroidRuntime: Shutting down VM
+01-01 09:07:05.364  6464  6464 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 09:07:05.366  6464  6464 I AndroidRuntime: Using default boot image
+01-01 09:07:05.366  6464  6464 I AndroidRuntime: Leaving lock profiling enabled
+01-01 09:07:05.416  6464  6464 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+01-01 09:07:05.427  6464  6464 D AndroidRuntime: Shutting down VM
+01-01 09:07:05.480  5797  5858 I SXLock  : ev com.google.android.apps.nexuslauncher paused
+01-01 09:07:05.481  5797  5858 I SXLock  : front=app.studystarx.android t=1798794425462 lag=4
+01-01 09:07:05.542  5797  5858 I SXLock  : ev app.studystarx.android resumed
+01-01 09:07:06.957   718   793 E AndroidRuntime: FATAL EXCEPTION: SysUiBg
+01-01 09:07:06.957   718   793 E AndroidRuntime: Process: com.android.systemui, PID: 718
+01-01 09:07:06.957   718   793 E AndroidRuntime: java.lang.IllegalStateException: should be called from the main thread. sMainLooper.threadName=main Thread.currentThread()=SysUiBg
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.android.systemui.util.Assert.isMainThread(Assert.java:40)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.android.keyguard.KeyguardUpdateMonitor.registerCallback(KeyguardUpdateMonitor.java:2593)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle.<init>(AssistManagerGoogle.java:114)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.provideInstance(AssistManagerGoogle_Factory.java:181)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.get(AssistManagerGoogle_Factory.java:117)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.get(AssistManagerGoogle_Factory.java:28)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at dagger.internal.DoubleCheck.get(DoubleCheck.java:47)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.StatusBarNotificationActivityStarter.handleNotificationClickAfterPanelCollapsed(StatusBarNotificationActivityStarter.java:370)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.StatusBarNotificationActivityStarter.lambda$handleNotificationClickAfterKeyguardDismissed$1(StatusBarNotificationActivityStarter.java:297)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.StatusBarNotificationActivityStarter.lambda$handleNotificationClickAfterKeyguardDismissed$1$StatusBarNotificationActivityStarter(Unknown Source:0)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.-$$Lambda$StatusBarNotificationActivityStarter$7mfSGy2G6exE-3cGRoA3iww8GIU.run(Unknown Source:16)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:938)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:223)
+01-01 09:07:06.957   718   793 E AndroidRuntime: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+01-01 09:07:07.534  5797  5858 I SXLock  : ev app.studystarx.android paused
+01-01 09:07:07.595  5797  5858 I SXLock  : ev app.studystarx.android stopped
+01-01 09:07:07.657  5797  5858 I SXLock  : ev app.studystarx.android resumed
+01-01 09:07:07.657  5797  5858 I SXLock  : front=app.studystarx.android t=1798794427634 lag=22
+01-01 09:07:09.429  5797  5797 I chromium: [INFO:CONSOLE(101)] "An <img> element was lazyloaded with loading=lazy, but had no dimensions specified. Specifying dimensions improves performance. See https://crbug.com/954323", source: https://s
+01-01 09:07:15.014  5797  5858 I SXLock  : ev app.studystarx.android paused
+01-01 09:07:15.022  5797  5858 I SXLock  : front=com.android.settings t=1798794435005 lag=8
+01-01 09:07:15.024  5797  5858 I SXLock  : ev com.android.settings resumed
+01-01 09:07:15.025  5797  5858 I SXLock  : ev com.android.settings paused
+01-01 09:07:15.042  5797  5858 I SXLock  : front=app.studystarx.android t=1798794435025 lag=16
+01-01 09:07:15.107  5797  5858 I SXLock  : ev app.studystarx.android resumed
+01-01 09:07:19.152  6615  6615 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 09:07:19.153  6615  6615 I AndroidRuntime: Using default boot image
+01-01 09:07:19.153  6615  6615 I AndroidRuntime: Leaving lock profiling enabled
+01-01 09:07:19.212  6615  6615 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+01-01 09:07:19.217  6615  6615 D AndroidRuntime: Shutting down VM
+01-01 09:07:19.240  5797  5858 I SXLock  : ev app.studystarx.android paused
+01-01 09:07:19.240  5797  5858 I SXLock  : front=com.google.android.apps.nexuslauncher t=1798794439224 lag=15
+01-01 09:07:19.421  5797  5858 I SXLock  : ev com.google.android.apps.nexuslauncher resumed
+01-01 09:07:19.706  6629  6629 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 09:07:19.707  6629  6629 I AndroidRuntime: Using default boot image
+01-01 09:07:19.707  6629  6629 I AndroidRuntime: Leaving lock profiling enabled
+01-01 09:07:19.781  6629  6629 D AndroidRuntime: Calling main entry com.android.commands.dpm.Dpm
+01-01 09:07:19.791  6629  6629 D AndroidRuntime: Shutting down VM
