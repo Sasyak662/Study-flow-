@@ -37,24 +37,22 @@ final class ShieldUi {
         Drawable icon = null;
         try { android.content.pm.PackageManager pm = c.getPackageManager(); app = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); icon = pm.getApplicationIcon(pkg); } catch (Exception ignored) {}
         int W = c.getResources().getDisplayMetrics().widthPixels;
-        root = new LinearLayout(c);
+        // swiping up anywhere on the lower part of the screen also leaves, like closing an app, even when the swipe starts on a button
+        root = new LinearLayout(c) {
+            private float y0 = -1; private boolean gone = false;
+            private boolean up(android.view.MotionEvent e) {
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { y0 = e.getY() > getHeight() * .5f ? e.getY() : -1; gone = false; }
+                else if (!gone && y0 >= 0 && y0 - e.getY() > dp(90)) { gone = true; y0 = -1; a.stay(); }
+                return gone;
+            }
+            @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) { return up(e); }
+            @Override public boolean onTouchEvent(android.view.MotionEvent e) { up(e); return true; }
+        };
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(dp(24), dp(56), dp(24), dp(38));
         root.setBackground(new Sky());
         root.setClickable(true);
-        // swiping up anywhere on the lower part of the screen also leaves, like closing an app
-        final float[] y0 = {-1};
-        root.setOnTouchListener((v, e) -> {
-            int H = v.getHeight();
-            switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN: y0[0] = e.getY() > H * 0.55f ? e.getY() : -1; return false;
-                case android.view.MotionEvent.ACTION_UP:
-                    if (y0[0] >= 0 && y0[0] - e.getY() > dp(110)) { y0[0] = -1; a.stay(); return true; }
-                    y0[0] = -1; return false;
-            }
-            return false;
-        });
         root.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1.15f));
         int art = Math.min(dp(260), (int) (W * .66f));
         root.addView(new Sleeper(c, icon), new LinearLayout.LayoutParams(art, (int) (art * .9f)));

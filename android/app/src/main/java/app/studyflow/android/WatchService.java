@@ -57,7 +57,8 @@ public class WatchService extends Service {
             startActivities(new Intent[]{ main, blk });
         } catch (Exception ignored) {}
     }
-    static void blockedScreenShowing() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield != null) w.hideShield(); w.shieldUp = true; }); }
+    static void blockedScreenShowing() { WatchService w = me; if (w != null) w.ui.post(() -> w.shieldUp = true); }
+    static void blockedScreenDrawn() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield != null) { w.hideShield(); w.shieldUp = true; } }); }
     static void blockedScreenGone() { WatchService w = me; if (w != null) w.ui.post(() -> { if (w.shield == null) w.shieldUp = false; }); }
     /** Once the blocked app has been sent to the background, stop it so nothing keeps playing. */
     private void closeLater(String pkg) {

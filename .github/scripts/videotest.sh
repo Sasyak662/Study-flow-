@@ -14,7 +14,7 @@ U=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r'); UNTIL=$(( ($(adb shell d
 echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><long name=\"until\" value=\"$UNTIL\" /><boolean name=\"svid\" value=\"true\" /><string name=\"svidWords\">Business Studies&#10;Real Numbers</string><set name=\"blocked\"><string>$YT</string></set></map>" > prefs.xml
 adb shell mkdir -p /data/data/$PKG/shared_prefs; adb push prefs.xml /data/data/$PKG/shared_prefs/studyflow.xml; adb shell chown -R $U:$U /data/data/$PKG/shared_prefs; adb shell restorecon -R /data/data/$PKG/shared_prefs
 adb shell am start -n $PKG/.MainActivity; sleep 9; adb shell input keyevent KEYCODE_HOME; sleep 3
-front(){ adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -oE "[a-z.]+/[A-Za-z.]+" ; }
+front(){ adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -oE "[A-Za-z0-9.]+/[A-Za-z0-9.]+" ; }
 say(){ W=$(front); O=$(adb shell dumpsys window windows | grep -cE "ty=APPLICATION_OVERLAY.*fmt=OPAQUE"); R=PASS; case "$2" in blocked) echo "$W" | grep -q BlockedActivity || [ "$O" -gt 0 ] || R=FAIL;; open) echo "$W" | grep -q youtube || R=FAIL;; home) echo "$W" | grep -qi launcher || R=FAIL;; app) echo "$W" | grep -q "MainActivity" || R=FAIL;; esac; echo "$R  $1  (expected $2, front: $W)" | tee -a shots/result.txt; adb exec-out screencap -p > "shots/$3.png"; }
 vid(){ if [ -n "$1" ]; then adb shell am start -n $YT/test.Player --es title "$1"; else adb shell am start -n $YT/test.Player; fi; }
 vid ""; sleep 5; say "opened, nothing playing" open 01-idle
@@ -31,7 +31,7 @@ sleep 5; say "still home 5 s later" home 08-still
 vid "Minecraft_episode_12"; sleep 5; film; adb shell input swipe $X $((H*80/100)) $X $((H*30/100)) 250; sleep 5; save out-swipe-inside; say "swipe up on the picture" home 09-inside
 vid "Minecraft_episode_12"; sleep 5; film; adb shell input keyevent KEYCODE_BACK; sleep 5; save out-back; say "back" home 10-back
 vid "Minecraft_episode_12"; sleep 5; film; adb shell input tap $X $((H*935/1000)); sleep 5; save out-close; say "Close button" home 11-close
-vid "Minecraft_episode_12"; sleep 5; film; adb shell input tap $X $((H*85/100)); sleep 5; save out-study; say "Back to studying" app 12-study
+vid "Minecraft_episode_12"; sleep 5; film; adb shell input tap $X $((H*80/100)); sleep 5; save out-study; say "Back to studying" app 12-study
 # straight after the block appears, as a quick student would do it
 adb shell input keyevent KEYCODE_HOME; sleep 3; film; vid "Minecraft_episode_12"; sleep 1.6; adb shell input swipe $X $((H-8)) $X $((H*45/100)) 200; sleep 4; save out-fast; say "swipe at once" home 13-fast
 adb logcat -d | grep -E "FATAL|E AndroidRuntime" | tail -20 > shots/crashes.txt; adb logcat -d | grep SXWatch | tail -80 > shots/log.txt

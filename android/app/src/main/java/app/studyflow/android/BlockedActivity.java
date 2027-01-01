@@ -15,7 +15,7 @@ public class BlockedActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        try { getWindow().setStatusBarColor(0xFF090C16); getWindow().setNavigationBarColor(0xFF090C16); } catch (Exception ignored) {}
+        try { getWindow().setStatusBarColor(0xFF150F45); getWindow().setNavigationBarColor(0xFF26154F); } catch (Exception ignored) {}
         String pkg = getIntent().getStringExtra("pkg");
         ui = new ShieldUi(this, pkg == null ? "" : pkg, new ShieldUi.Actions() {
             @Override public void stay() { goHome(); }
@@ -35,8 +35,10 @@ public class BlockedActivity extends Activity {
         finish();
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String p = i.getStringExtra("pkg"); String o = getIntent().getStringExtra("pkg"); setIntent(i); if (p != null && !p.equals(o)) recreate(); }
-    @Override protected void onResume() { super.onResume(); h.post(tick); WatchService.blockedScreenShowing(); }
-    @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); }
+    @Override protected void onResume() { super.onResume(); h.post(tick); WatchService.blockedScreenShowing(); h.postDelayed(cover, 420); }
+    /** The cover stays until this screen is really drawn and in place, so nothing else can flash between the two. */
+    private final Runnable cover = WatchService::blockedScreenDrawn;
+    @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); h.removeCallbacks(cover); WatchService.blockedScreenDrawn(); }
     /** Swiping up to the home screen (or switching apps) closes the focus screen, like any normal app. */
     @Override protected void onStop() { super.onStop(); WatchService.blockedScreenGone(); if (!isChangingConfigurations()) finish(); }
     @Override public void onBackPressed() { goHome(); }

@@ -75,7 +75,7 @@ public class MediaWatch extends NotificationListenerService {
         String t = title.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
         if (FUN.matcher(t).find()) return false;
         if (LESSON.matcher(t).find()) return true;
-        for (String w : words.split("\n")) { w = w.replaceAll("[^\\p{L}\\p{N}]+", " ").trim(); if (w.length() >= 4 && (" " + t + " ").contains(" " + w + " ")) return true; }
+        for (String w : words.toLowerCase(java.util.Locale.ROOT).split("\n")) { w = w.replaceAll("[^\\p{L}\\p{N}]+", " ").trim(); if (w.length() >= 4 && (" " + t + " ").contains(" " + w + " ")) return true; }
         return false;
     }
 }
